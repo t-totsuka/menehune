@@ -11,7 +11,7 @@
 > - Web の共通レイアウト（4.3〜4.6）は、`layout.tsx` と `SiteHeader` を共有するので並列にしない
 
 - [ ] 1. 基盤：ワークスペースと開発環境
-- [ ] 1.1 pnpm のワークスペースと共通の検査の骨格を作る
+- [x] 1.1 pnpm のワークスペースと共通の検査の骨格を作る
   - ルートに、ワークスペースの定義（`apps/*`、`packages/*`。`mockups/` は含めない）、pnpm の版の固定、共通の TypeScript の設定（strict）、静的解析の設定、単体テストと結合テストの 2 つの枠、Git の管理外にするもの（`node_modules`、`.next`、`.env`、テストの出力）を置く
   - ルートのスクリプト（typecheck、lint、test、test:integration、check）は、各パッケージの同じ名前のスクリプトを呼ぶだけにする
   - 静的解析で、設計の依存の向き（`packages/*` から `apps/*` への import、`apps/api` から `apps/web` への import など）を誤りにする
@@ -192,3 +192,9 @@
   - 完了状態：空の状態からの起動と全検査が成功し、手順書と steering が実際の構成と一致する
   - _Depends: 5.2, 5.3, 5.4_
   - _Requirements: 1.1, 1.2, 2.3, 2.6_
+
+## Implementation Notes
+- 1.1：Vitest 5 にはワークスペースのファイルがないので、設計の `vitest.workspace.ts` の代わりに、ルートの `vitest.config.ts` の `test.projects`（unit：`*.test.ts(x)`、integration：`*.int.test.ts`）にした。ルートの `test` と `test:integration` は、パッケージのスクリプトを呼ばずに、ルートで Vitest のプロジェクトを実行する。glob で拾うので、テストを足すのにルートの `package.json` を直す必要はない。`typecheck` と `check` は `pnpm -r --if-present run …` で各パッケージのスクリプトを呼び、`lint` はルートで `eslint .` を 1 回だけ実行する
+- 1.1：`test:integration` には `--passWithNoTests` を付けている（結合テストがまだないあいだも成功させるため。プロジェクトの設定に書くと型検査が通らない）
+- 1.1：依存の向きは `eslint.config.mjs` で守る。`packages/**` の汎用の規則があるので、後続の spec が足したパッケージにも、`apps/*` への依存の禁止が効く。パッケージごとの規則を足すときは、規則の上書きで汎用の禁止が消えないよう、`APPS_BY_PATH` も入れること。規則は `eslint.config.test.ts` で確かめる
+- 1.1：pnpm はホストでは `corepack pnpm`（`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`）で使う。版は `packageManager` で 12.28.0 に固定している

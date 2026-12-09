@@ -1,0 +1,4 @@
+# mockups/ is intentionally not part of the workspace (it keeps its own npm setup).
+packages:
+  - apps/*
+  - packages/*

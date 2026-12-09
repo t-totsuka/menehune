@@ -3,3 +3,12 @@ mockups/node_modules/
 mockups/.review/
 mockups/test-results/
 mockups/playwright-report/
+
+# workspace (platform-foundation)
+node_modules/
+.next/
+.env
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
