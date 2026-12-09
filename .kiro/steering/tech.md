@@ -53,17 +53,21 @@ TypeScript だけで書くモノレポ（pnpm）にする。Web は Next.js（Ap
 ## Development Environment
 
 ### Required Tools
-- Node.js（モック集は Windows の Node v26、npm 12 で検証した）、Docker Compose（WSL2）
+- 開発は WSL2（Ubuntu）で行う。Node.js（`mockups/package.json` の `engines` は `>=22`。WSL では Node v24、npm 11 を使っている）、Docker Compose
 - リポジトリと PGDATA は Linux のファイルシステム側に置く（`/mnt/c` の下は避ける）。PGDATA は named volume にする
 
-### Common Commands（モック集 `mockups/`）
+### Common Commands（モック集 `mockups/`、WSL から実行する）
 ```bash
-npm run check       # 画面の登録・トークン・コントラスト・辞書の静的検査
-npm run typecheck   # tsc --noEmit
-npm run test:unit   # node --test tests/unit
-npm run test:e2e    # Playwright（C:\ のパスから実行する）
+npm ci                                  # 依存（TypeScript、Playwright）を入れる
+npm run check                           # 画面の登録・トークン・コントラスト・辞書の静的検査
+npm run typecheck                       # tsc --noEmit
+npm run test:unit                       # node --test "tests/unit/*.test.mjs"
+npx playwright install chromium         # 初回だけ。E2E 用のブラウザを入れる
+npm run test:e2e                        # Playwright
 ```
-Playwright は、Git Bash の `/c/...` や小文字の `c:\` から実行すると、`file://` の URL のドライブ名の大小が合わず、一部のテストが落ちる。PowerShell で `C:\` から実行する。
+- **単体テスト**: `node --test` には、ディレクトリではなく、引用符で囲んだファイルのパターンを渡す。Node v24 はディレクトリを受け付けない。また、引用符で囲むと shell ではなく Node がパターンを展開するので、Windows の cmd でも動く
+- **E2E**: WSL で実行するとドライブ名の問題はない。ただし、WSL での E2E はまだ通しで確かめていない（2026-12-09 の時点では Chromium のダウンロードが途中で止まった）
+- **Windows で検証した記録**: モック集の完了時（ui-mockups）は、Windows の Node v26、npm 12 で検証した。Windows で E2E を動かすときは PowerShell で `C:\` から実行する。Git Bash の `/c/...` や小文字の `c:\` から実行すると、`file://` の URL のドライブ名の大小が合わず、一部のテストが落ちる
 
 ## Git Workflow
 
@@ -73,3 +77,4 @@ Playwright は、Git Bash の `/c/...` や小文字の `c:\` から実行する�
 
 ---
 _updated_at: 2026-11-21（初版。roadmap.md の技術選定と、ui-mockups で使った取り決めから作成）_
+_updated_at: 2026-12-09（開発環境を WSL に移したので、Development Environment を WSL の手順に合わせた。Windows の手順は検証の記録として残した。test:unit を Node v24 でも動く形に直した）_
