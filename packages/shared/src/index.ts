@@ -1,3 +1,5 @@
 // @menehune/shared: types and helpers shared by the web app and the API (design.md "shared").
-// Filled in by task 1.3 (environment validation, the common error shape).
-export {};
+export { parseEnv } from './env';
+export type { EnvSource } from './env';
+export { ERROR_CODES, ERROR_HTTP_STATUS, isApiErrorBody } from './errors';
+export type { ApiErrorBody, ErrorCode } from './errors';
