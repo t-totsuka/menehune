@@ -19,7 +19,7 @@
   - 完了状態：ロックファイルがコミットされ、`pnpm typecheck`、`pnpm lint`、`pnpm test` がすべて成功する。わざと `packages` から `apps` を import すると `pnpm lint` が失敗する
   - _Requirements: 2.1, 2.2, 2.3, 2.5_
 
-- [ ] 1.2 開発用のイメージと、依存のインストール・DB のサービスを作る
+- [x] 1.2 開発用のイメージと、依存のインストール・DB のサービスを作る
   - Node 24 と corepack の pnpm を入れた開発用のイメージを 1 つ作り、依存のインストール、DB の変更の適用、API、Web が共有する
   - Compose に、依存のインストールを行う使い捨てのサービス（pnpm のストアは named volume）と、PostgreSQL + PostGIS のサービス（PGDATA は named volume、`pg_isready` の稼働の確認）を置く。ポートは 127.0.0.1 だけに開く
   - 環境変数の見本のファイルに、設計の環境変数の表のすべての名前と説明を、開発用の値で載せる。Compose は Git の管理外の `.env` を読む
@@ -198,3 +198,7 @@
 - 1.1：`test:integration` には `--passWithNoTests` を付けている（結合テストがまだないあいだも成功させるため。プロジェクトの設定に書くと型検査が通らない）
 - 1.1：依存の向きは `eslint.config.mjs` で守る。`packages/**` の汎用の規則があるので、後続の spec が足したパッケージにも、`apps/*` への依存の禁止が効く。パッケージごとの規則を足すときは、規則の上書きで汎用の禁止が消えないよう、`APPS_BY_PATH` も入れること。規則は `eslint.config.test.ts` で確かめる
 - 1.1：pnpm はホストでは `corepack pnpm`（`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`）で使う。版は `packageManager` で 12.28.0 に固定している
+- 1.2：ホストの 5432 番を別のプロジェクトのコンテナが使っていることがあるので、DB のホスト側のポートを Compose 用の変数 `DB_HOST_PORT`（既定は 5432）で変えられるようにした。サービスのコードは読まない変数で、設計の環境変数の表にはない。後続のタスクで api と web のポートを開くときも、同じ形（`${API_HOST_PORT:-8787}`、`${WEB_HOST_PORT:-3000}`）にする
+- 1.2：開発用のイメージは `node` ユーザ（uid 1000）で動き、WSL の利用者の uid が 1000 であることを前提にしている（bind mount に書くファイルの持ち主を合わせるため）。手順書（5.5）にこの前提を書く
+- 1.2：corepack の pnpm は、イメージを作るときに `node` ユーザで一度実行して本体を入れておく（起動のたびに取得しようとし、権限がなくて失敗したため）
+- 1.2：`deps` は `--store-dir /pnpm-store`（named volume）を使う。ホストで `corepack pnpm install` を実行すると、ストアの場所の違いで `node_modules` の作り直しを求められることがある
