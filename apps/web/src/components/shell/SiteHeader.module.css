@@ -1,5 +1,5 @@
-/* サイトのヘッダー（7.1、7.2）。モック集の .mk-header の部分を移した。値はトークンだけを使う。
-   600px 未満でメニューをボタンの後ろにまとめる規則は、開閉のボタン（4.5）と一緒に足す */
+/* サイトのヘッダー（7.1、7.2、7.9）。モック集の .mk-header の部分を移した。値はトークンだけを使う。
+   600px 未満では、メニューを開閉のボタン（MenuToggle）の後ろにまとめる */
 .header {
   position: relative;
   isolation: isolate;
@@ -39,6 +39,10 @@
 
 .logoMark {
   color: var(--color-accent);
+}
+
+.toggle {
+  display: none;
 }
 
 .menu {
@@ -102,17 +106,28 @@
   }
 }
 
-/* 狭い幅：バーを 1 行に広げ、メニューの項目を縦に並べる */
+/* 狭い幅：メニューをボタンの後ろにまとめる。開くと、バーの下に縦に並べる */
 @media (width < 600px) {
   .bar {
     flex: 1 1 100%;
     flex-wrap: wrap;
   }
 
+  .toggle {
+    display: inline-flex;
+  }
+
   .menu {
+    display: none;
     flex-basis: 100%;
     flex-direction: column;
     align-items: stretch;
+    padding-block: var(--space-sm);
+    border-block-start: var(--border-default);
+  }
+
+  .menu[data-open] {
+    display: flex;
   }
 
   .notices {

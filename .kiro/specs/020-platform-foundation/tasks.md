@@ -131,7 +131,7 @@
   - 完了状態：単体テスト（差し込み口を差し替えて描画）で、未ログイン、ログイン中、管理者、お知らせ 0 件・2 件・機能なしの 6 通りの表示が設計のとおりになる。`/login` では帯が出ない
   - _Requirements: 7.4, 7.5, 7.6, 7.7_
 
-- [ ] 4.5 狭い幅のメニューの開閉を作る
+- [x] 4.5 狭い幅のメニューの開閉を作る
   - 600px 未満でメニューと切り替えをボタンの後ろにまとめ、ボタンで開閉する。開閉の状態と制御する領域を属性で示す
   - Escape で閉じてボタンにフォーカスを戻す
   - 完了状態：幅 375px で、ボタンを押すとメニューが開き、Escape で閉じてボタンにフォーカスが戻る（E2E は 5.2 で確かめる）
@@ -230,3 +230,4 @@
 - 4.3：async の Server の部品（`SiteHeader`、`SiteFooter`）は、`render(await SiteHeader())` の形で単体テストできる（`next/headers` と `next/navigation` を `vi.mock` で差し替える。`components/shell/Shell.test.tsx`）
 - 4.4：差し込み口の中身を引き継ぐ spec は、`platform/viewer.ts` の `readViewer`（auth-users）と `platform/notices.ts` の `readUnreadCount`（posts-comments）だけを書き換える。公開の `getViewer` と `getUnreadNoticeCount` は `withFallback`（`platform/seam.ts`）を通すので、中身が例外を投げても既定の値（未ログイン、null）になり、原因はサーバのログに出る。`getViewer` はヘッダーと帯で 2 回呼ばれる。DB を読むようになったら React の `cache` で 1 回にまとめる
 - 4.4：帯（`GuestNoticeBand`）とアカウント（`HeaderAccount`）は、URL（`/login` かどうか、`/settings` かどうか）が要るので、ログイン状態は Server で読み、URL は Client の部品が `usePathname()` で読む（layout は URL を受け取らないため）。帯は `<section aria-label>`（暗黙の region の役割）
+- 4.5：`MenuToggle`（Client）がヘッダーの `inner` を受け持ち、バーの中身（ロゴ、お知らせ）とメニューの中身（メインメニュー、道具）を、サーバで描いた部品として受け取る。ボタンはバーの最後。開閉の状態は `aria-expanded` とメニューの `data-open`、制御する領域は `aria-controls`（`useId`）。ページを移ると閉じる。モック集と同じく 600px 未満の隠す規則は CSS なので、JavaScript が動かないと狭い幅ではメニューを開けない（モック集と同じ。5.2 の E2E で、375px での開閉と Escape を確かめる）
