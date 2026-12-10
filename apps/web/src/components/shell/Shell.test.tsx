@@ -42,6 +42,7 @@ describe('SiteHeader', () => {
       ['天文現象', '/astro-events'],
       ['星図', '/star-chart'],
       ['自分の投稿', '/my-posts'],
+      ['ログイン', '/login'], // 未ログインのアカウントの表示 (4.4)
     ]);
     expect(within(header).getByRole('navigation', { name: 'メインメニュー' })).toBeTruthy();
   });

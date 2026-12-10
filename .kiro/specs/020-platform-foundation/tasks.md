@@ -124,7 +124,7 @@
   - 完了状態：トップページで、最初の Tab がスキップリンクに当たり、ヘッダーの項目がモック集と同じ順で並び、`/calendar` では「カレンダー」に `aria-current="page"` が付く。装飾の SVG が `aria-hidden="true"` である。`pnpm check` のトークンの検査が成功する
   - _Requirements: 7.1, 7.2, 7.3, 7.8, 8.8_
 
-- [ ] 4.4 ログイン状態とお知らせの差し込み口、未ログインの帯、アカウントの表示を作る
+- [x] 4.4 ログイン状態とお知らせの差し込み口、未ログインの帯、アカウントの表示を作る
   - ログイン状態の差し込み口（常に未ログインを返す）と、お知らせの件数の差し込み口（常に「機能なし」を返す）を、設計のとおり別のファイルに作る。どちらも失敗したら既定の値を返す
   - 未ログインのとき、ログインのページ以外で、ヘッダーの直下に名前付きの領域として案内の帯とログインへのリンクを出し、ヘッダーにログインへのリンクを出す
   - ログイン中は帯を出さず、表示名と設定へのリンクを出す。管理者ならメニューに管理を足す。件数が提供されるときだけお知らせのリンクを出す（0 件は件数なし）
@@ -228,3 +228,5 @@
 - 4.3：共通レイアウトは `app/layout.tsx` が `SiteHeader`、`<main id="main-content" tabIndex={-1} className="l-container l-stack">`、`SiteFooter` の順に置く。ページは `<main>` を書かず、その中身だけを返す（モック集の top や day-detail のように独自のレイアウトが要るページは、中で `div` を包む）。ヘッダーの部品は `components/shell/`（部品ごとに `.tsx` と `.module.css`）。メインメニューは `usePathname()` を読む Client の `MainNav`、項目と現在の判定は `nav-items.ts`
 - 4.3：600px 未満でメニューを隠す規則（`.menu { display: none }`、`[data-open]`、開閉のボタン）は、ボタンなしで隠すとメニューに届かなくなるので、4.5 で `MenuToggle` と一緒に `SiteHeader.module.css` に足す。言語とテーマの切り替え（モック集の `.mk-switch`）とアカウント・お知らせ（`.mk-header__tools`、`__account`、`__notices`）の CSS も、4.4 と 4.6 で移す。モック集の構成では、それらは `.menu` の中の `tools`（メインメニューの後ろ）に、お知らせはバーのロゴの後ろに置く
 - 4.3：async の Server の部品（`SiteHeader`、`SiteFooter`）は、`render(await SiteHeader())` の形で単体テストできる（`next/headers` と `next/navigation` を `vi.mock` で差し替える。`components/shell/Shell.test.tsx`）
+- 4.4：差し込み口の中身を引き継ぐ spec は、`platform/viewer.ts` の `readViewer`（auth-users）と `platform/notices.ts` の `readUnreadCount`（posts-comments）だけを書き換える。公開の `getViewer` と `getUnreadNoticeCount` は `withFallback`（`platform/seam.ts`）を通すので、中身が例外を投げても既定の値（未ログイン、null）になり、原因はサーバのログに出る。`getViewer` はヘッダーと帯で 2 回呼ばれる。DB を読むようになったら React の `cache` で 1 回にまとめる
+- 4.4：帯（`GuestNoticeBand`）とアカウント（`HeaderAccount`）は、URL（`/login` かどうか、`/settings` かどうか）が要るので、ログイン状態は Server で読み、URL は Client の部品が `usePathname()` で読む（layout は URL を受け取らないため）。帯は `<section aria-label>`（暗黙の region の役割）

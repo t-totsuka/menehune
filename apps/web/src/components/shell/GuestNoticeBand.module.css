@@ -1,0 +1,33 @@
+/* 未ログインの案内の帯（7.4）。モック集の .mk-guest-band を移した。ヘッダーの直下に全幅で置き、
+   中身をヘッダーと本文の幅にそろえる。値はトークンだけを使う */
+.band {
+  border-block-end: var(--border-default);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
+  max-width: var(--bp-lg);
+  margin-inline: auto;
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.login {
+  font-weight: var(--font-weight-medium);
+}
+
+@media (min-width: 600px) {
+  .inner {
+    padding-inline: var(--space-lg);
+  }
+}

@@ -59,10 +59,41 @@
 }
 
 /* 今いるページ（7.2）：色だけに頼らず、太字と太い下線で示す */
-.nav a[aria-current="page"] {
+.nav a[aria-current="page"],
+.account a[aria-current="page"] {
   color: var(--color-text);
   font-weight: var(--font-weight-bold);
   text-decoration-thickness: var(--border-width-thick);
+}
+
+/* メインメニューの後ろの道具（アカウント。言語とテーマの切り替えは 4.6 で足す） */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  margin-inline-start: auto;
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.user {
+  font-weight: var(--font-weight-medium);
+}
+
+/* お知らせ（7.7）：メニューを畳んでも見えるよう、バーに置く。未読の件数は文字で出し、太字は補うだけ */
+.notices {
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.notices:not([data-unread="0"]) {
+  font-weight: var(--font-weight-bold);
 }
 
 @media (min-width: 600px) {
@@ -84,7 +115,17 @@
     align-items: stretch;
   }
 
+  .notices {
+    margin-inline-start: auto;
+  }
+
   .nav ul {
     flex-direction: column;
+  }
+
+  .tools {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-inline-start: 0;
   }
 }
