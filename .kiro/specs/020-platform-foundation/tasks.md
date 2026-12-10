@@ -110,7 +110,7 @@
   - _Depends: 2.2, 2.4, 3.3_
   - _Requirements: 1.1, 4.4, 5.1, 8.4_
 
-- [ ] 4.2 Web から API を呼ぶ型付きのクライアントと、エラーの文言の対応を作る
+- [x] 4.2 Web から API を呼ぶ型付きのクライアントと、エラーの文言の対応を作る
   - サーバ用（API の内部の URL へ。利用者の IP を `X-Forwarded-For` に入れる）とブラウザ用（同じ origin の `/api`）のクライアントを作る
   - エラーの応答から文言のキーを決める（共通の形で辞書にあるキーならそのキー、それ以外はデータを取得できなかった旨のキー。回数の超過は「時間をおいて」のキー）
   - 完了状態：型テストで、稼働の確認の応答に無い項目を読むと型検査が失敗する。単体テストで、回数の超過の応答が回数の超過のキーに、壊れた本文が取得の失敗のキーになる
@@ -221,3 +221,7 @@
 - 4.1：Web の環境変数は、next.config.ts の `rewrites()` の中で検証する（`next typegen` も next.config を読み、本番のビルドと同じ phase で rewrites まで評価する）。そのため web の `typecheck` は `next typegen` に仮の `API_INTERNAL_URL` を渡す。共有のパッケージは Turbopack が自動で変換するので `transpilePackages` は要らない。`agentRules: false` などで、`next dev` に AGENTS.md を作らせない。`next-env.d.ts` と、Docker の中の Next が作る `apps/web/cache/` は Git の管理外
 - 4.1：`app/page.tsx` の `<main id="main">` は仮の置き場。4.3 で `<main id="main-content" tabIndex={-1}>` を RootLayout に移し、ページ側の `<main>` を外す（`<main>` を入れ子にしない）
 - 4.1：ホストの `corepack pnpm run …` などで `node_modules` が作り直されると、`web` の next dev は next.config の読み込みに失敗して終了する（`Exited (1)`。api のように unhealthy で残らない）。`docker compose up -d web` で戻る。ホストで `next dev` を別に動かしたまま `web` を起動すると、`.next/dev/lock` のため「Another next dev server is already running」で止まる。ホストの next dev は子の `next-server` まで PID で止める
+- 4.2：API はサーバでは `await getServerApiClient()`、Client の部品では `getBrowserApiClient()` で呼び、`client.api.{route}.$get()` の形で使う（API の `basePath('/api')` のため）。エラーの応答は `readApiErrorMessageKey(res)`（本文を読む）か `apiErrorMessageKey(body)` で文言のキーにして `t` に渡す。Web は `@menehune/api` を devDependencies に持ち、`import type` だけで使う。型テストは `*.test-d.ts`（Vitest では実行せず、web の `typecheck` の tsc が検査する。`@ts-expect-error` が不要になると失敗する）
+- 4.2：Next.js は、受けた要求に `X-Forwarded-For` があればそのまま残し、なければ接続元のアドレスを入れる（追記はしない）。サーバ用のクライアントはその値をそのまま API に渡す。開発環境では、ホストのブラウザからの要求は Docker のゲートウェイ（例：172.20.0.1。`TRUSTED_PROXIES` の 172.16.0.0/12 の中）から届くので、ブラウザが自分で付けた `X-Forwarded-For` が利用者の IP として扱われる。本番では、Web の前に `X-Forwarded-For` を付け直す信頼できる転送元を置き、`TRUSTED_PROXIES` をその範囲に絞る（手順書 5.5 に書く）
+- 4.2：ホストには Playwright のブラウザが入っていない（`mockups/node_modules` の Playwright もブラウザなし）。ブラウザでの確かめは 5.1 の Compose の e2e で行う
+- 4.2：`getBrowserApiClient()` は `globalThis.location` を使うので、Client の部品でも描画の中（SSR で動く）では呼ばず、effect やイベントの処理の中で呼ぶ。`next/headers` を `getServerApiClient` の中で `import()` しているのは開発のサーバ（Turbopack）でだけ確かめたので、`next build` での Client の束の問題がないかを 5.5 の全検査で確かめる
