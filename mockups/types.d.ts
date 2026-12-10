@@ -1,7 +1,7 @@
 // Contracts for every data file, runtime service, component and check tool in the mockups.
 // This is a global (script) declaration file: it has no top-level import/export so that
 // classic <script> files can reference these types from JSDoc without imports.
-// Source of truth: .kiro/specs/ui-mockups/design.md "Components and Interfaces".
+// Source of truth: .kiro/specs/010-ui-mockups/design.md "Components and Interfaces".
 // `any` is forbidden in this file and in every type-checked JS file.
 
 /* ------------------------------------------------------------------ */
