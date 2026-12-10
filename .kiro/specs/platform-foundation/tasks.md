@@ -63,7 +63,7 @@
   - _Boundary: DesignTokens, TokenChecks_
   - _Requirements: 8.2, 8.5, 8.6, 8.7_
 
-- [ ] 2.5 (P) DB の接続と、最初の構造の変更を作る
+- [x] 2.5 (P) DB の接続と、最初の構造の変更を作る
   - 接続の作成と終了、2 秒の制限で接続を確かめる関数を作る
   - 変更を生成する設定と、各 spec のスキーマを書き出す空の入口を置く
   - 最初の変更（`platform` スキーマと PostGIS の拡張機能）を、空の変更として生成して書く
@@ -207,3 +207,6 @@
 - 2.2：`formatDate` は、日付だけの値（`YYYY-MM-DD`）を「その日付」として扱う（UTC の 0 時を UTC で書式にする）。日本時間の表示はモック集と同じ。`timeZone` は文字列で `Asia/Tokyo` と比べるので、別名（`Japan`）を渡すとオフセットが付く
 - 2.3：`packages/i18n/scripts/*.ts` は tsx を使わず、Node 24 の型の除去でそのまま実行する。そのため相対 import に `.ts` を付け（tsconfig の `allowImportingTsExtensions`）、scripts から読む `src/` のファイルは import を持たないもの（`locales.ts`）だけにする。`src/` どうしは拡張子なしの import のまま（Next と Vitest 向け）
 - 2.4：トークンの正本は `packages/design-tokens/tokens.css`（先頭のヘッダーのコメントの後ろは、モック集の `tokens.css` とバイト単位で同じ）。`check-tokens` は `apps/web/src` の下のすべての `*.css`（`*.module.css` を含む）を見るので、4.x で CSS を足すときはトークンだけを使い、`@media` の幅は `--bp-*` と同じ px にする。`check-contrast` は組ごとの結果を stderr に 128 行出す（モック集と同じ）
+- 2.5：結合テスト（`*.int.test.ts`）の DB の接続先は、`TEST_DATABASE_URL`、なければリポジトリの `.env`（`POSTGRES_*`、`DB_HOST_PORT`）から作る（`packages/db/src/test-support.ts`）。Migrator のように空の DB が要るテストは `createTempDatabase()` で一時的な DB を作って消す。Compose の `db` を起動してから `pnpm test:integration` を実行する
+- 2.5：pnpm 12 は、ビルドスクリプトを許可も拒否もしていない依存があると、Compose の `deps`（`--frozen-lockfile`）を `ERR_PNPM_IGNORED_BUILDS` で失敗させる。esbuild（tsx、drizzle-kit が使う）は `pnpm-workspace.yaml` の `allowBuilds` で拒否した（本体はプラットフォームごとの optional package から入る）。依存を足したら `docker compose run --rm deps` で確かめ、同じ失敗が出たら `pnpm approve-builds` で許可か拒否を決める
+- 2.5：`checkDb` は 2 秒で `timeout` を返すが、元の問い合わせは接続のタイムアウト（5 秒）までプールに残る。3.1 で稼働の確認から呼ぶときは、DB が応答しないあいだの呼び出しの頻度に気をつける
