@@ -94,7 +94,7 @@
   - 完了状態：単体テストで、信頼しない接続元の `X-Forwarded-For` を無視する。結合テストで、上限 2 回の設定で 3 回目が 429 になり、`Retry-After` と秒数がある。稼働の確認は何回でも 200。GET と POST は別に数える
   - _Requirements: 11.1, 11.3, 11.4_
 
-- [ ] 3.3 Compose に DB の変更の適用と API のサービスを足す
+- [x] 3.3 Compose に DB の変更の適用と API のサービスを足す
   - 使い捨ての変更の適用のサービス（依存のインストールの完了と DB の healthy を待つ）と、API のサービス（変更の適用の成功を待ち、ファイルの変更で再起動する。稼働の確認を Compose の healthcheck に使う）を足す
   - 完了状態：`docker compose up deps db migrate api` で変更の適用が終了コード 0 で終わり、API が healthy になる。`curl` で `/api/health` が 200 を返す。DB を止めると 503 になり、API のログに接続できない旨が出る
   - _Requirements: 1.1, 1.6, 3.1_
@@ -215,3 +215,5 @@
 - 3.1：ホストで API を動かすときは `DATABASE_URL=postgres://app:app@127.0.0.1:${DB_HOST_PORT}/menehune API_PORT=… pnpm --filter @menehune/api dev`。止めるときは PID で止める（`pkill -f` はコマンドの文字列に当たって、自分のシェルまで止めることがある）
 - 3.2：設計の `AppDeps.trustedProxies: readonly string[]` は、`TrustedProxies`（`has(address)` を持つ。`parseTrustedProxies` が env を読む段階で解析し、不正な値は起動時に止まる）にした。直接の接続元は `c.env.incoming.socket.remoteAddress`（@hono/node-server が渡す）から読み、`app.request()` のテストでは第 3 引数に `{ incoming: { socket: { remoteAddress } } }` を渡す。取れないときは `'unknown'` になる。利用回数の制限の種類を足すときは `RateLimitConfig` と `rateLimitMiddleware` に足す
 - 3.2：`node_modules/.bin/tsx` は sh のラッパーで、SIGTERM を中の node に届けない（親だけが止まり、サーバが残る）。3.3 の Compose の `api` は、tsx の CLI（`node node_modules/tsx/dist/cli.mjs`）か、シグナルを届けることを確かめたコマンドで起動し、`docker compose stop` で `shutting down` のログが出ることを確かめる
+- 3.3：`api` は `node node_modules/tsx/dist/cli.mjs watch src/server.ts` で動く（ファイルの変更で再起動し、`docker compose stop` で `shutting down` を出して exit 0）。healthcheck は、イメージに curl がないので node の fetch で `/api/health` を呼ぶ。間隔は 10 秒（2.5 の注意のため）。ホストのポートは `API_HOST_PORT`（既定 8787）
+- 3.3：ホストの `corepack pnpm run …` と Compose の `deps` は、pnpm のストアの場所が違うので、交互に使うと `node_modules` が作り直される。そのとき動いている `api`（後で `web` も）の tsx watch が `ERR_MODULE_NOT_FOUND` で落ち、unhealthy のまま残ることがある。`docker compose restart api` で戻る。手順書（5.5）に書く

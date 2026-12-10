@@ -1,6 +1,6 @@
 # Development environment (design.md "DevEnvironment", "開発環境の起動の順").
 # Requires a .env next to this file: cp .env.example .env
-# Later tasks add the migrate, api, web and e2e services.
+# Start order: deps (install) + db (healthy) -> migrate (one-shot) -> api (healthy). Later tasks add web and e2e.
 name: menehune
 
 x-dev-image: &dev-image
@@ -34,6 +34,41 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
+
+  # One-shot: applies the pending DB migrations (pnpm db:migrate), then exits.
+  migrate:
+    <<: *dev-image
+    env_file: .env
+    command: ["pnpm", "db:migrate"]
+    restart: "no"
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *dev-image
+    env_file: .env
+    working_dir: /workspace/apps/api
+    # tsx's CLI is started with node directly: node_modules/.bin/tsx is a sh wrapper that does not
+    # forward SIGTERM, so `docker compose stop` would kill the server without a clean shutdown.
+    # `watch` restarts the server when a source file changes.
+    command: ["node", "node_modules/tsx/dist/cli.mjs", "watch", "src/server.ts"]
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8787}:${API_PORT:-8787}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl; node's fetch calls the API's own health endpoint (not rate limited).
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.API_PORT + '/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      # checkDb gives up after 2 s but a pending query can stay up to 5 s while the DB is silent
+      # (tasks.md Implementation Notes 2.5), so the checks are spaced at 10 s.
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
 volumes:
   pgdata:
