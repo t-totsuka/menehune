@@ -18,6 +18,7 @@
     "@menehune/i18n": "workspace:*",
     "@menehune/shared": "workspace:*",
     "hono": "4.13.24",
+    "hono-rate-limiter": "0.5.4",
     "zod": "4.6.7"
   },
   "devDependencies": {

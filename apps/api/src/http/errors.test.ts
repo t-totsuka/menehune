@@ -5,6 +5,7 @@ import { isApiErrorBody } from '@menehune/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../app';
+import { parseTrustedProxies } from './client-ip';
 import { createLogger } from './logger';
 import { ApiError, validationHook } from './errors';
 
@@ -17,7 +18,12 @@ afterEach(() => {
 
 /** The app with test-only routes added under /api. */
 function app() {
-  const instance = createApp({ db, logger: createLogger((line) => logs.push(line)) });
+  const instance = createApp({
+    db,
+    logger: createLogger((line) => logs.push(line)),
+    rateLimit: { read: { limit: 1000, windowSeconds: 60 }, write: { limit: 1000, windowSeconds: 60 } },
+    trustedProxies: parseTrustedProxies(''),
+  });
   instance.get('/boom', () => {
     throw new Error('relation "secret_table" does not exist at postgres://app:secret-password@db:5432');
   });

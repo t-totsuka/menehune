@@ -88,7 +88,7 @@
   - _Depends: 1.3, 2.2, 2.5_
   - _Requirements: 1.6, 1.7, 10.3, 10.4_
 
-- [ ] 3.2 送り手の判定と利用回数の制限を作る
+- [x] 3.2 送り手の判定と利用回数の制限を作る
   - 直接の接続元が信頼する転送元のときだけ `X-Forwarded-For` から送り手を決める
   - 読むだけの要求と書き込む要求で別に数え、上限と時間を環境変数（`回数/秒` の形）で決める。超えたら 429、`Retry-After`、共通の形（回数の超過、秒数）を返す。稼働の確認の窓口は数えない
   - 完了状態：単体テストで、信頼しない接続元の `X-Forwarded-For` を無視する。結合テストで、上限 2 回の設定で 3 回目が 429 になり、`Retry-After` と秒数がある。稼働の確認は何回でも 200。GET と POST は別に数える
@@ -213,3 +213,5 @@
 - 2.6：変更の適用は `pnpm db:migrate`（ホストでは `DATABASE_URL` を `127.0.0.1:${DB_HOST_PORT}` に向けて渡す。`.env` の値は Compose の中の `db` 向け）。結合テストは、失敗した変更の巻き戻しを確かめているが、「変更の SQL と記録の insert が同じトランザクションにある」ことまでは証明していない（複数の文を 1 回で送ると PostgreSQL が暗黙のトランザクションにするため）。Migrator を直すときは `sql.begin` を外さないこと
 - 3.1：API のルートは `apps/api/src/app.ts` の `.route()` のチェーンに 1 行足す（別の文に分けると `AppType` から型が落ちる）。エラーは `ApiError` を投げるか `errorBody` と `ERROR_HTTP_STATUS[code]` で返し、状態の数字を書かない。入力の検証は `zValidator(target, schema, validationHook)` で 400 の `bad_request` にする。設計の `handleError(err, c)` は、ログを渡すため `errorHandler(logger)` にした。API の結合テストは `@menehune/db/test-support` の `testDatabaseUrl()` を使う
 - 3.1：ホストで API を動かすときは `DATABASE_URL=postgres://app:app@127.0.0.1:${DB_HOST_PORT}/menehune API_PORT=… pnpm --filter @menehune/api dev`。止めるときは PID で止める（`pkill -f` はコマンドの文字列に当たって、自分のシェルまで止めることがある）
+- 3.2：設計の `AppDeps.trustedProxies: readonly string[]` は、`TrustedProxies`（`has(address)` を持つ。`parseTrustedProxies` が env を読む段階で解析し、不正な値は起動時に止まる）にした。直接の接続元は `c.env.incoming.socket.remoteAddress`（@hono/node-server が渡す）から読み、`app.request()` のテストでは第 3 引数に `{ incoming: { socket: { remoteAddress } } }` を渡す。取れないときは `'unknown'` になる。利用回数の制限の種類を足すときは `RateLimitConfig` と `rateLimitMiddleware` に足す
+- 3.2：`node_modules/.bin/tsx` は sh のラッパーで、SIGTERM を中の node に届けない（親だけが止まり、サーバが残る）。3.3 の Compose の `api` は、tsx の CLI（`node node_modules/tsx/dist/cli.mjs`）か、シグナルを届けることを確かめたコマンドで起動し、`docker compose stop` で `shutting down` のログが出ることを確かめる

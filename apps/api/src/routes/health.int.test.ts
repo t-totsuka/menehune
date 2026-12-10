@@ -3,6 +3,7 @@ import { createDb, type DbHandle } from '@menehune/db';
 import { testDatabaseUrl } from '@menehune/db/test-support';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
+import { parseTrustedProxies } from '../http/client-ip';
 import { createLogger } from '../http/logger';
 
 const handles: DbHandle[] = [];
@@ -16,7 +17,12 @@ afterEach(async () => {
 function app(databaseUrl: string) {
   const db = createDb(databaseUrl);
   handles.push(db);
-  return createApp({ db, logger: createLogger((line) => logs.push(line)) });
+  return createApp({
+    db,
+    logger: createLogger((line) => logs.push(line)),
+    rateLimit: { read: { limit: 1000, windowSeconds: 60 }, write: { limit: 1000, windowSeconds: 60 } },
+    trustedProxies: parseTrustedProxies(''),
+  });
 }
 
 describe('GET /api/health', () => {

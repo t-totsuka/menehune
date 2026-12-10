@@ -9,7 +9,12 @@ import { createLogger } from './http/logger';
 const env = loadApiEnv();
 const logger = createLogger();
 const db = createDb(env.DATABASE_URL);
-const app = createApp({ db, logger });
+const app = createApp({
+  db,
+  logger,
+  rateLimit: { read: env.RATE_LIMIT_READ, write: env.RATE_LIMIT_WRITE },
+  trustedProxies: env.TRUSTED_PROXIES,
+});
 
 const server = serve({ fetch: app.fetch, port: env.API_PORT, hostname: '0.0.0.0' }, (info) => {
   logger.info('listening', { port: info.port });
