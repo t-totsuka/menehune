@@ -80,7 +80,7 @@
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
 
 - [ ] 3. API の土台
-- [ ] 3.1 API のアプリ、共通のエラーの応答、稼働の確認の窓口を作る
+- [x] 3.1 API のアプリ、共通のエラーの応答、稼働の確認の窓口を作る
   - API の環境変数のスキーマ、1 行の JSON のログ、`/api` の下にルートをチェーンで足すアプリの組み立てと、アプリの型の書き出し（Web が型だけを読めるようにパッケージの exports に足す）を作る
   - 共通のエラーの応答を作る。想定外の例外は `internal` にして、詳細はログだけに出し、応答の本文にはスタックトレース、DB のエラーの文、接続先を入れない。未定義の窓口は `not_found`、入力の検証の失敗は `bad_request`
   - 稼働の確認の窓口：DB が使えれば 200、使えなければ 503 の共通の形を返し、ログに接続できない理由を出す
@@ -211,3 +211,5 @@
 - 2.5：pnpm 12 は、ビルドスクリプトを許可も拒否もしていない依存があると、Compose の `deps`（`--frozen-lockfile`）を `ERR_PNPM_IGNORED_BUILDS` で失敗させる。esbuild（tsx、drizzle-kit が使う）は `pnpm-workspace.yaml` の `allowBuilds` で拒否した（本体はプラットフォームごとの optional package から入る）。依存を足したら `docker compose run --rm deps` で確かめ、同じ失敗が出たら `pnpm approve-builds` で許可か拒否を決める
 - 2.5：`checkDb` は 2 秒で `timeout` を返すが、元の問い合わせは接続のタイムアウト（5 秒）までプールに残る。3.1 で稼働の確認から呼ぶときは、DB が応答しないあいだの呼び出しの頻度に気をつける
 - 2.6：変更の適用は `pnpm db:migrate`（ホストでは `DATABASE_URL` を `127.0.0.1:${DB_HOST_PORT}` に向けて渡す。`.env` の値は Compose の中の `db` 向け）。結合テストは、失敗した変更の巻き戻しを確かめているが、「変更の SQL と記録の insert が同じトランザクションにある」ことまでは証明していない（複数の文を 1 回で送ると PostgreSQL が暗黙のトランザクションにするため）。Migrator を直すときは `sql.begin` を外さないこと
+- 3.1：API のルートは `apps/api/src/app.ts` の `.route()` のチェーンに 1 行足す（別の文に分けると `AppType` から型が落ちる）。エラーは `ApiError` を投げるか `errorBody` と `ERROR_HTTP_STATUS[code]` で返し、状態の数字を書かない。入力の検証は `zValidator(target, schema, validationHook)` で 400 の `bad_request` にする。設計の `handleError(err, c)` は、ログを渡すため `errorHandler(logger)` にした。API の結合テストは `@menehune/db/test-support` の `testDatabaseUrl()` を使う
+- 3.1：ホストで API を動かすときは `DATABASE_URL=postgres://app:app@127.0.0.1:${DB_HOST_PORT}/menehune API_PORT=… pnpm --filter @menehune/api dev`。止めるときは PID で止める（`pkill -f` はコマンドの文字列に当たって、自分のシェルまで止めることがある）
