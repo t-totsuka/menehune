@@ -1,6 +1,6 @@
-# Development environment (design.md "DevEnvironment", "開発環境の起動の順").
-# Requires a .env next to this file: cp .env.example .env
-# Start order: deps (install) + db (healthy) -> migrate (one-shot) -> api (healthy). Later tasks add web and e2e.
+# 開発環境（design.md の「DevEnvironment」「開発環境の起動の順」）。
+# このファイルの隣に .env が要る：cp .env.example .env
+# 起動の順：deps（インストール）と db（healthy）→ migrate（1 回だけ）→ api（healthy）→ web（healthy）。e2e は後のタスクで足す
 name: menehune
 
 x-dev-image: &dev-image
@@ -13,7 +13,7 @@ x-dev-image: &dev-image
     - pnpm-store:/pnpm-store
 
 services:
-  # One-shot: installs the workspace dependencies into the bind-mounted repository.
+  # 1 回だけ動く：bind mount したリポジトリに、ワークスペースの依存を入れる
   deps:
     <<: *dev-image
     command: ["pnpm", "install", "--frozen-lockfile", "--store-dir", "/pnpm-store"]
@@ -23,10 +23,10 @@ services:
     image: postgis/postgis:18-3.7
     env_file: .env
     volumes:
-      # PostgreSQL 18 images keep PGDATA under /var/lib/postgresql/18/docker; mount the parent.
+      # PostgreSQL 18 のイメージは PGDATA を /var/lib/postgresql/18/docker に置くので、その親を mount する
       - pgdata:/var/lib/postgresql
     ports:
-      # Host port is configurable in case 5432 is taken by another local project.
+      # ホストの 5432 番を別のプロジェクトが使っていることがあるので、ホスト側のポートを変えられるようにする
       - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
@@ -35,7 +35,7 @@ services:
       retries: 20
       start_period: 10s
 
-  # One-shot: applies the pending DB migrations (pnpm db:migrate), then exits.
+  # 1 回だけ動く：まだ適用していない DB の構造の変更を適用して（pnpm db:migrate）終わる
   migrate:
     <<: *dev-image
     env_file: .env
@@ -51,9 +51,8 @@ services:
     <<: *dev-image
     env_file: .env
     working_dir: /workspace/apps/api
-    # tsx's CLI is started with node directly: node_modules/.bin/tsx is a sh wrapper that does not
-    # forward SIGTERM, so `docker compose stop` would kill the server without a clean shutdown.
-    # `watch` restarts the server when a source file changes.
+    # tsx の CLI を node で直接起動する。node_modules/.bin/tsx は SIGTERM を届けない sh のラッパーで、
+    # docker compose stop でサーバがきれいに止まらないため。watch はソースの変更で再起動する
     command: ["node", "node_modules/tsx/dist/cli.mjs", "watch", "src/server.ts"]
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8787}:${API_PORT:-8787}"
@@ -61,14 +60,37 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      # The image has no curl; node's fetch calls the API's own health endpoint (not rate limited).
+      # イメージに curl がないので、node の fetch で API の稼働の確認の窓口を呼ぶ（利用回数の制限の対象外）
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.API_PORT + '/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-      # checkDb gives up after 2 s but a pending query can stay up to 5 s while the DB is silent
-      # (tasks.md Implementation Notes 2.5), so the checks are spaced at 10 s.
+      # checkDb は 2 秒であきらめるが、DB が応答しないあいだ、問い合わせは最大 5 秒残る
+      # （tasks.md の Implementation Notes の 2.5）ので、間隔を 10 秒にする
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 30s
+
+  # Next.js の開発サーバ。ブラウザからの /api/* は rewrites で api に転送する
+  web:
+    <<: *dev-image
+    env_file: .env
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+    working_dir: /workspace/apps/web
+    # api と同じく、sh のラッパー（node_modules/.bin/next）を通さずに node で起動し、
+    # docker compose stop の SIGTERM を Next に届ける
+    command: ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # Web から稼働の確認の窓口を呼ぶ。Web が応答し、/api/* の転送が api に届くことを確かめる
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
 volumes:
   pgdata:

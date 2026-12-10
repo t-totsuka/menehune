@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r --if-present run typecheck",
     "lint": "eslint .",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --project unit-dom",
     "test:integration": "vitest run --project integration --passWithNoTests",
     "check": "pnpm -r --if-present run check",
     "db:generate": "pnpm --filter @menehune/db db:generate",

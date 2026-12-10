@@ -100,7 +100,7 @@
   - _Requirements: 1.1, 1.6, 3.1_
 
 - [ ] 4. Web の土台と共通レイアウト
-- [ ] 4.1 Web のアプリの骨格、言語とテーマの読み取り、文言の Provider を作る
+- [x] 4.1 Web のアプリの骨格、言語とテーマの読み取り、文言の Provider を作る
   - Web の環境変数のスキーマ、`/api/*` を API に転送する設定、トークンと基本のスタイル（モック集の base.css を移す）の読み込みを作る
   - サーバで Cookie と Accept-Language から言語を、Cookie からテーマを読み、`<html>` の言語の属性とテーマの属性を最初の HTML に付ける。「システム設定に合わせる」のときはテーマの属性を付けない
   - サーバ用の文言の取り出しと日付の書式、クライアント用の Provider（その言語の辞書を丸ごと渡す）を作る
@@ -217,3 +217,7 @@
 - 3.2：`node_modules/.bin/tsx` は sh のラッパーで、SIGTERM を中の node に届けない（親だけが止まり、サーバが残る）。3.3 の Compose の `api` は、tsx の CLI（`node node_modules/tsx/dist/cli.mjs`）か、シグナルを届けることを確かめたコマンドで起動し、`docker compose stop` で `shutting down` のログが出ることを確かめる
 - 3.3：`api` は `node node_modules/tsx/dist/cli.mjs watch src/server.ts` で動く（ファイルの変更で再起動し、`docker compose stop` で `shutting down` を出して exit 0）。healthcheck は、イメージに curl がないので node の fetch で `/api/health` を呼ぶ。間隔は 10 秒（2.5 の注意のため）。ホストのポートは `API_HOST_PORT`（既定 8787）
 - 3.3：ホストの `corepack pnpm run …` と Compose の `deps` は、pnpm のストアの場所が違うので、交互に使うと `node_modules` が作り直される。そのとき動いている `api`（後で `web` も）の tsx watch が `ERR_MODULE_NOT_FOUND` で落ち、unhealthy のまま残ることがある。`docker compose restart api` で戻る。手順書（5.5）に書く
+- 4.1：部品を描画する単体テストは、Vitest の `unit-dom` プロジェクト（`apps/web/**/*.test.tsx`、jsdom、`apps/web/src/test/setup.ts` で後片付け）で動く。ルートの `pnpm test` は `unit` と `unit-dom` の両方を実行する。言語の Provider で包むには `apps/web/src/test/render.tsx` の `renderWithI18n(ui, { locale, messages })` を使う（4.4、4.8）。`async` の Server Component は Vitest で描画できないので、E2E か curl で確かめる。jsdom は 31.0.1 に固定した（31.1.0 は公開から日が浅く、pnpm が `minimumReleaseAgeExclude` を勝手に足したため。除外は足さない）
+- 4.1：Web の環境変数は、next.config.ts の `rewrites()` の中で検証する（`next typegen` も next.config を読み、本番のビルドと同じ phase で rewrites まで評価する）。そのため web の `typecheck` は `next typegen` に仮の `API_INTERNAL_URL` を渡す。共有のパッケージは Turbopack が自動で変換するので `transpilePackages` は要らない。`agentRules: false` などで、`next dev` に AGENTS.md を作らせない。`next-env.d.ts` と、Docker の中の Next が作る `apps/web/cache/` は Git の管理外
+- 4.1：`app/page.tsx` の `<main id="main">` は仮の置き場。4.3 で `<main id="main-content" tabIndex={-1}>` を RootLayout に移し、ページ側の `<main>` を外す（`<main>` を入れ子にしない）
+- 4.1：ホストの `corepack pnpm run …` などで `node_modules` が作り直されると、`web` の next dev は next.config の読み込みに失敗して終了する（`Exited (1)`。api のように unhealthy で残らない）。`docker compose up -d web` で戻る。ホストで `next dev` を別に動かしたまま `web` を起動すると、`.next/dev/lock` のため「Another next dev server is already running」で止まる。ホストの next dev は子の `next-server` まで PID で止める
