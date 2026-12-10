@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration --passWithNoTests",
-    "check": "pnpm -r --if-present run check"
+    "check": "pnpm -r --if-present run check",
+    "db:generate": "pnpm --filter @menehune/db db:generate",
+    "db:migrate": "pnpm --filter @menehune/db db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

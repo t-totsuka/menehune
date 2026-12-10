@@ -72,7 +72,7 @@
   - _Depends: 1.2_
   - _Requirements: 1.6, 3.5_
 
-- [ ] 2.6 DB の構造の変更を適用する仕組みを作る
+- [x] 2.6 DB の構造の変更を適用する仕組みを作る
   - 変更の一覧（journal）の順に、まだ適用していない変更を、変更ごとに 1 つのトランザクションで適用し、記録の表に名前とファイルの checksum を残す。advisory lock で同時に動かないようにする
   - 適用済みは飛ばす。失敗したら、その変更を巻き戻し、変更の名前と DB のエラーの文を出して終了コード 1。適用済みのファイルが変わっていたら適用せずに失敗する
   - 変更の生成と適用のコマンドを、DB のパッケージのスクリプトとして足す（ルートからも呼べる）
@@ -210,3 +210,4 @@
 - 2.5：結合テスト（`*.int.test.ts`）の DB の接続先は、`TEST_DATABASE_URL`、なければリポジトリの `.env`（`POSTGRES_*`、`DB_HOST_PORT`）から作る（`packages/db/src/test-support.ts`）。Migrator のように空の DB が要るテストは `createTempDatabase()` で一時的な DB を作って消す。Compose の `db` を起動してから `pnpm test:integration` を実行する
 - 2.5：pnpm 12 は、ビルドスクリプトを許可も拒否もしていない依存があると、Compose の `deps`（`--frozen-lockfile`）を `ERR_PNPM_IGNORED_BUILDS` で失敗させる。esbuild（tsx、drizzle-kit が使う）は `pnpm-workspace.yaml` の `allowBuilds` で拒否した（本体はプラットフォームごとの optional package から入る）。依存を足したら `docker compose run --rm deps` で確かめ、同じ失敗が出たら `pnpm approve-builds` で許可か拒否を決める
 - 2.5：`checkDb` は 2 秒で `timeout` を返すが、元の問い合わせは接続のタイムアウト（5 秒）までプールに残る。3.1 で稼働の確認から呼ぶときは、DB が応答しないあいだの呼び出しの頻度に気をつける
+- 2.6：変更の適用は `pnpm db:migrate`（ホストでは `DATABASE_URL` を `127.0.0.1:${DB_HOST_PORT}` に向けて渡す。`.env` の値は Compose の中の `db` 向け）。結合テストは、失敗した変更の巻き戻しを確かめているが、「変更の SQL と記録の insert が同じトランザクションにある」ことまでは証明していない（複数の文を 1 回で送ると PostgreSQL が暗黙のトランザクションにするため）。Migrator を直すときは `sql.begin` を外さないこと
