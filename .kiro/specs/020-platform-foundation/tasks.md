@@ -144,7 +144,7 @@
   - 完了状態：ヘッダーで English を押すと URL が同じまま英語になり、別のページに移っても英語のまま。ダークを押すとすぐにダークになり、再読み込みしてもダーク（E2E は 5.3 で確かめる）
   - _Requirements: 4.2, 4.3, 4.6, 5.4, 8.1, 8.3_
 
-- [ ] 4.7 (P) 準備中のページとエラーのページを作る
+- [x] 4.7 (P) 準備中のページとエラーのページを作る
   - 準備中のページの部品を作り、トップ、カレンダー、天文現象、星図、自分の投稿、設定、ログイン、管理の 8 つの行き先に置く（題名はモック集の画面の題名のキー）
   - 見つからないページ（404。トップへのリンク）、描画中のエラーのページ（共通レイアウトの中。詳細を出さない）、レイアウト自体が失敗したときの最後の手段のページ（日英の固定の文）を作る
   - 完了状態：メニューとヘッダーのすべてのリンクの行き先が 200 で準備中の表示になる。存在しない URL が 404 で、トップへのリンクがある。テスト用に例外を投げるページで、共通レイアウトの中にサーバのエラーの文が出る
@@ -170,8 +170,9 @@
   - トップで最初の Tab がスキップリンク、ヘッダーの順、未ログインの帯、フッターのリンク、準備中のページの見出し、`/login` で帯が出ないことを確かめる
   - 幅 375px でメニューを開き、Escape で閉じ、フォーカスがボタンに戻ることを確かめる
   - 存在しない URL で 404 とトップへのリンクを確かめる
+  - `/test-only/throw` で、共通レイアウト（ヘッダーとフッター）の中に `error.server` の文とトップへのリンクが出て、例外の文が出ないことを確かめる（4.7 から回した確認）
   - 完了状態：上の E2E がすべて成功する
-  - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.8, 7.9, 7.11, 10.1_
+  - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.8, 7.9, 7.11, 10.1, 10.2_
 
 - [ ] 5.3 言語とテーマの E2E を書く
   - `Accept-Language: en` で開くと英語。切り替えると URL が同じまま日本語になり、別のページに移っても、開き直しても日本語。`<html lang>` が表示の言語と一致する
@@ -234,3 +235,5 @@
 - 4.6：Cookie の名前、テーマの値、`themeAttribute` は `platform/preference-values.ts`（サーバ専用の import を持たない）にある。Client の部品は `preferences.ts`（`next/headers` を読む）ではなく、こちらを import する。保存は `platform/preference-actions.ts` の Server Action（`setLocale`、`setTheme`。不正な値は false で、何も保存しない）。auth-users の設定の画面もこの 2 つを呼ぶ
 - 4.6：Next.js は、Server Action の中で `cookies().set` を呼ぶと、その応答の中でいまのページをサーバで描き直す（応答に `x-action-revalidated: 1` と RSC のツリーが入る）。言語の切り替えでは、保存できたときに `router.refresh()` を重ねて呼ばない。保存できないときに選んだ言語の表示を残さないため、(1) 呼ぶ前にブラウザが Cookie を書けるか（`navigator.cookieEnabled` と試しの Cookie）を確かめ、書けなければ Server Action を呼ばない。(2) 呼んだあとに `document.cookie` に `locale=<選んだ言語>` がなければ（以前の Cookie が残っていても、選んだ値でなければ保存できなかったとみなす。呼び出しの失敗も同じ）、`router.refresh()` で Cookie どおりの言語に描き戻して案内を出す。(2) の場合は、選んだ言語が一瞬出てから戻る。テーマの切り替えも、押すたびにページが描き直される（サーバも同じ `data-theme` を付けるので表示は変わらない）。Server Action は、HTTP で `Next-Action: <id>` を付けて POST すると呼べる（id はクライアントの束にある）。ブラウザなしで Set-Cookie を確かめるのに使える。`Secure` は `X-Forwarded-Proto: https` のときに付ける
 - 4.6：ヘッダーを描くテストで `next/navigation` を `vi.mock` するときは、`usePathname` に加えて `useRouter`（言語の切り替えが使う）も返す
+- 4.7：準備中のページは `<PendingPage titleKey="screen.{画面ID}.title" />` と `export const generateMetadata = () => pendingMetadata(key)`（`components/shell/pending-metadata.ts`。layout の題名のひな形「{題名} | {サイト名}」に入る）の 2 行。後続の spec はこのページを自分の画面に置き換える。`app/global-error.tsx` だけは辞書を使わない（手順書 5.5 に書く例外）
+- 4.7：`app/test-only/throw` は、開発のサーバでだけ例外を投げる E2E 用のページ（本番は 404）。開発のサーバでは、Server の部品の例外の HTML は `__next_error__` の殻で、`app/error.tsx` は JavaScript が動いてから共通レイアウトの中に描かれる。共通レイアウトの中にエラーの文が出ることは、5.2 の E2E で確かめる（curl では確かめられない）。開発のサーバの RSC のデータには例外の文が入るが、本番では消える（Next の仕様）

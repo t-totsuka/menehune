@@ -16,7 +16,8 @@ import { getLocale, getThemePreference, themeAttribute } from '../platform/prefe
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t('site.name') };
+  // ページは generateMetadata で自分の題名を返し、「{題名} | {サイト名}」になる
+  return { title: { default: t('site.name'), template: `%s | ${t('site.name')}` } };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

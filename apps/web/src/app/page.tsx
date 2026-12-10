@@ -1,12 +1,6 @@
-// トップページ（仮の本文）。準備中のページの部品（4.7）ができたら置き換える
-import { getT } from '../platform/i18n-server';
+// トップページ（準備中）。後続の spec が自分の画面に置き換える (7.11)
+import { PendingPage } from '../components/shell/PendingPage';
 
-export default async function TopPage() {
-  const t = await getT();
-  return (
-    <>
-      <h1>{t('screen.top.title')}</h1>
-      <p>{t('pending.body')}</p>
-    </>
-  );
+export default function TopPage() {
+  return <PendingPage titleKey="screen.top.title" />;
 }
