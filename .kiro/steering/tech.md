@@ -2,16 +2,20 @@
 
 ## Architecture
 
-TypeScript だけで書くモノレポ（pnpm）にする。Web は Next.js（App Router、SSR）、API は別のサーバ（Hono か Fastify）、DB は PostgreSQL と PostGIS。暦と天文の計算は共有パッケージにまとめ、サーバとブラウザの両方で同じコードを使う（星図はブラウザで描くため）。
+TypeScript だけで書くモノレポ（pnpm のワークスペース）にする。Web は Next.js（App Router、SSR）、API は別のサーバ（Hono）、DB は PostgreSQL と PostGIS。暦と天文の計算は共有パッケージにまとめ、サーバとブラウザの両方で同じコードを使う（星図はブラウザで描くため）。
 
-現時点で存在するのは、確定済みの UI モック集（`mockups/`。ビルドなしの静的なファイル）だけである。モノレポは platform-foundation で作る。
+Web は API のソースを読まず、API のアプリの型（`AppType`）を `import type` して、型付きのクライアントで呼ぶ。API のエラーの応答は共通の形（`@menehune/shared` の `ApiErrorBody`。コードと文言のキー）にそろえ、画面がキーを文言に直す。
+
+platform-foundation の途中（2026-12-10 の時点）では、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API と Compose での起動ができている。Web（`apps/web`）と E2E はまだない。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
 
 ## Core Technologies
 
 - **言語**: TypeScript（Node.js）
-- **Web**: Next.js（App Router、SSR）、next-intl
-- **API**: Hono または Fastify（platform-foundation で決める）
-- **DB**: PostgreSQL + PostGIS、Drizzle ORM
+- **Web**: Next.js（App Router、SSR）。i18n は next-intl を使わず、自前の `@menehune/i18n` にする（理由は platform-foundation の research.md）
+- **API**: Hono 4（hono 5 は hono-rate-limiter が未対応なので見送る）、入力と環境変数の検証は zod
+- **DB**: PostgreSQL 18 + PostGIS、Drizzle ORM（クライアントは postgres.js）
+- **検査**: TypeScript 6（typescript-eslint が 7 に未対応）、ESLint（flat config）、Vitest、Playwright
+- **実行時**: Node.js 24、pnpm（ルートの `packageManager` で版を固定する）
 - **実行環境**: WSL2（Ubuntu）上の Docker Compose（Next.js、API、PostgreSQL+PostGIS）
 
 ## Key Libraries
@@ -28,12 +32,15 @@ TypeScript だけで書くモノレポ（pnpm）にする。Web は Next.js（Ap
 - **逆ジオコーディングはオフラインで行う**: 国土数値情報 N03（行政区域）を PostGIS に取り込んで判定する
 - **天気は Open-Meteo**: 無料枠は非商用で CC BY 4.0 なので、サーバ側でキャッシュする。商用化するときは有料プランかセルフホストに切り替える
 - **旧暦の 2033 年問題**: 明示的に扱い、回帰テストで確かめる
+- **DB の構造の変更は自前の仕組みで適用する**: `drizzle-kit generate` で SQL を作り、`pnpm db:migrate` で適用して `platform.schema_migrations` に記録する。`drizzle-kit migrate` と `push` は記録を飛ばすので使わない
+- **利用回数の制限はメモリに置く**: API は 1 台なので、hono-rate-limiter の保存先はメモリにする。送り手の IP は、信頼する転送元（`TRUSTED_PROXIES`）からの `X-Forwarded-For` だけで判定する
 
 ## Development Standards
 
 ### Type Safety
-- strict にする。モック集は JS だが、`checkJs` と `strict` で型を検査する（契約は `mockups/types.d.ts`）
-- 型の契約は 1 か所に置き、データ、部品、画面が同じ型を参照する
+- strict にする。ワークスペースは `tsconfig.base.json` を共有し、`noUncheckedIndexedAccess` と `exactOptionalPropertyTypes` も有効にする。モック集は JS だが、`checkJs` と `strict` で型を検査する（契約は `mockups/types.d.ts`）
+- 型の契約は 1 か所に置き、データ、部品、画面が同じ型を参照する（例：文言のキーの型 `MessageKey` は `ja.json` から作る。エラーのコードは `@menehune/shared` が持つ）
+- 外から来る値（環境変数、API の入力）は zod で検証する。環境変数は起動時に 1 度だけ検証し、足りなければ変数の名前を出して止める（値は出さない）
 
 ### i18n
 - 文言のキーは、ドット区切りの英小文字・数字・ハイフンで、言語に依存しない（例：`nav.calendar`、`rokuyo.taian`、`sekki.risshun`）
@@ -51,15 +58,29 @@ TypeScript だけで書くモノレポ（pnpm）にする。Web は Next.js（Ap
 - 英語で書かれた既存のコメントは、そのファイルを変更するときに日本語に直す。コメントを直すためだけの一括の変更はしない
 
 ### Testing
-- 純粋なロジックは単体テスト（モック集では `node --test`）、ブラウザでの振る舞いは Playwright で確かめる
+- 純粋なロジックは単体テスト、ブラウザでの振る舞いは Playwright で確かめる
+- ワークスペースでは Vitest の 2 つのプロジェクトに分ける。単体は `*.test.ts`（外部のサービスなし）、結合は `*.int.test.ts`（Compose の DB が要る）。どちらもコードの隣に置く。モック集は `node --test` のまま
 - 画面の E2E では、コンソールの警告もテストの失敗として扱う。外部へのリクエストは遮断する
 - はみ出しは、360〜1920px の幅、日英、ライトとダークの組み合わせで検査する
 
 ## Development Environment
 
 ### Required Tools
-- 開発は WSL2（Ubuntu）で行う。Node.js（`mockups/package.json` の `engines` は `>=22`。WSL では Node v24、npm 11 を使っている）、Docker Compose
+- 開発は WSL2（Ubuntu）で行う。アプリはコンテナの中で動かし、ホストに要るのは Docker Compose だけにする（Node と pnpm はイメージ `docker/dev.Dockerfile` の中）。モック集は WSL の Node v24、npm 11 で動かす（`engines` は `>=22`）
+- Compose の起動の順は、依存のインストール（`deps`）と DB（`db`、healthy）→ 構造の変更の適用（`migrate`、一度きり）→ API（`api`、healthy）。Web と E2E は platform-foundation の後半で足す。`.env` は `.env.example` から作る
 - リポジトリと PGDATA は Linux のファイルシステム側に置く（`/mnt/c` の下は避ける）。PGDATA は named volume にする
+
+### Common Commands（ワークスペース、リポジトリのルートで実行する）
+```bash
+docker compose up -d                    # deps → db → migrate → api の順に起動する
+pnpm typecheck                          # ルートと各パッケージの tsc --noEmit
+pnpm lint                               # ESLint（依存の向きの検査を含む）
+pnpm test                               # Vitest の単体テスト
+pnpm test:integration                   # Vitest の結合テスト（Compose の DB が要る）
+pnpm check                              # 各パッケージの検査（辞書、トークン、コントラスト）
+pnpm db:generate                        # Drizzle のスキーマから構造の変更の SQL を作る
+pnpm db:migrate                         # 構造の変更を適用する
+```
 
 ### Common Commands（モック集 `mockups/`、WSL から実行する）
 ```bash
@@ -76,11 +97,12 @@ npm run test:e2e                        # Playwright
 
 ## Git Workflow
 
-- 仕様ごとにブランチを作る（ブランチ名は仕様の名前。例：`ui-mockups`）。main に直接コミットしない
-- コミットのメッセージは `type(spec): 日本語の要約 (タスク番号)` の形にする（例：`feat(ui-mockups): 一覧ページを作る (6.2)`）。仕様をまたぐ文書の変更は `docs: ...`
+- 仕様ごとにブランチを作る（ブランチ名は仕様の番号のない短い名前。例：`.kiro/specs/010-ui-mockups/` なら `ui-mockups`）。main に直接コミットしない
+- コミットのメッセージは `type(spec): 日本語の要約 (タスク番号)` の形にする（例：`feat(ui-mockups): 一覧ページを作る (6.2)`。scope も番号のない短い名前）。仕様をまたぐ文書の変更は `docs: ...`
 - main へは GitHub の PR で Squash and merge する。main には仕様ごとにまとまったコミットが並ぶ
 
 ---
 _updated_at: 2026-11-21（初版。roadmap.md の技術選定と、ui-mockups で使った取り決めから作成）_
 _updated_at: 2026-12-09（開発環境を WSL に移したので、Development Environment を WSL の手順に合わせた。Windows の手順は検証の記録として残した。test:unit を Node v24 でも動く形に直した）_
 _updated_at: 2026-12-10（Development Standards に Code Comments を足した。コードのコメントは日本語で書く）_
+_updated_at: 2026-12-10（platform-foundation の 3.3 までの実装に合わせた。API は Hono、i18n は自前のパッケージ、Vitest の単体と結合、Compose の起動の順、DB の変更の適用の仕組み。Web と E2E は platform-foundation の 5.5 で見直す）_
