@@ -1,0 +1,17 @@
+/* ヘッダーの背景の星（8.8）。モック集の .mk-starfield を移した。箱（position: relative と
+   isolation: isolate）の背景の上、中身の下（z-index: -1）に置く。操作を受けず、ページを広げない。
+   色はトークンで、背景との 3:1 を contrast-pairs.json で検査している。何も動かさない */
+.starfield {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--color-decor-star);
+}
+
+.star {
+  fill: var(--color-decor-star);
+}

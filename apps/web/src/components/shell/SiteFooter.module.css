@@ -1,0 +1,30 @@
+/* サイトのフッター（7.8）。モック集の .mk-footer を移した。値はトークンだけを使う */
+.footer {
+  margin-block-start: var(--space-2xl);
+  background-color: var(--color-surface);
+  border-block-start: var(--border-default);
+}
+
+.inner {
+  display: grid;
+  gap: var(--space-sm);
+  max-width: var(--bp-lg);
+  margin-inline: auto;
+  padding-block: var(--space-lg);
+  padding-inline: var(--space-md);
+}
+
+.nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 600px) {
+  .inner {
+    padding-inline: var(--space-lg);
+  }
+}

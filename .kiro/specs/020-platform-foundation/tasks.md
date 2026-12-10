@@ -116,7 +116,7 @@
   - 完了状態：型テストで、稼働の確認の応答に無い項目を読むと型検査が失敗する。単体テストで、回数の超過の応答が回数の超過のキーに、壊れた本文が取得の失敗のキーになる
   - _Requirements: 2.4, 10.5, 11.2_
 
-- [ ] 4.3 ヘッダー、スキップリンク、メインメニュー、装飾、フッターを作る
+- [x] 4.3 ヘッダー、スキップリンク、メインメニュー、装飾、フッターを作る
   - モック集のヘッダーとフッターの構成と順、文言のキー、600px のブレークポイントのまま、React の部品に移す。部品ごとの CSS はトークンだけを使う
   - URL から現在のメニューの項目を決め、`aria-current` と色以外の見た目（下線と太字）で示す
   - スキップリンクをヘッダーの最初の要素にし、本文（`<main>`）へ移す。ヘッダーの背景の星（モック集の座標）を、読み上げず、操作できず、動かない装飾として描く
@@ -225,3 +225,6 @@
 - 4.2：Next.js は、受けた要求に `X-Forwarded-For` があればそのまま残し、なければ接続元のアドレスを入れる（追記はしない）。サーバ用のクライアントはその値をそのまま API に渡す。開発環境では、ホストのブラウザからの要求は Docker のゲートウェイ（例：172.20.0.1。`TRUSTED_PROXIES` の 172.16.0.0/12 の中）から届くので、ブラウザが自分で付けた `X-Forwarded-For` が利用者の IP として扱われる。本番では、Web の前に `X-Forwarded-For` を付け直す信頼できる転送元を置き、`TRUSTED_PROXIES` をその範囲に絞る（手順書 5.5 に書く）
 - 4.2：ホストには Playwright のブラウザが入っていない（`mockups/node_modules` の Playwright もブラウザなし）。ブラウザでの確かめは 5.1 の Compose の e2e で行う
 - 4.2：`getBrowserApiClient()` は `globalThis.location` を使うので、Client の部品でも描画の中（SSR で動く）では呼ばず、effect やイベントの処理の中で呼ぶ。`next/headers` を `getServerApiClient` の中で `import()` しているのは開発のサーバ（Turbopack）でだけ確かめたので、`next build` での Client の束の問題がないかを 5.5 の全検査で確かめる
+- 4.3：共通レイアウトは `app/layout.tsx` が `SiteHeader`、`<main id="main-content" tabIndex={-1} className="l-container l-stack">`、`SiteFooter` の順に置く。ページは `<main>` を書かず、その中身だけを返す（モック集の top や day-detail のように独自のレイアウトが要るページは、中で `div` を包む）。ヘッダーの部品は `components/shell/`（部品ごとに `.tsx` と `.module.css`）。メインメニューは `usePathname()` を読む Client の `MainNav`、項目と現在の判定は `nav-items.ts`
+- 4.3：600px 未満でメニューを隠す規則（`.menu { display: none }`、`[data-open]`、開閉のボタン）は、ボタンなしで隠すとメニューに届かなくなるので、4.5 で `MenuToggle` と一緒に `SiteHeader.module.css` に足す。言語とテーマの切り替え（モック集の `.mk-switch`）とアカウント・お知らせ（`.mk-header__tools`、`__account`、`__notices`）の CSS も、4.4 と 4.6 で移す。モック集の構成では、それらは `.menu` の中の `tools`（メインメニューの後ろ）に、お知らせはバーのロゴの後ろに置く
+- 4.3：async の Server の部品（`SiteHeader`、`SiteFooter`）は、`render(await SiteHeader())` の形で単体テストできる（`next/headers` と `next/navigation` を `vi.mock` で差し替える。`components/shell/Shell.test.tsx`）
