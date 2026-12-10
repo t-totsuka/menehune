@@ -49,7 +49,7 @@
   - 完了状態：単体テストで、設計の Testing Strategy の例（`fr, en;q=0.8` は英語、`fr, ja;q=0.9, en;q=0.8` は日本語、ヘッダーなしは日本語、Cookie が優先）と、モック集の書式の表の日英 12 通り、タイムゾーンを `America/New_York` にしても日本時間で出ることが成功する
   - _Requirements: 4.1, 4.3, 4.5, 5.1, 5.4, 6.1, 6.2, 6.3, 6.4_
 
-- [ ] 2.3 辞書の検査を作る
+- [x] 2.3 辞書の検査を作る
   - すべての言語のキーの集合が日本語の辞書と一致すること、キーの規約（ドット区切りの英小文字・数字・ハイフンで、分類から始める）、値が空でないこと、言語の一覧と辞書のファイルが一致することを検査する
   - 違反を「ファイル: 内容」の形で 1 行ずつ出し、1 件でもあれば終了コード 1 にする。パッケージの `check` のスクリプトから呼ぶ
   - 完了状態：今の辞書で `pnpm check` が成功する。片方にしかないキー、規約に合わないキーを入れた見本の辞書で、そのキーを示して失敗することを単体テストで確かめる
@@ -203,3 +203,6 @@
 - 1.2：corepack の pnpm は、イメージを作るときに `node` ユーザで一度実行して本体を入れておく（起動のたびに取得しようとし、権限がなくて失敗したため）
 - 1.2：`deps` は `--store-dir /pnpm-store`（named volume）を使う。ホストで `corepack pnpm install` を実行すると、ストアの場所の違いで `node_modules` の作り直しを求められることがある
 - 1.3：エラーのコードと HTTP の状態の対応は、`@menehune/shared` の `ERROR_HTTP_STATUS` が正本（`ErrorCode` はここから導く）。API のエラーの応答（3.1）はこれを使い、状態を別に書かない。`parseEnv` の型の引数は、zod 4 に合わせて `S extends z.ZodObject` にした（設計の `z.ZodObject<z.ZodRawShape>` と、呼ぶ側の契約は同じ）
+- 2.1：辞書の正本は `packages/i18n/messages/*.json`。`scripts/import-mock-messages.ts` は一度きりで、JSON があると `--force` なしでは上書きしない（後続の spec が足したキーを消さないため）。足したキーの文言は設計で決まっていないので、画面に出すタスク（4.x）で言い回しを確かめる
+- 2.2：`formatDate` は、日付だけの値（`YYYY-MM-DD`）を「その日付」として扱う（UTC の 0 時を UTC で書式にする）。日本時間の表示はモック集と同じ。`timeZone` は文字列で `Asia/Tokyo` と比べるので、別名（`Japan`）を渡すとオフセットが付く
+- 2.3：`packages/i18n/scripts/*.ts` は tsx を使わず、Node 24 の型の除去でそのまま実行する。そのため相対 import に `.ts` を付け（tsconfig の `allowImportingTsExtensions`）、scripts から読む `src/` のファイルは import を持たないもの（`locales.ts`）だけにする。`src/` どうしは拡張子なしの import のまま（Next と Vitest 向け）

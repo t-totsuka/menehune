@@ -8,6 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "node scripts/check-i18n.ts",
     "import-mock-messages": "node scripts/import-mock-messages.ts"
   }
 }
