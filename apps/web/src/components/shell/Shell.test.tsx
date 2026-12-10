@@ -7,7 +7,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => request.headers,
 }));
-vi.mock('next/navigation', () => ({ usePathname: () => request.pathname }));
+vi.mock('next/navigation', () => ({ usePathname: () => request.pathname, useRouter: () => ({ refresh: () => {} }) }));
 
 const { SiteHeader } = await import('./SiteHeader');
 const { SiteFooter } = await import('./SiteFooter');

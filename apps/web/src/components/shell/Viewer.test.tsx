@@ -8,7 +8,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => new Headers(),
 }));
-vi.mock('next/navigation', () => ({ usePathname: () => seams.pathname }));
+vi.mock('next/navigation', () => ({ usePathname: () => seams.pathname, useRouter: () => ({ refresh: () => {} }) }));
 vi.mock('../../platform/viewer', () => ({ getViewer: async () => seams.viewer }));
 vi.mock('../../platform/notices', () => ({ getUnreadNoticeCount: async () => seams.unread }));
 

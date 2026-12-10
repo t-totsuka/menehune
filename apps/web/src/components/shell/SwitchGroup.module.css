@@ -1,0 +1,41 @@
+/* 切り替えのボタンの組（言語、テーマ）。モック集の .mk-switch を移した。押されている選択肢は塗りつぶし、
+   ✓ を付ける（色だけに頼らない）。値はトークンだけを使う */
+.switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.switch button {
+  padding-inline: var(--space-sm);
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.switch button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.switch button[aria-pressed="true"]::before {
+  content: "✓" / "";
+}
+
+/* 保存できない旨の案内（4.6）。組の下の行に出す */
+.notice {
+  flex-basis: 100%;
+  font-size: var(--font-size-sm);
+}
+
+.notice:empty {
+  display: none;
+}

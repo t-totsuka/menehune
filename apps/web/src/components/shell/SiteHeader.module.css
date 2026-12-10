@@ -70,7 +70,7 @@
   text-decoration-thickness: var(--border-width-thick);
 }
 
-/* メインメニューの後ろの道具（アカウント。言語とテーマの切り替えは 4.6 で足す） */
+/* メインメニューの後ろの道具（言語の切り替え、テーマの切り替え、アカウント） */
 .tools {
   display: flex;
   flex-wrap: wrap;

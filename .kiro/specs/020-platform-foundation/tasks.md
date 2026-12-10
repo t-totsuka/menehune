@@ -137,7 +137,7 @@
   - 完了状態：幅 375px で、ボタンを押すとメニューが開き、Escape で閉じてボタンにフォーカスが戻る（E2E は 5.2 で確かめる）
   - _Requirements: 7.9_
 
-- [ ] 4.6 言語とテーマの切り替えと保存を作る
+- [x] 4.6 言語とテーマの切り替えと保存を作る
   - 言語とテーマを Cookie に保存する Server Action を作る（不正な値は保存しない）
   - 言語の切り替えは、使える言語の一覧からボタンを作り、URL を変えずに再描画する。保存できなかったとき（Cookie が残らない）は再描画せず、切り替えの近くに保存できない旨を出す
   - テーマの切り替えは、3 つのボタンで、押すとすぐにテーマの属性を書き換え、保存する
@@ -231,3 +231,6 @@
 - 4.4：差し込み口の中身を引き継ぐ spec は、`platform/viewer.ts` の `readViewer`（auth-users）と `platform/notices.ts` の `readUnreadCount`（posts-comments）だけを書き換える。公開の `getViewer` と `getUnreadNoticeCount` は `withFallback`（`platform/seam.ts`）を通すので、中身が例外を投げても既定の値（未ログイン、null）になり、原因はサーバのログに出る。`getViewer` はヘッダーと帯で 2 回呼ばれる。DB を読むようになったら React の `cache` で 1 回にまとめる
 - 4.4：帯（`GuestNoticeBand`）とアカウント（`HeaderAccount`）は、URL（`/login` かどうか、`/settings` かどうか）が要るので、ログイン状態は Server で読み、URL は Client の部品が `usePathname()` で読む（layout は URL を受け取らないため）。帯は `<section aria-label>`（暗黙の region の役割）
 - 4.5：`MenuToggle`（Client）がヘッダーの `inner` を受け持ち、バーの中身（ロゴ、お知らせ）とメニューの中身（メインメニュー、道具）を、サーバで描いた部品として受け取る。ボタンはバーの最後。開閉の状態は `aria-expanded` とメニューの `data-open`、制御する領域は `aria-controls`（`useId`）。ページを移ると閉じる。モック集と同じく 600px 未満の隠す規則は CSS なので、JavaScript が動かないと狭い幅ではメニューを開けない（モック集と同じ。5.2 の E2E で、375px での開閉と Escape を確かめる）
+- 4.6：Cookie の名前、テーマの値、`themeAttribute` は `platform/preference-values.ts`（サーバ専用の import を持たない）にある。Client の部品は `preferences.ts`（`next/headers` を読む）ではなく、こちらを import する。保存は `platform/preference-actions.ts` の Server Action（`setLocale`、`setTheme`。不正な値は false で、何も保存しない）。auth-users の設定の画面もこの 2 つを呼ぶ
+- 4.6：Next.js は、Server Action の中で `cookies().set` を呼ぶと、その応答の中でいまのページをサーバで描き直す（応答に `x-action-revalidated: 1` と RSC のツリーが入る）。言語の切り替えでは、保存できたときに `router.refresh()` を重ねて呼ばない。保存できないときに選んだ言語の表示を残さないため、(1) 呼ぶ前にブラウザが Cookie を書けるか（`navigator.cookieEnabled` と試しの Cookie）を確かめ、書けなければ Server Action を呼ばない。(2) 呼んだあとに `document.cookie` に `locale=<選んだ言語>` がなければ（以前の Cookie が残っていても、選んだ値でなければ保存できなかったとみなす。呼び出しの失敗も同じ）、`router.refresh()` で Cookie どおりの言語に描き戻して案内を出す。(2) の場合は、選んだ言語が一瞬出てから戻る。テーマの切り替えも、押すたびにページが描き直される（サーバも同じ `data-theme` を付けるので表示は変わらない）。Server Action は、HTTP で `Next-Action: <id>` を付けて POST すると呼べる（id はクライアントの束にある）。ブラウザなしで Set-Cookie を確かめるのに使える。`Secure` は `X-Forwarded-Proto: https` のときに付ける
+- 4.6：ヘッダーを描くテストで `next/navigation` を `vi.mock` するときは、`usePathname` に加えて `useRouter`（言語の切り替えが使う）も返す
