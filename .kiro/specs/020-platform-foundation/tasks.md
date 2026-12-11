@@ -160,7 +160,7 @@
   - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
 - [ ] 5. 検証と仕上げ
-- [ ] 5.1 Compose の中で動く E2E の枠を作る
+- [x] 5.1 Compose の中で動く E2E の枠を作る
   - Compose に、プロファイル `e2e` のときだけ動く、ブラウザ入りの Playwright のイメージのサービスを足す（Web の healthy を待つ。`@playwright/test` とイメージの版をそろえる）
   - Playwright の設定（`baseURL` は環境変数）と、モック集のはみ出しの検査を移した補助を作る。ルートからも呼べるようにする
   - 完了状態：`docker compose --profile e2e run --rm e2e` で、トップページが開くことを確かめる最小のテストが成功する
@@ -238,3 +238,6 @@
 - 4.7：準備中のページは `<PendingPage titleKey="screen.{画面ID}.title" />` と `export const generateMetadata = () => pendingMetadata(key)`（`components/shell/pending-metadata.ts`。layout の題名のひな形「{題名} | {サイト名}」に入る）の 2 行。後続の spec はこのページを自分の画面に置き換える。`app/global-error.tsx` だけは辞書を使わない（手順書 5.5 に書く例外）
 - 4.7：`app/test-only/throw` は、開発のサーバでだけ例外を投げる E2E 用のページ（本番は 404）。開発のサーバでは、Server の部品の例外の HTML は `__next_error__` の殻で、`app/error.tsx` は JavaScript が動いてから共通レイアウトの中に描かれる。共通レイアウトの中にエラーの文が出ることは、5.2 の E2E で確かめる（curl では確かめられない）。開発のサーバの RSC のデータには例外の文が入るが、本番では消える（Next の仕様）
 - 4.8：出典表示とプライバシーポリシーの中身は `components/legal/{AttributionView,PrivacyView}.tsx`（章立てのデータを props で受ける Client の部品）。外部のデータや個人の情報を使い始める spec は、`content/attribution.ts` の `entries` か `content/privacy.ts` の `bodyKey` を埋め、文言を辞書に足すだけでよい。モック集の例文（intro、各章の body、最終更新日）は出さない
+- 5.1：E2E は `pnpm test:e2e`（＝ `docker compose --profile e2e run --rm e2e`）。e2e のサービスは Playwright のイメージに pnpm がないので `node node_modules/@playwright/test/cli.js test` を直接起動する（design.md の `pnpm exec playwright test` と同じもの）。引数はそのまま playwright test に渡る。`@playwright/test` とイメージの版（いまは 1.65.2）は必ず同じに上げる
+- 5.1：`docker compose run` は depends_on をたどって `deps`（コンテナの中の `pnpm install`、ストアは `/pnpm-store`）も動かす。ホストの `pnpm install`/`pnpm add` で入れた node_modules（ストアはホストの場所）は、このとき入れ直され、動いている api と web が落ちる（`docker compose restart api web` で戻る）。ホストの `pnpm run typecheck`/`check`（中で `pnpm -r` を呼ぶ）も、ホストのストアで node_modules を入れ直すので、そのあとの e2e の実行で同じことが起きる。依存を足すときは `docker compose run --rm --no-deps deps pnpm add … --store-dir /pnpm-store` を使う。ホストとコンテナのストアの食い違いは、手順書（5.5）で扱う
+- 5.1：Next の開発サーバは、ほかのホストからの開発用の資源（HMR）を拒むので、`next.config.ts` に `allowedDevOrigins: ['web']` を置いた。E2E の最小のテストは、コンソールのエラーと 400 以上の応答がないことも確かめる（HMR が拒まれると失敗する）

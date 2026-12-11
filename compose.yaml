@@ -1,6 +1,6 @@
 # 開発環境（design.md の「DevEnvironment」「開発環境の起動の順」）。
 # このファイルの隣に .env が要る：cp .env.example .env
-# 起動の順：deps（インストール）と db（healthy）→ migrate（1 回だけ）→ api（healthy）→ web（healthy）。e2e は後のタスクで足す
+# 起動の順：deps（インストール）と db（healthy）→ migrate（1 回だけ）→ api（healthy）→ web（healthy）→ e2e（プロファイル e2e のときだけ）
 name: menehune
 
 x-dev-image: &dev-image
@@ -91,6 +91,28 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+
+  # E2E（プロファイル e2e のときだけ動く。docker compose --profile e2e run --rm e2e）。ブラウザ入りの
+  # Playwright のイメージで、リポジトリの @playwright/test を動かす。イメージの版は package.json の
+  # @playwright/test と同じにする（違うと、ブラウザが見つからずに失敗する）
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    profiles: ["e2e"]
+    # イメージは root で動くので、bind mount に書く結果（test-results/）が開発者の持ち物になるよう、
+    # dev のイメージと同じ uid 1000 で動かす。HOME はその利用者が書ける場所にする
+    user: "1000:1000"
+    environment:
+      HOME: /tmp
+      E2E_BASE_URL: http://web:3000
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    # イメージに pnpm がないので、ほかのサービスと同じく CLI を node で直接起動する。
+    # 引数を足すと playwright test に渡る（例：docker compose --profile e2e run --rm e2e e2e/smoke.spec.ts）
+    entrypoint: ["node", "node_modules/@playwright/test/cli.js", "test"]
+    depends_on:
+      web:
+        condition: service_healthy
 
 volumes:
   pgdata:

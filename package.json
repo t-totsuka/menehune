@@ -11,12 +11,14 @@
     "lint": "eslint .",
     "test": "vitest run --project unit --project unit-dom",
     "test:integration": "vitest run --project integration --passWithNoTests",
+    "test:e2e": "docker compose --profile e2e run --rm e2e",
     "check": "pnpm -r --if-present run check",
     "db:generate": "pnpm --filter @menehune/db db:generate",
     "db:migrate": "pnpm --filter @menehune/db db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
     "eslint": "10.16.0",
     "typescript": "6.0.3",
