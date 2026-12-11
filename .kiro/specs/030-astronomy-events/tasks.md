@@ -30,7 +30,7 @@
   - _Depends: 1.1_
   - _Requirements: 1.4, 4.1, 9.1_
 
-- [ ] 1.3 (P) 極値と 0 を横切る点の探索の道具を作る
+- [x] 1.3 (P) 極値と 0 を横切る点の探索の道具を作る
   - 位置の関数を一定の刻みで走査し、計算ライブラリの探索で絞り込んで、窓の中の 0 を横切る時刻（上向きと下向きの区別つき）と、極大・極小の時刻を求める
   - ライブラリの探索は上向きの 0 だけを探すので、下向きは関数の符号を反転して使う。時刻の許容は 1 秒
   - 完了状態：単体テストで、正弦波などの既知の関数について、窓の中のすべての 0 と極値が 1 秒以内で見つかり、窓の外のものは返さない
@@ -208,3 +208,4 @@
 - 1.1：Node 固有のモジュールとグローバルの禁止は `packages/astro-core/src/**` に掛かり、`src/**/*.test.ts` と `scripts/` は対象外（テストは Node の Vitest でしか動かない）。禁止するグローバルは設計の `process`、`Buffer` に加えて `global`、`__dirname`、`require` など。Web から本体の import の禁止は ESLint の `paths` に書いた（`group` に書くと `/contract` を否定のパターンで戻せない）
 - 1.1：`packages/astro-core/README.md`（設計のファイル構成にある）は 2.6 の「パッケージの説明」で作る。fixture の手順は 1.4 で `fixtures/naoj/README.md` に書き、2.7 で版を変えるときの手順を README に足す
 - 1.2：`zonedDate` は不正なタイムゾーン名で Intl の RangeError を投げる。呼ぶ側（RiseSetCalc、API の入力の検証）は、先に `zonedDateRangeToUtc` か zod でタイムゾーン名を確かめる
+- 1.3：探索の道具は、例外を文字列（astronomy-engine の `Search`）、Error（`Search` が null）、RangeError（刻みが不正）で投げる。呼ぶ側は `attempt()` で包む。数値微分の半幅は 1 分、`Search` の `iter_limit` は 50
