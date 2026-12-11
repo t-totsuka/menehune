@@ -84,7 +84,7 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
 
 ### ページ（`apps/web`）
 
-1. `apps/web/src/app/{ルート}/page.tsx` を作ります。準備中のルート（`/calendar` など）は、`<PendingPage>` を自分の画面に置き換えます。
+1. `apps/web/src/app/{ルート}/page.tsx` を作ります。準備中のルート（`/calendar` など）は、`<PendingPage>` を自分の画面に置き換えます。機能の部品は `apps/web/src/features/{spec}/` に置きます（`components/` は共通レイアウトと出典表示などの共通の部品だけ）。
 2. ページの題名は `generateMetadata` で、画面の題名のキー（`screen.{画面ID}.title`）を使います。layout のひな形が「{題名} | 星と暦」にします。
 3. 文言は `getT()`（Server の部品）か `useT()`（Client の部品）で、辞書のキーから取り出します。
 4. スタイルは部品ごとの `*.module.css` に書き、値はデザイントークン（`var(--…)`）だけを使います（`pnpm check` が検査します）。メディアクエリの幅は、ブレークポイントのトークンと同じ値にします。
@@ -93,7 +93,8 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
 7. Web から API を呼ぶときは `platform/api-client.ts` の型付きのクライアントを使います。
    - サーバ：`getServerApiClient()`
    - ブラウザ：`getBrowserApiClient()`
-   - エラーの応答は `readApiErrorMessageKey()` で文言のキーにします。
+   - エラーの応答は `readApiErrorMessageKey()` で文言のキーにし、`t()` で表示中の言語の文にして画面に出します（回数の超過は `error.rate-limited`）。
+   - 画面から API を呼ぶ最初の機能では、エラーの文が表示中の言語で出ることを E2E で確かめます（要件 10.5、11.2。この基盤の spec には API を呼ぶ画面がないので、キーへの変換までを単体テストで確かめている）。
 
 ### API（`apps/api`）
 

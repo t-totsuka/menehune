@@ -1,4 +1,4 @@
-// 2.6: applying migrations in journal order, one transaction each, recorded with a checksum.
+// 2.6：DB の構造の変更を journal の順に、変更ごとに 1 つのトランザクションで適用し、checksum とともに記録する
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,7 +22,7 @@ afterEach(async () => {
   await database.drop();
 });
 
-/** A copy of the real migrations in a temp dir, plus extra migrations appended to the journal. */
+/** 本物の変更を一時ディレクトリに写したもの。足した変更は journal の末尾に加える */
 function migrationsWith(extra: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'migrations-'));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
@@ -37,7 +37,7 @@ function migrationsWith(extra: Record<string, string>): string {
   return dir;
 }
 
-/** Runs a query on the temp database. */
+/** 一時の DB で問い合わせを実行する */
 async function query<T extends object>(text: string): Promise<T[]> {
   const sql = postgres(database.url, { max: 1, onnotice: () => {} });
   try {
@@ -57,6 +57,13 @@ describe('runMigrations', () => {
     );
     expect(distance?.m).toBeGreaterThan(390_000);
     expect(distance?.m).toBeLessThan(410_000);
+    // 区域に含まれるかの判定（3.5）
+    const [inside] = await query<{ tokyo: boolean; osaka: boolean }>(
+      `select ST_Contains(area, ST_SetSRID(ST_MakePoint(139.767, 35.681), 4326)) as tokyo,
+              ST_Contains(area, ST_SetSRID(ST_MakePoint(135.495, 34.702), 4326)) as osaka
+         from (select ST_MakeEnvelope(139.0, 35.0, 140.5, 36.5, 4326) as area) a`,
+    );
+    expect(inside).toEqual({ tokyo: true, osaka: false });
   });
 
   it('records each applied migration with the SHA-256 of its file', async () => {

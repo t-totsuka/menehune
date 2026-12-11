@@ -449,6 +449,7 @@ export function parseEnv<S extends z.ZodObject<z.ZodRawShape>>(
 | `RATE_LIMIT_WRITE` | api | 書き込む要求の上限 | `30/60` |
 | `API_INTERNAL_URL` | web | Web のサーバから API への URL | `http://api:8787` |
 | `POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_DB` | db | DB の初期化 | 開発用の値 |
+| `DB_HOST_PORT`、`API_HOST_PORT`、`WEB_HOST_PORT` | compose | DB、API、Web を開くホストの `127.0.0.1` のポート（ほかのプロジェクトとぶつかるときに変える） | `5432`、`8787`、`3000` |
 
 - `.env` は Git の管理外。`compose.yaml` は `env_file: .env` で読む。秘密の値はコードに書かない
 

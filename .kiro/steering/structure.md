@@ -36,7 +36,8 @@
 
 Web（`apps/web/src/`）の置き場所:
 - `app/{ルート}/page.tsx`：ページ。まだ作っていない機能のルートは準備中のページ（`components/shell/PendingPage`）で、後続の仕様が自分の画面に置き換える。`not-found.tsx`、`error.tsx`、`global-error.tsx` はエラーのページ
-- `components/shell/`：共通レイアウトの部品（ヘッダー、メニュー、切り替え、フッター、準備中の表示）。`components/{分類}/` に機能の部品を置く。部品ごとに `.tsx` と `.module.css`
+- `components/shell/`：共通レイアウトの部品（ヘッダー、メニュー、切り替え、フッター、準備中の表示）。部品ごとに `.tsx` と `.module.css`。`components/legal/` は出典表示とプライバシーポリシーの部品
+- `features/{spec}/`：機能の部品。後続の仕様が、自分の spec の名前のディレクトリに置く（design の「機能の足し方」）
 - `platform/`：Web の基盤（言語とテーマの決定と保存、`getT`／`useT`、API のクライアントとエラーの文言、ログイン状態とお知らせの差し込み口 `viewer.ts`／`notices.ts`）。auth-users などの仕様が差し込み口を引き継ぐ
 - `content/`：出典表示（`attribution.ts`）とプライバシーポリシー（`privacy.ts`）の章立てのデータ。外部のデータや個人の情報を使い始める仕様が、自分の章を埋める
 - `styles/`：要素の基本（`base.css`）と共通のクラス（`utilities.css`）
