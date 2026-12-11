@@ -14,6 +14,7 @@
   "dependencies": {
     "@hono/node-server": "2.1.11",
     "@hono/zod-validator": "0.9.1",
+    "@menehune/astro-core": "workspace:*",
     "@menehune/db": "workspace:*",
     "@menehune/i18n": "workspace:*",
     "@menehune/shared": "workspace:*",

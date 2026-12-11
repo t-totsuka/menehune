@@ -13,7 +13,7 @@
 > - 準備中のページの一覧を持つテスト（`Pages.test.tsx`、`e2e/layout.spec.ts`、`e2e/preferences.spec.ts`）と `e2e/overflow.spec.ts` を直すのは 5.1 だけ
 
 - [ ] 1. 基盤：天文計算のパッケージ、契約、時刻、探索、資料、文言
-- [ ] 1.1 天文計算の共有パッケージの骨格と契約を作る
+- [x] 1.1 天文計算の共有パッケージの骨格と契約を作る
   - 共有パッケージ（`@menehune/astro-core`）を作り、計算ライブラリ astronomy-engine を 2.1.19 に固定して足す。公開の入口は本体と、型と定数だけの契約のサブパスの 2 つ
   - 契約に、天体、現象の種類（8 種類、絞り込みの順）と名前、現象と出没の型、地点の型、東京の地点、照合で確かめた年の範囲（初めは 2019〜2027 年）、対象の 7 惑星を置く
   - 計算の失敗を表す型（入力の誤り、計算できない）と、ライブラリが文字列で投げる例外を「計算できない」に包む仕組みを作る
@@ -203,3 +203,7 @@
   - 完了状態：すべての検査が成功し、手順書と steering が実装と一致する
   - _Depends: 5.2, 5.3_
   - _Requirements: 5.3, 8.5, 10.6_
+
+## Implementation Notes
+- 1.1：Node 固有のモジュールとグローバルの禁止は `packages/astro-core/src/**` に掛かり、`src/**/*.test.ts` と `scripts/` は対象外（テストは Node の Vitest でしか動かない）。禁止するグローバルは設計の `process`、`Buffer` に加えて `global`、`__dirname`、`require` など。Web から本体の import の禁止は ESLint の `paths` に書いた（`group` に書くと `/contract` を否定のパターンで戻せない）
+- 1.1：`packages/astro-core/README.md`（設計のファイル構成にある）は 2.6 の「パッケージの説明」で作る。fixture の手順は 1.4 で `fixtures/naoj/README.md` に書き、2.7 で版を変えるときの手順を README に足す
