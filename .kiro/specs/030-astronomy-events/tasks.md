@@ -38,7 +38,7 @@
   - _Depends: 1.1_
   - _Requirements: 1.3, 2.4, 3.1, 3.2_
 
-- [ ] 1.4 (P) 国立天文台の資料の取り込みと fixture を作る
+- [x] 1.4 (P) 国立天文台の資料の取り込みと fixture を作る
   - 国立天文台 暦計算室のページ（暦要項の朔弦望と二十四節気、暦象年表の天象、東京の日の出入り）を解析する純粋な関数と、手で実行する取り込みのスクリプトを作る。ページの文字コード（Shift_JIS、EUC-JP）を読む
   - スクリプトを実行し、2019〜2027 年の朔弦望と二至二分（暦要項の HTML。2018 年以前は PDF なので使わない）、同じ年の天象（合、衝、外合、内合、最大離角、留、月の近地点・遠地点、最北・最南）と、2025〜2027 年の東京の出没（日の出入りと月の出入りのページ）を、年ごとの JSON に保存する。各項目に出典の URL と取り込みの日付を書き、fixture の説明に出典と利用条件を書く
   - 完了状態：保存したページの断片を使う解析の単体テストが通る。fixture のファイルが 2019〜2027 年のすべてにあり、どの年にも朔弦望、二至二分、天象がそろっている。テストはネットワークに出ない
@@ -209,3 +209,5 @@
 - 1.1：`packages/astro-core/README.md`（設計のファイル構成にある）は 2.6 の「パッケージの説明」で作る。fixture の手順は 1.4 で `fixtures/naoj/README.md` に書き、2.7 で版を変えるときの手順を README に足す
 - 1.2：`zonedDate` は不正なタイムゾーン名で Intl の RangeError を投げる。呼ぶ側（RiseSetCalc、API の入力の検証）は、先に `zonedDateRangeToUtc` か zod でタイムゾーン名を確かめる
 - 1.3：探索の道具は、例外を文字列（astronomy-engine の `Search`）、Error（`Search` が null）、RangeError（刻みが不正）で投げる。呼ぶ側は `attempt()` で包む。数値微分の半幅は 1 分、`Search` の `iter_limit` は 50
+- 1.4：国立天文台の「時」までの値（最大離角など）は最も近い時に丸めた値（「24h」は翌日の 0 時）。2.7 の照合は |計算の値 − HH:00| ≤ 1 時間で比べる。留の向きは国立天文台に書かれていないので、取り込みのときに衝・内合の前後と交互の並びから決めて fixture に書いた（astronomy-engine の黄経の変化で 144 件すべて一致を確かめた）。2.7 は type、bodies、1 日以内で比べる
+- 1.4：fixture は `packages/astro-core/fixtures/naoj/{year}.json`（時刻は日本時間の `YYYY-MM-DDTHH:mm`）。取り込みは `docker compose run --rm -w /workspace/packages/astro-core api node scripts/fetch-naoj-fixtures.ts <years>`（手順は fixtures/naoj/README.md）

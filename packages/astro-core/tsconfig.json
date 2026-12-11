@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // scripts/ は Node 24 で直接動かす（型の除去）ので、.ts の拡張子つきの import が要る
+    "allowImportingTsExtensions": true
   },
   "include": ["src", "scripts"]
 }
