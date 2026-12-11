@@ -1,0 +1,102 @@
+# PR と main への push で、ワークスペースとモック集の検査を動かす。
+# main の Ruleset（protect-main）は、ここの job を必須のチェックにしている。job の名前を変えるときは Ruleset も直す。
+# E2E（Compose の全サービスが要る）はここでは動かさない。
+# カバレッジは Codecov に OIDC で送る（トークンは要らない）。単体と結合は flag で分け、Codecov が合算する。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 型、lint、単体テスト（jsdom を含む）、各パッケージの検査（辞書、トークン、コントラスト）
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      # pnpm の版は package.json の packageManager から読む
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test:coverage
+      - run: pnpm check
+      - uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          files: ./coverage/lcov.info
+          flags: unit
+
+  # 結合テスト（*.int.test.ts）。Compose の db と同じイメージをサービスとして立てる
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    services:
+      db:
+        image: postgis/postgis:18-3.7
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: menehune
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d menehune"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      # packages/db/src/test-support.ts は TEST_DATABASE_URL を最初に見る
+      TEST_DATABASE_URL: postgres://app:app@127.0.0.1:5432/menehune
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration:coverage
+      - uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          files: ./coverage/lcov.info
+          flags: integration
+
+  # モック集（mockups/、npm で独立）の静的検査、型、単体テスト
+  mockups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mockups
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mockups/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm run test:unit

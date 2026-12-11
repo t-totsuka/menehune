@@ -1,0 +1,38 @@
+# Codecov の設定。CI（.github/workflows/ci.yml）が unit と integration の flag でカバレッジを送る。
+# Codecov のチェック（codecov/project、codecov/patch）は main の Ruleset の必須のチェックにしていない。
+# 失敗しても PR はマージできるので、下がった理由を確かめる目安として使う。
+codecov:
+  require_ci_to_pass: true
+  notify:
+    # unit と integration の 2 つが届いてから結果を出す（片方だけの低い値で通知しない）
+    after_n_builds: 2
+
+coverage:
+  precision: 1
+  round: down
+  status:
+    # プロジェクト全体：比べる元（main）から 1 ポイントより多く下がったら失敗
+    project:
+      default:
+        target: auto
+        threshold: 1%
+    # PR で変えた行：80% 以上
+    patch:
+      default:
+        target: 80%
+
+flags:
+  unit:
+    carryforward: true
+  integration:
+    carryforward: true
+
+comment:
+  layout: "condensed_header, diff, flags, files"
+  # カバレッジが変わったときだけコメントする
+  require_changes: true
+  after_n_builds: 2
+
+ignore:
+  - "mockups/**"
+  - "e2e/**"
