@@ -60,7 +60,7 @@
   - _Depends: 1.3_
   - _Requirements: 1.1, 1.2, 1.3_
 
-- [ ] 2.2 (P) 惑星現象を求める
+- [x] 2.2 (P) 惑星現象を求める
   - 見かけの地心黄経の差（惑星 − 太陽）が 0° と 180° になる時刻から、外惑星の合と衝、水星・金星の内合と外合（地心距離で区別）を求める
   - 水星と金星の最大離角を、夕方に見えるものは東方、朝に見えるものは西方として求める
   - 外惑星の見かけの地心赤経の変化率が 0 になる時刻から、留を逆行に移るものと順行に移るものに分けて求める
@@ -213,3 +213,4 @@
 - 1.4：fixture は `packages/astro-core/fixtures/naoj/{year}.json`（時刻は日本時間の `YYYY-MM-DDTHH:mm`）。取り込みは `docker compose run --rm -w /workspace/packages/astro-core api node scripts/fetch-naoj-fixtures.ts <years>`（手順は fixtures/naoj/README.md）
 - 1.5：`packages/i18n/scripts/import-mock-messages.test.ts`（020）はキーの集合がちょうど一致するかを確かめる。後の spec が辞書にキーを足すときは、同じタスクでこのテストの `LATER_SPEC_KEYS` に spec 名のコメントを付けて書き足す（ユーザが決めた方針）
 - 2.1：`moon.ts` の `searchMoonPhases(window)` は 2.4 の `findNewMoons` が使うために公開した。AstroResult を返さず例外をそのまま投げるので、呼ぶ側で `attempt()` で包む。各探索は窓の始まりの 1 日前から探して [start, end) で切る（窓を前後 1 日広げるのは 2.6 の EventFinder）。国立天文台の 2027 年の 102 件と照らして、月相は最大 1.12 分、近地点は最大 1.99 分ずれた
+- 2.2：留は要件 2.4 のとおり外惑星だけを求める。fixture には水星（と金星）の留もあるので、2.7 の照合では留を外惑星に絞る。2019〜2027 年の fixture との照合（レビュアー）で取りこぼしと余分は 0 件、ずれの最大は合・衝 6.5 分、最大離角 43 分（HH:00 との差）、留 28 分
