@@ -186,7 +186,7 @@
   - 完了状態：80 通りの検査がすべて成功する
   - _Requirements: 7.10_
 
-- [ ] 5.5 手順書を書き、空の状態からの起動を確かめ、steering を直す
+- [x] 5.5 手順書を書き、空の状態からの起動を確かめ、steering を直す
   - 手順書に、起動（ホストに要るのは Docker だけ）、検査のコマンド、機能の足し方（ページ、API、DB、文言、共有のパッケージ）、規約（ルートのチェーン、利用者の文を `t` に渡さない、drizzle-kit の migrate と push を使わない、空間型の列は生成された SQL を確かめる、最後の手段のエラーのページだけ辞書の例外）を書く
   - リポジトリを新しく取り出した状態（`node_modules` も `.env` もない。named volume も消す）から、手順書のとおりに `docker compose up` で 3 つのサービスが起動し、トップが開くことを確かめる。全検査（typecheck、lint、test、test:integration、check、E2E）を通す
   - steering の tech.md（i18n は自前のパッケージ、API は Hono、版、Compose での E2E）と structure.md（トークンと辞書の正本は `packages/`、ディレクトリのパターン）を直す
@@ -243,3 +243,6 @@
 - 5.1：Next の開発サーバは、ほかのホストからの開発用の資源（HMR）を拒むので、`next.config.ts` に `allowedDevOrigins: ['web']` を置いた。E2E の最小のテストは、コンソールのエラーと 400 以上の応答がないことも確かめる（HMR が拒まれると失敗する）
 - 5.2：E2E の文言は `e2e/helpers/messages.ts` の `msg(key, locale)` で辞書の JSON から引く（テストに文言を書き写さない。無いキーは失敗）。`/test-only/throw` の E2E で、4.7 から回した「共通レイアウトの中にエラーの文が出る」を確かめた。わざと `error.message` を出す変更で、このテストが失敗することも確かめた
 - 5.3：E2E で Cookie を保存させないときは、Server Action の POST だけを `context.route` で差し替え、`route.fetch()` のあとに `context.clearCookies({ name })` で消してから Set-Cookie を落とす（`route.fetch()` はコンテキストと Cookie を共有し、その場で保存するため）。文書を `route.fulfill` で差し替えると、Chrome の Local Network Access が開発サーバの HMR の接続を止め、hydration が起きない（エラーも出ない）ので、GET は `route.continue()` で通す
+- 5.5：空の状態からの起動は、リポジトリを別の場所に clone し（`node_modules`、`.env`、named volume なし）、`docker compose -p menehune-fresh up -d`（ポートは `.env` で 5434、8788、3001 に変えた）で確かめた。約 80 秒で web が healthy になり、全検査（コンテナの中の typecheck、lint、test 278、test:integration 22、check、E2E 44）が成功した。DB に入れた行は `down`（`-v` なし）→ `up` のあとも残った。開発中の環境（プロジェクト `menehune`）の volume は消していない
+- 5.5：検査はコンテナの中で `docker compose run --rm -w /workspace api pnpm …` で実行する（ストアが同じなので入れ直しが起きない）。そのため `testDatabaseUrl` は、`TEST_DATABASE_URL` → `DATABASE_URL`（コンテナの中）→ `.env` から作る 127.0.0.1 の順にした。design.md のファイル構成にある `e2e/helpers/layout.ts` は、実際には `e2e/helpers/layout-checks.ts`（モック集と同じ名前）
+- 5.5：4.2 で持ち越した `next build` は、別の場所に clone したリポジトリで `docker compose run --rm --no-deps -w /workspace/apps/web web node node_modules/next/dist/bin/next build` を実行して確かめた（成功。13 のルートはすべて動的。`next/headers` の `import()` による Client の束の問題はない）。開発中の `web` の `.next` を壊さないように、メインのリポジトリでは実行しない。`/test-only/throw` は本番の build にも出るが、`NODE_ENV=production` では `notFound()` を返す

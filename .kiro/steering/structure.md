@@ -31,25 +31,37 @@
 
 ### アプリ（`apps/`）
 **Location**: `apps/{name}/`（パッケージ名は `@menehune/{name}`）
-**Purpose**: 実行するアプリ。API（`apps/api`）があり、Web（`apps/web`、Next.js）は platform-foundation の後半で作る
+**Purpose**: 実行するアプリ。API（`apps/api`、Hono）と Web（`apps/web`、Next.js の App Router）
 **Example**: API は `src/app.ts` でアプリを組み立て、`src/routes/{spec}.ts` のルートを `/api` の下に `.route()` のチェーンで足す（型の推論を切らないため）。横断の処理（ログ、送り手の判定、利用回数の制限、エラーの応答）は `src/http/` に置く
+
+Web（`apps/web/src/`）の置き場所:
+- `app/{ルート}/page.tsx`：ページ。まだ作っていない機能のルートは準備中のページ（`components/shell/PendingPage`）で、後続の仕様が自分の画面に置き換える。`not-found.tsx`、`error.tsx`、`global-error.tsx` はエラーのページ
+- `components/shell/`：共通レイアウトの部品（ヘッダー、メニュー、切り替え、フッター、準備中の表示）。`components/{分類}/` に機能の部品を置く。部品ごとに `.tsx` と `.module.css`
+- `platform/`：Web の基盤（言語とテーマの決定と保存、`getT`／`useT`、API のクライアントとエラーの文言、ログイン状態とお知らせの差し込み口 `viewer.ts`／`notices.ts`）。auth-users などの仕様が差し込み口を引き継ぐ
+- `content/`：出典表示（`attribution.ts`）とプライバシーポリシー（`privacy.ts`）の章立てのデータ。外部のデータや個人の情報を使い始める仕様が、自分の章を埋める
+- `styles/`：要素の基本（`base.css`）と共通のクラス（`utilities.css`）
 
 ### 共有パッケージ（`packages/`）
 **Location**: `packages/{name}/`（パッケージ名は `@menehune/{name}`。ビルドせず、`exports` で `src/*.ts` を直接公開する）
 **Purpose**: アプリが共有するコードとデータ。`shared`（環境変数の検証、エラーの形）、`i18n`（辞書と `t`、日付の書式、言語の決定）、`design-tokens`（`tokens.css` と検査）、`db`（接続、スキーマ、構造の変更）。暦と天文の計算なども、ここに `packages/{name}/` を足す
 **Example**: 機能の仕様は、テーブルを `packages/db/src/schema/{spec}.ts` に書いて `schema/index.ts` から書き出す（PostgreSQL の schema は `public`。`platform` は platform-foundation だけが使う）。文言は `packages/i18n/messages/{ja,en}.json` の両方に足す。パッケージの検査のスクリプトは `scripts/` に置き、`check` から呼ぶ
 
-### 開発環境
-**Location**: `compose.yaml`、`docker/`、`.env.example`
-**Purpose**: Compose のサービスと開発用のイメージ。`.env` はコミットしない。`.env.example` には、変数ごとの説明と、ローカルの開発でだけ使う既定値を書く（本番の秘密の値は書かない）
+### E2E（`e2e/`）
+**Location**: `e2e/*.spec.ts`、補助は `e2e/helpers/`、設定はルートの `playwright.config.ts`
+**Purpose**: ワークスペースの E2E（共通レイアウト、言語とテーマ、エラー、はみ出し）。Compose のプロファイル `e2e` のサービスで動かす
+**Example**: 文言は `e2e/helpers/messages.ts` の `msg(key, locale)` で辞書から引く。はみ出しの検査は `e2e/helpers/layout-checks.ts` を `page.evaluate()` に渡す
+
+### 開発環境と手順書
+**Location**: `compose.yaml`、`docker/`、`.env.example`、`docs/development.md`
+**Purpose**: Compose のサービスと開発用のイメージ。`.env` はコミットしない。`.env.example` には、変数ごとの説明と、ローカルの開発でだけ使う既定値を書く（本番の秘密の値は書かない）。起動、検査、機能の足し方、規約は手順書（`docs/development.md`）にまとめ、構成を変えたら手順書も直す
 
 ## Naming Conventions
 
-- **ファイル**: kebab-case（例：`mock-state.js`、`calendar-month.html`）
+- **ファイル**: kebab-case（例：`mock-state.js`、`calendar-month.html`、`api-client.ts`）。ただし Web の React の部品は PascalCase（例：`SiteHeader.tsx`、`SiteHeader.module.css`）。Next.js の決まったファイル名（`page.tsx`、`layout.tsx`、`not-found.tsx` など）はそのまま
 - **画面の ID**: kebab-case で、ファイル名と一致させる（例：`day-detail` → `screens/day-detail.html`）
 - **UI の部品**（モック集）: カスタム要素で `mk-` を付ける（例：`mk-month-calendar`、`mk-post-card`）
 - **文言のキー**: ドット区切りで、分類から始める（例：`screen.top.title`、`astro.event.new-moon`）
-- **テスト**: ワークスペースでは、単体は `*.test.ts`、結合は `*.int.test.ts` で、テストするファイルの隣に置く。モック集では、ブラウザのテストは `*.spec.mjs`、単体テストは `tests/unit/*.test.mjs`
+- **テスト**: ワークスペースでは、単体は `*.test.ts`（Web の部品は `*.test.tsx`）、結合は `*.int.test.ts`、型テストは `*.test-d.ts` で、テストするファイルの隣に置く。E2E は `e2e/*.spec.ts`。モック集では、ブラウザのテストは `*.spec.mjs`、単体テストは `tests/unit/*.test.mjs`
 - **パッケージ**: `@menehune/{ディレクトリ名}`（例：`packages/i18n` → `@menehune/i18n`）
 
 ## Code Organization Principles
@@ -78,3 +90,4 @@
 _updated_at: 2026-11-21（初版。roadmap.md の境界の方針と、ui-mockups の構成から作成）_
 _updated_at: 2026-12-10（仕様のフォルダに作業の順の番号を付ける規約を足し、既存の 10 個の仕様の名前を変えた）_
 _updated_at: 2026-12-10（platform-foundation の 3.3 までの実装に合わせた。apps と packages のパターン、ワークスペースの依存の向き、テストとパッケージの名前、文言とトークンの正本の移動）_
+_updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web の置き場所（app、components、platform、content、styles）、E2E の置き場所、手順書、部品のファイル名）_

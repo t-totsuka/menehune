@@ -6,17 +6,17 @@ TypeScript だけで書くモノレポ（pnpm のワークスペース）にす�
 
 Web は API のソースを読まず、API のアプリの型（`AppType`）を `import type` して、型付きのクライアントで呼ぶ。API のエラーの応答は共通の形（`@menehune/shared` の `ApiErrorBody`。コードと文言のキー）にそろえ、画面がキーを文言に直す。
 
-platform-foundation の途中（2026-12-10 の時点）では、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API と Compose での起動ができている。Web（`apps/web`）と E2E はまだない。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
+platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
 
 ## Core Technologies
 
 - **言語**: TypeScript（Node.js）
-- **Web**: Next.js（App Router、SSR）。i18n は next-intl を使わず、自前の `@menehune/i18n` にする（理由は platform-foundation の research.md）
-- **API**: Hono 4（hono 5 は hono-rate-limiter が未対応なので見送る）、入力と環境変数の検証は zod
+- **Web**: Next.js 16（App Router、SSR、開発は Turbopack）と React 19。i18n は next-intl を使わず、自前の `@menehune/i18n`（辞書の JSON、`t`、日付の書式、言語の決定）にする（理由は platform-foundation の research.md）。言語とテーマは Cookie（`locale`、`theme`）に保存し、サーバが最初の HTML の `<html lang data-theme>` を決める。Web から API へは hono の型付きのクライアント（`hc<AppType>`）で呼び、ブラウザからの `/api/*` は Next の rewrites で API に転送する
+- **API**: Hono 4（`@hono/node-server`。hono 5 は hono-rate-limiter が未対応なので見送る）、入力と環境変数の検証は zod 4
 - **DB**: PostgreSQL 18 + PostGIS、Drizzle ORM（クライアントは postgres.js）
-- **検査**: TypeScript 6（typescript-eslint が 7 に未対応）、ESLint（flat config）、Vitest、Playwright
-- **実行時**: Node.js 24、pnpm（ルートの `packageManager` で版を固定する）
-- **実行環境**: WSL2（Ubuntu）上の Docker Compose（Next.js、API、PostgreSQL+PostGIS）
+- **検査**: TypeScript 6（typescript-eslint が 7 に未対応）、ESLint 10（flat config）、Vitest 5（部品は jsdom と Testing Library）、Playwright 1.65（Compose の中で、同じ版のブラウザ入りのイメージで動かす）
+- **実行時**: Node.js 24、pnpm 12（ルートの `packageManager` で版を固定する）。依存の版は `^` を付けずに固定し、公開されたばかりの版は使わない
+- **実行環境**: WSL2（Ubuntu）上の Docker Compose（Next.js、API、PostgreSQL+PostGIS、E2E）
 
 ## Key Libraries
 
@@ -59,28 +59,32 @@ platform-foundation の途中（2026-12-10 の時点）では、ワークスペ�
 
 ### Testing
 - 純粋なロジックは単体テスト、ブラウザでの振る舞いは Playwright で確かめる
-- ワークスペースでは Vitest の 2 つのプロジェクトに分ける。単体は `*.test.ts`（外部のサービスなし）、結合は `*.int.test.ts`（Compose の DB が要る）。どちらもコードの隣に置く。モック集は `node --test` のまま
+- ワークスペースでは Vitest の 3 つのプロジェクトに分ける。単体は `*.test.ts`（外部のサービスなし）、Web の部品は `apps/web/**/*.test.tsx`（jsdom）、結合は `*.int.test.ts`（Compose の DB が要る）。どれもコードの隣に置く。型テストは `*.test-d.ts`。モック集は `node --test` のまま
+- ワークスペースの E2E は `e2e/*.spec.ts`。Compose のプロファイル `e2e` のサービス（Playwright のイメージ）が、Web が healthy になってから `http://web:3000` を開く。文言は辞書の JSON から引き、テストに書き写さない。はみ出しの検査の補助は `e2e/helpers/layout-checks.ts`（モック集から移した）
 - 画面の E2E では、コンソールの警告もテストの失敗として扱う。外部へのリクエストは遮断する
 - はみ出しは、360〜1920px の幅、日英、ライトとダークの組み合わせで検査する
 
 ## Development Environment
 
 ### Required Tools
-- 開発は WSL2（Ubuntu）で行う。アプリはコンテナの中で動かし、ホストに要るのは Docker Compose だけにする（Node と pnpm はイメージ `docker/dev.Dockerfile` の中）。モック集は WSL の Node v24、npm 11 で動かす（`engines` は `>=22`）
-- Compose の起動の順は、依存のインストール（`deps`）と DB（`db`、healthy）→ 構造の変更の適用（`migrate`、一度きり）→ API（`api`、healthy）。Web と E2E は platform-foundation の後半で足す。`.env` は `.env.example` から作る
+- 開発は WSL2（Ubuntu）で行う。アプリはコンテナの中で動かし、ホストに要るのは Docker Compose だけにする（Node と pnpm はイメージ `docker/dev.Dockerfile` の中）。起動、検査、機能の足し方、規約は手順書 `docs/development.md` にある。モック集は WSL の Node v24、npm 11 で動かす（`engines` は `>=22`）
+- Compose の起動の順は、依存のインストール（`deps`）と DB（`db`、healthy）→ 構造の変更の適用（`migrate`、一度きり）→ API（`api`、healthy）→ Web（`web`、healthy）→ E2E（`e2e`、プロファイル `e2e` のときだけ）。`.env` は `.env.example` から作る
+- ホストの pnpm とコンテナの pnpm はストアの場所が違うので、ホストで `pnpm install` や `pnpm -r` を呼ぶコマンドを実行すると `node_modules` が入れ直され、動いている `api` と `web` が落ちる（`docker compose restart api web` で戻る）。検査はコンテナの中で実行し、依存はコンテナの中で足す
 - リポジトリと PGDATA は Linux のファイルシステム側に置く（`/mnt/c` の下は避ける）。PGDATA は named volume にする
 
 ### Common Commands（ワークスペース、リポジトリのルートで実行する）
 ```bash
-docker compose up -d                    # deps → db → migrate → api の順に起動する
-pnpm typecheck                          # ルートと各パッケージの tsc --noEmit
-pnpm lint                               # ESLint（依存の向きの検査を含む）
-pnpm test                               # Vitest の単体テスト
-pnpm test:integration                   # Vitest の結合テスト（Compose の DB が要る）
-pnpm check                              # 各パッケージの検査（辞書、トークン、コントラスト）
-pnpm db:generate                        # Drizzle のスキーマから構造の変更の SQL を作る
-pnpm db:migrate                         # 構造の変更を適用する
+docker compose up -d                                      # deps → db → migrate → api → web の順に起動する
+docker compose run --rm -w /workspace api pnpm typecheck  # ルートと各パッケージの tsc --noEmit
+docker compose run --rm -w /workspace api pnpm lint       # ESLint（依存の向きの検査を含む）
+docker compose run --rm -w /workspace api pnpm test       # Vitest の単体テスト（部品の jsdom を含む）
+docker compose run --rm -w /workspace api pnpm test:integration  # Vitest の結合テスト（Compose の DB）
+docker compose run --rm -w /workspace api pnpm check      # 各パッケージの検査（辞書、トークン、コントラスト）
+docker compose --profile e2e run --rm e2e                 # Playwright の E2E（ホストの pnpm test:e2e も同じ）
+docker compose run --rm -w /workspace api pnpm db:generate  # Drizzle のスキーマから構造の変更の SQL を作る
+docker compose run --rm migrate                           # 構造の変更を適用する
 ```
+- ホストに pnpm があれば、`pnpm typecheck` などをホストで実行してもよいが、上の入れ直しが起きる
 
 ### Common Commands（モック集 `mockups/`、WSL から実行する）
 ```bash
@@ -106,3 +110,4 @@ _updated_at: 2026-11-21（初版。roadmap.md の技術選定と、ui-mockups �
 _updated_at: 2026-12-09（開発環境を WSL に移したので、Development Environment を WSL の手順に合わせた。Windows の手順は検証の記録として残した。test:unit を Node v24 でも動く形に直した）_
 _updated_at: 2026-12-10（Development Standards に Code Comments を足した。コードのコメントは日本語で書く）_
 _updated_at: 2026-12-10（platform-foundation の 3.3 までの実装に合わせた。API は Hono、i18n は自前のパッケージ、Vitest の単体と結合、Compose の起動の順、DB の変更の適用の仕組み。Web と E2E は platform-foundation の 5.5 で見直す）_
+_updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web（Next.js 16、React 19、Cookie での言語とテーマ、型付きのクライアント）、版、Vitest の 3 つのプロジェクト、Compose での E2E、検査をコンテナの中で実行するコマンド、ホストの pnpm の注意、手順書 docs/development.md）_
