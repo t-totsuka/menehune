@@ -9,6 +9,7 @@ import { clientIpMiddleware, type ClientIpEnv, type TrustedProxies } from './htt
 import { errorHandler, handleNotFound } from './http/errors';
 import { requestLogger, type Logger } from './http/logger';
 import { rateLimitMiddleware, type RateLimitConfig } from './http/rate-limit';
+import { astronomyEventsRoute } from './routes/astronomy-events';
 import { healthRoute } from './routes/health';
 
 export interface AppDeps {
@@ -27,7 +28,7 @@ export function createApp(deps: AppDeps) {
   app.use('*', ...rateLimitMiddleware(deps.rateLimit));
   app.onError(errorHandler(deps.logger));
   app.notFound(handleNotFound);
-  return app.route('/health', healthRoute(deps));
+  return app.route('/health', healthRoute(deps)).route('/astronomy', astronomyEventsRoute({ logger: deps.logger }));
 }
 
 /** The app's type, imported by the web app with `import type` only. */
