@@ -54,3 +54,36 @@ export function parseKinds(kinds: string | undefined): ReadonlySet<AstroEventKin
   if (kinds === undefined) return new Set(ASTRO_EVENT_KINDS);
   return new Set(kinds.split(',').filter(isKind));
 }
+
+/** 出没の tz の既定（日本時間） */
+export const DEFAULT_RISE_SET_TIME_ZONE = 'Asia/Tokyo';
+
+/** Intl が受け付ける IANA のタイムゾーン名か（astro-core の zonedDate は不正な名前で RangeError を投げるため、先に確かめる） */
+export function isTimeZone(value: string): boolean {
+  if (value === '') return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 10 進の度（例 35.6581、-139.7、+0.5）。指数や空の値は受け付けない */
+const decimalDegrees = (min: number, max: number) =>
+  z
+    .string()
+    .regex(/^[+-]?(\d+(\.\d*)?|\.\d+)$/)
+    .transform(Number)
+    .pipe(z.number().min(min).max(max));
+
+/**
+ * GET /rise-set の query。date は tz での日付、lat は −90〜90、lon は −180〜180（必須。東京を既定にしない）、
+ * tz は Intl が受け付ける名前で、省略は日本時間 (4.5, 8.3)
+ */
+export const riseSetQuerySchema = z.object({
+  date: calendarDate,
+  lat: decimalDegrees(-90, 90),
+  lon: decimalDegrees(-180, 180),
+  tz: z.string().refine(isTimeZone).optional(),
+});

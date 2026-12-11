@@ -1,4 +1,5 @@
 // 3.1：GET /api/astronomy/events を app.request() で確かめる（DB なし）(6.8, 8.1, 8.3, 8.4, 8.5, 9.1–9.4)
+// 3.2：GET /api/astronomy/rise-set を同じく確かめる (4.3–4.5, 8.2–8.4, 9.2, 9.4)
 import { createDb } from '@menehune/db';
 import { ERROR_HTTP_STATUS } from '@menehune/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +7,7 @@ import { createApp } from '../app';
 import { parseTrustedProxies } from '../http/client-ip';
 import { createLogger } from '../http/logger';
 
-// 計算できない日付（9.3）は実際の入力では起こせないので、findEvents の失敗だけを差し替えられるようにする
+// 計算できない日付（9.3）は実際の入力では起こせないので、findEvents と findRiseSet の失敗だけを差し替えられるようにする
 const failure = vi.hoisted(() => ({ next: null as null | { code: 'invalid-input' | 'not-computable'; detail: string } }));
 vi.mock('@menehune/astro-core', async (importOriginal) => {
   const original = await importOriginal<typeof import('@menehune/astro-core')>();
@@ -16,6 +17,11 @@ vi.mock('@menehune/astro-core', async (importOriginal) => {
       const error = failure.next;
       if (error) return { ok: false, error } as const;
       return original.findEvents(...args);
+    },
+    findRiseSet: (...args: Parameters<typeof original.findRiseSet>) => {
+      const error = failure.next;
+      if (error) return { ok: false, error } as const;
+      return original.findRiseSet(...args);
     },
   };
 });
@@ -162,5 +168,122 @@ describe('GET /api/astronomy/events', () => {
     expect(status).toBe(200);
     expect(new Set((body as EventsJson).events.map((e) => e.kind)).size).toBe(8);
     expect(elapsed).toBeLessThan(1000);
+  });
+});
+
+interface BodyRiseSetJson {
+  rise: string | null;
+  set: string | null;
+  aboveHorizonAtStart: boolean;
+}
+interface RiseSetJson {
+  date: string;
+  timeZone: string;
+  sun: BodyRiseSetJson;
+  moon: BodyRiseSetJson;
+  accuracy: { verified: boolean };
+}
+
+async function getRiseSet(query: string): Promise<{ status: number; body: unknown }> {
+  const res = await app().request(`/api/astronomy/rise-set?${query}`);
+  return { status: res.status, body: await res.json() };
+}
+
+/** 国立天文台の東京の値（日本時間 HH:mm、最も近い分に丸めた値）との差（分） */
+const minutesFromNaoj = (at: string | null, jst: string) => (Date.parse(at ?? 'invalid') - Date.parse(`${jst}:00+09:00`)) / 60_000;
+
+const TOKYO = 'lat=35.6581&lon=139.7414';
+
+describe('GET /api/astronomy/rise-set', () => {
+  it('東京の日付で 4 つの時刻を、分に丸めた UTC で返す。tz の省略は日本時間 (8.2, 9.4)', async () => {
+    const { status, body } = await getRiseSet(`date=2027-01-10&${TOKYO}`);
+    expect(status).toBe(200);
+    const json = body as RiseSetJson;
+    expect(json.date).toBe('2027-01-10');
+    expect(json.timeZone).toBe('Asia/Tokyo');
+    expect(json.accuracy).toEqual({ verified: true });
+    for (const at of [json.sun.rise, json.sun.set, json.moon.rise, json.moon.set]) {
+      expect(at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/);
+    }
+    // 国立天文台 暦計算室の東京 2027-01-10：日の出 06:51、日の入り 16:46、月の出 08:19、月の入り 18:55（丸めの違いで 1 分まで）
+    expect(Math.abs(minutesFromNaoj(json.sun.rise, '2027-01-10T06:51'))).toBeLessThanOrEqual(1);
+    expect(Math.abs(minutesFromNaoj(json.sun.set, '2027-01-10T16:46'))).toBeLessThanOrEqual(1);
+    expect(Math.abs(minutesFromNaoj(json.moon.rise, '2027-01-10T08:19'))).toBeLessThanOrEqual(1);
+    expect(Math.abs(minutesFromNaoj(json.moon.set, '2027-01-10T18:55'))).toBeLessThanOrEqual(1);
+    // 日本時間の 0 時には太陽も月も地平線の下
+    expect(json.sun.aboveHorizonAtStart).toBe(false);
+    expect(json.moon.aboveHorizonAtStart).toBe(false);
+  });
+
+  it('北緯 70° の夏至は日の出と日の入りを「起こらない」（null）で返し、日の始まりに太陽は地平線の上 (4.4)', async () => {
+    const { status, body } = await getRiseSet('date=2027-06-21&lat=70&lon=25&tz=Europe/Oslo');
+    expect(status).toBe(200);
+    const json = body as RiseSetJson;
+    expect(json.timeZone).toBe('Europe/Oslo');
+    expect(json.sun).toEqual({ rise: null, set: null, aboveHorizonAtStart: true });
+  });
+
+  it('月の出のない日は月の出を「起こらない」（null）で返す (4.3)', async () => {
+    // 月の出は 1 日に約 50 分ずつ遅れるので、1 か月のうち 1 日は日付の中に月の出がない
+    const nulls: string[] = [];
+    for (let day = 1; day <= 31; day += 1) {
+      const date = `2027-01-${String(day).padStart(2, '0')}`;
+      const json = (await getRiseSet(`date=${date}&${TOKYO}`)).body as RiseSetJson;
+      if (json.moon.rise === null) nulls.push(date);
+    }
+    expect(nulls.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it.each([
+    ['範囲の外の緯度', 'date=2027-01-10&lat=90.5&lon=139.7414', 'lat'],
+    ['範囲の外の緯度（南）', 'date=2027-01-10&lat=-91&lon=139.7414', 'lat'],
+    ['範囲の外の経度', 'date=2027-01-10&lat=35.6581&lon=180.1', 'lon'],
+    ['数でない緯度', 'date=2027-01-10&lat=north&lon=139.7414', 'lat'],
+    ['空の経度', 'date=2027-01-10&lat=35.6581&lon=', 'lon'],
+    ['緯度がない', 'date=2027-01-10&lon=139.7414', 'lat'],
+    ['不正なタイムゾーン', `date=2027-01-10&${TOKYO}&tz=Mars/Olympus`, 'tz'],
+    ['空のタイムゾーン', `date=2027-01-10&${TOKYO}&tz=`, 'tz'],
+    ['実在しない日付', `date=2027-02-30&${TOKYO}`, 'date'],
+    ['日付がない', TOKYO, 'date'],
+  ])('%s は 400 bad_request と項目名を返す (4.5, 8.3)', async (_label, query, field) => {
+    const { status, body } = await getRiseSet(query);
+    expect(status).toBe(ERROR_HTTP_STATUS.bad_request);
+    expect(body).toEqual({ error: { code: 'bad_request', messageKey: 'error.validation', fields: { [field]: 'error.validation' } } });
+  });
+
+  it('緯度と経度の端（±90°、±180°）は受け付ける (4.5)', async () => {
+    for (const query of ['date=2027-06-21&lat=90&lon=180&tz=UTC', 'date=2027-06-21&lat=-90&lon=-180&tz=UTC']) {
+      expect((await getRiseSet(query)).status).toBe(200);
+    }
+  });
+
+  it('日付の年が照合で確かめた範囲に入るかを返す (9.2)', async () => {
+    const outside = await getRiseSet(`date=2030-01-10&${TOKYO}`);
+    expect(outside.status).toBe(200);
+    expect((outside.body as RiseSetJson).accuracy).toEqual({ verified: false });
+    expect(((await getRiseSet(`date=2019-01-01&${TOKYO}`)).body as RiseSetJson).accuracy).toEqual({ verified: true });
+  });
+
+  it('計算できない日付は bad_request と専用の文言のキーで返し、地点を含めずに warn で記録する (9.3)', async () => {
+    failure.next = { code: 'not-computable', detail: 'engine threw: date out of range' };
+    const { status, body } = await getRiseSet(`date=2027-01-10&${TOKYO}`);
+    expect(status).toBe(ERROR_HTTP_STATUS.bad_request);
+    expect(body).toEqual({ error: { code: 'bad_request', messageKey: 'error.astro-not-computable' } });
+    const warning = logs.map((l) => JSON.parse(l) as Record<string, unknown>).find((l) => l['msg'] === 'astro not computable');
+    expect(warning).toMatchObject({ level: 'warn', date: '2027-01-10', detail: 'engine threw: date out of range' });
+    expect(warning).not.toHaveProperty('lat');
+    expect(warning).not.toHaveProperty('lon');
+  });
+
+  it('astro-core の入力の誤りは bad_request の error.validation にする (8.3)', async () => {
+    failure.next = { code: 'invalid-input', detail: 'bad observer' };
+    const { status, body } = await getRiseSet(`date=2027-01-10&${TOKYO}`);
+    expect(status).toBe(ERROR_HTTP_STATUS.bad_request);
+    expect(body).toEqual({ error: { code: 'bad_request', messageKey: 'error.validation' } });
+  });
+
+  it('認証なしで 200 を返す (8.4)', async () => {
+    const res = await app().request(`/api/astronomy/rise-set?date=2027-01-10&${TOKYO}`, { headers: {} });
+    expect(res.status).toBe(200);
   });
 });

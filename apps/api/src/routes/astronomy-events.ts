@@ -1,9 +1,10 @@
-// 天文の窓口（design.md「AstronomyRoute」）(6.8, 8.1–8.5, 9.1–9.4)。/api/astronomy の下に置き、認証を求めない。
+// 天文の窓口（design.md「AstronomyRoute」）(4.3–4.5, 6.8, 8.1–8.5, 9.1–9.4)。/api/astronomy の下に置き、認証を求めない。
 // DB を使わず、要求ごとに @menehune/astro-core で計算する（キャッシュしない）。時刻の分への丸めと、
 // 日本時間の日付での期間の切り出しはこのルートだけが行う（Web は返った at と date をそのまま使う）
 import { zValidator } from '@hono/zod-validator';
 import {
   findEvents,
+  findRiseSet,
   roundToMinute,
   VERIFIED_YEAR_RANGE,
   zonedDate,
@@ -12,11 +13,12 @@ import {
   type AstroEventKind,
   type AstroEventType,
   type BodyId,
+  type BodyRiseSet,
 } from '@menehune/astro-core';
 import { Hono } from 'hono';
 import { ApiError, validationHook } from '../http/errors';
 import type { Logger } from '../http/logger';
-import { eventsQuerySchema, parseKinds } from './astronomy-schemas';
+import { DEFAULT_RISE_SET_TIME_ZONE, eventsQuerySchema, parseKinds, riseSetQuerySchema } from './astronomy-schemas';
 
 /** 天文現象の期間の日付を読むタイムゾーン（日本時間） */
 const EVENTS_TIME_ZONE = 'Asia/Tokyo';
@@ -41,6 +43,24 @@ export interface EventsResponse {
   readonly accuracy: { readonly verified: boolean };
 }
 
+export interface BodyRiseSetDto {
+  /** 分に丸めた UTC。その日に起こらないときは null (4.3, 4.4, 9.4) */
+  readonly rise: string | null;
+  readonly set: string | null;
+  /** 日の始まりに地平線の上にあるか */
+  readonly aboveHorizonAtStart: boolean;
+}
+
+export interface RiseSetResponse {
+  /** YYYY-MM-DD（timeZone での日付） */
+  readonly date: string;
+  /** IANA のタイムゾーン名 */
+  readonly timeZone: string;
+  readonly sun: BodyRiseSetDto;
+  readonly moon: BodyRiseSetDto;
+  readonly accuracy: { readonly verified: boolean };
+}
+
 /** 分に丸めた時刻を、秒まで（ミリ秒なし）の UTC の ISO 8601 にする (9.4) */
 const minuteIso = (at: Date): string => `${at.toISOString().slice(0, 16)}:00Z`;
 
@@ -50,6 +70,15 @@ export function isVerifiedYears(fromYear: number, toYear: number): boolean {
 }
 
 const yearOf = (date: string): number => Number(date.slice(0, 4));
+
+/** astro-core の出没の時刻（秒まで）を分に丸める (9.4) */
+const roundedTime = (at: string | null): string | null => (at === null ? null : minuteIso(roundToMinute(new Date(at))));
+
+const toBodyRiseSetDto = ({ rise, set, aboveHorizonAtStart }: BodyRiseSet): BodyRiseSetDto => ({
+  rise: roundedTime(rise),
+  set: roundedTime(set),
+  aboveHorizonAtStart,
+});
 
 /**
  * astro-core の失敗を共通の形の入力の誤りにする。計算できない日付は専用の文言のキーで返し、
@@ -84,5 +113,20 @@ export function astronomyEventsRoute({ logger }: { logger: Logger }) {
     // 丸めは単調なので、findEvents の昇順のまま at の昇順になる
     const body: EventsResponse = { from, to, events, accuracy: { verified: isVerifiedYears(yearOf(from), yearOf(to)) } };
     return c.json(body, 200);
-  });
+  })
+    .get('/rise-set', zValidator('query', riseSetQuerySchema, validationHook), (c) => {
+      const { date, lat, lon, tz } = c.req.valid('query');
+      const timeZone = tz ?? DEFAULT_RISE_SET_TIME_ZONE;
+      // 高さは窓口で受け取らないので 0 m（国立天文台の東京の値と同じ）。地点はログに出さない（design.md「Security Considerations」）
+      const found = findRiseSet(date, { latitude: lat, longitude: lon, heightMeters: 0 }, timeZone);
+      if (!found.ok) throw toApiError(found.error, logger, { date, timeZone });
+      const body: RiseSetResponse = {
+        date,
+        timeZone,
+        sun: toBodyRiseSetDto(found.value.sun),
+        moon: toBodyRiseSetDto(found.value.moon),
+        accuracy: { verified: isVerifiedYears(yearOf(date), yearOf(date)) },
+      };
+      return c.json(body, 200);
+    });
 }
