@@ -1,6 +1,7 @@
 # PR と main への push で、ワークスペースとモック集の検査を動かす。
 # main の Ruleset（protect-main）は、ここの job を必須のチェックにしている。job の名前を変えるときは Ruleset も直す。
 # E2E（Compose の全サービスが要る）はここでは動かさない。
+# カバレッジは Codecov に OIDC で送る（トークンは要らない）。単体と結合は flag で分け、Codecov が合算する。
 name: CI
 
 on:
@@ -20,6 +21,9 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       # pnpm の版は package.json の packageManager から読む
@@ -31,13 +35,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test
+      - run: pnpm test:coverage
       - run: pnpm check
+      - uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          files: ./coverage/lcov.info
+          flags: unit
 
   # 結合テスト（*.int.test.ts）。Compose の db と同じイメージをサービスとして立てる
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     services:
       db:
         image: postgis/postgis:18-3.7
@@ -63,7 +75,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:integration
+      - run: pnpm test:integration:coverage
+      - uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          files: ./coverage/lcov.info
+          flags: integration
 
   # モック集（mockups/、npm で独立）の静的検査、型、単体テスト
   mockups:

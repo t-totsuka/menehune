@@ -9,6 +9,13 @@ const domTests = 'apps/web/**/*.test.tsx';
 
 export default defineConfig({
   test: {
+    // カバレッジ（--coverage のときだけ）。CI が coverage/lcov.info を Codecov に送る
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'lcov'],
+      include: ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+      exclude: ['**/*.test.{ts,tsx}', '**/*.test-d.ts', '**/test/**', '**/test-support.ts'],
+    },
     projects: [
       {
         test: {
