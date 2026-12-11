@@ -12,7 +12,7 @@
 > - API のルートのファイルは 3.1 と 3.2 が順に書く（並列にしない）
 > - 準備中のページの一覧を持つテスト（`Pages.test.tsx`、`e2e/layout.spec.ts`、`e2e/preferences.spec.ts`）と `e2e/overflow.spec.ts` を直すのは 5.1 だけ
 
-- [ ] 1. 基盤：天文計算のパッケージ、契約、時刻、探索、資料、文言
+- [x] 1. 基盤：天文計算のパッケージ、契約、時刻、探索、資料、文言
 - [x] 1.1 天文計算の共有パッケージの骨格と契約を作る
   - 共有パッケージ（`@menehune/astro-core`）を作り、計算ライブラリ astronomy-engine を 2.1.19 に固定して足す。公開の入口は本体と、型と定数だけの契約のサブパスの 2 つ
   - 契約に、天体、現象の種類（8 種類、絞り込みの順）と名前、現象と出没の型、地点の型、東京の地点、照合で確かめた年の範囲（初めは 2019〜2027 年）、対象の 7 惑星を置く
@@ -46,7 +46,7 @@
   - _Depends: 1.1_
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
 
-- [ ] 1.5 (P) 本 spec で足す文言を日英の辞書に足す
+- [x] 1.5 (P) 本 spec で足す文言を日英の辞書に足す
   - 設計の「足す文言のキー」の表のキー（留の種類と 2 つの現象の名前、東京を基準にする注記、精度の注記、期間の誤りの 2 つの案内、計算できない日付のエラー、出典表示の天文の章の名前・提供元・注記）を、日本語と英語の両方に足す
   - 完了状態：`pnpm check` の辞書の検査が通り、表のすべてのキーが日英の両方にある
   - _Boundary: i18n の辞書_
@@ -211,3 +211,4 @@
 - 1.3：探索の道具は、例外を文字列（astronomy-engine の `Search`）、Error（`Search` が null）、RangeError（刻みが不正）で投げる。呼ぶ側は `attempt()` で包む。数値微分の半幅は 1 分、`Search` の `iter_limit` は 50
 - 1.4：国立天文台の「時」までの値（最大離角など）は最も近い時に丸めた値（「24h」は翌日の 0 時）。2.7 の照合は |計算の値 − HH:00| ≤ 1 時間で比べる。留の向きは国立天文台に書かれていないので、取り込みのときに衝・内合の前後と交互の並びから決めて fixture に書いた（astronomy-engine の黄経の変化で 144 件すべて一致を確かめた）。2.7 は type、bodies、1 日以内で比べる
 - 1.4：fixture は `packages/astro-core/fixtures/naoj/{year}.json`（時刻は日本時間の `YYYY-MM-DDTHH:mm`）。取り込みは `docker compose run --rm -w /workspace/packages/astro-core api node scripts/fetch-naoj-fixtures.ts <years>`（手順は fixtures/naoj/README.md）
+- 1.5：`packages/i18n/scripts/import-mock-messages.test.ts`（020）はキーの集合がちょうど一致するかを確かめる。後の spec が辞書にキーを足すときは、同じタスクでこのテストの `LATER_SPEC_KEYS` に spec 名のコメントを付けて書き足す（ユーザが決めた方針）

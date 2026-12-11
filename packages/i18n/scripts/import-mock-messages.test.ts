@@ -8,6 +8,25 @@ const readJson = (locale: string): Record<string, string> =>
   JSON.parse(readFileSync(new URL(`${locale}.json`, MESSAGES_DIR), 'utf8')) as Record<string, string>;
 
 const LANGS = ['ja', 'en'] as const;
+
+// Keys that later specs add by hand to messages/*.json. Each spec appends its own keys here so
+// that the exact-set check below still catches keys that slipped in by mistake.
+const LATER_SPEC_KEYS: readonly string[] = [
+  // 030-astronomy-events
+  'astro.kind.planet-station',
+  'astro.event.station-retrograde',
+  'astro.event.station-prograde',
+  'astro.riseset.basis-tokyo',
+  'astro.accuracy.unverified',
+  'event-list.period-invalid',
+  'event-list.period-too-long',
+  'error.astro-not-computable',
+  'attribution.astronomy.engine.name',
+  'attribution.astronomy.engine.provider',
+  'attribution.astronomy.naoj.name',
+  'attribution.astronomy.naoj.provider',
+  'attribution.astronomy.accuracy',
+];
 const product = { ja: readJson('ja'), en: readJson('en') };
 const mock = { ja: readMockMessages('ja'), en: readMockMessages('en') };
 
@@ -51,11 +70,12 @@ describe('messages/*.json moved from the mockups', () => {
     }
   });
 
-  it('holds nothing but the moved and the added keys', () => {
+  it('holds nothing but the moved, the added and the later-spec keys', () => {
     for (const lang of LANGS) {
       const expected = [
         ...Object.keys(mock[lang]).filter((key) => !EXCLUDED_KEYS.includes(key)),
         ...Object.keys(ADDED_MESSAGES[lang]),
+        ...LATER_SPEC_KEYS,
       ].sort();
       expect(Object.keys(product[lang]).sort()).toEqual(expected);
     }
