@@ -53,7 +53,7 @@
   - _Requirements: 2.4, 6.4, 6.9, 7.4, 9.2, 9.3, 9.5_
 
 - [ ] 2. 計算：現象と出没
-- [ ] 2.1 (P) 月の現象を求める
+- [x] 2.1 (P) 月の現象を求める
   - 期間の窓の中の、新月・上弦・満月・下弦、近地点と遠地点、赤緯の極大（最北）と極小（最南）を求める。最北と最南は、地心の月の位置をその日の分点の赤道座標に回した赤緯の極値として探す
   - 完了状態：単体テストで、2027 年の 1 年の月相が 49〜51 件、近地点と遠地点が交互に並び、最北と最南が交互に並ぶ。選ばなかった種類は返さない
   - _Boundary: MoonSearch_
@@ -212,3 +212,4 @@
 - 1.4：国立天文台の「時」までの値（最大離角など）は最も近い時に丸めた値（「24h」は翌日の 0 時）。2.7 の照合は |計算の値 − HH:00| ≤ 1 時間で比べる。留の向きは国立天文台に書かれていないので、取り込みのときに衝・内合の前後と交互の並びから決めて fixture に書いた（astronomy-engine の黄経の変化で 144 件すべて一致を確かめた）。2.7 は type、bodies、1 日以内で比べる
 - 1.4：fixture は `packages/astro-core/fixtures/naoj/{year}.json`（時刻は日本時間の `YYYY-MM-DDTHH:mm`）。取り込みは `docker compose run --rm -w /workspace/packages/astro-core api node scripts/fetch-naoj-fixtures.ts <years>`（手順は fixtures/naoj/README.md）
 - 1.5：`packages/i18n/scripts/import-mock-messages.test.ts`（020）はキーの集合がちょうど一致するかを確かめる。後の spec が辞書にキーを足すときは、同じタスクでこのテストの `LATER_SPEC_KEYS` に spec 名のコメントを付けて書き足す（ユーザが決めた方針）
+- 2.1：`moon.ts` の `searchMoonPhases(window)` は 2.4 の `findNewMoons` が使うために公開した。AstroResult を返さず例外をそのまま投げるので、呼ぶ側で `attempt()` で包む。各探索は窓の始まりの 1 日前から探して [start, end) で切る（窓を前後 1 日広げるのは 2.6 の EventFinder）。国立天文台の 2027 年の 102 件と照らして、月相は最大 1.12 分、近地点は最大 1.99 分ずれた
