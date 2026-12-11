@@ -151,7 +151,7 @@
   - _Boundary: PendingPage, NotFoundPage, ErrorPage_
   - _Requirements: 7.11, 10.1, 10.2_
 
-- [ ] 4.8 (P) 出典表示とプライバシーポリシーのページを作る
+- [x] 4.8 (P) 出典表示とプライバシーポリシーのページを作る
   - 出典表示の 6 章とプライバシーポリシーの 7 章の章立てのデータを、モック集と同じ順と見出しのキーで作る（本 spec では中身は空）
   - 章の中身が空のときに文面を準備中である旨を出す部品を作る。出典の項目があるときは、名前、提供元、ライセンス、リンクを出す
   - どちらのページもログイン状態を見ない
@@ -237,3 +237,4 @@
 - 4.6：ヘッダーを描くテストで `next/navigation` を `vi.mock` するときは、`usePathname` に加えて `useRouter`（言語の切り替えが使う）も返す
 - 4.7：準備中のページは `<PendingPage titleKey="screen.{画面ID}.title" />` と `export const generateMetadata = () => pendingMetadata(key)`（`components/shell/pending-metadata.ts`。layout の題名のひな形「{題名} | {サイト名}」に入る）の 2 行。後続の spec はこのページを自分の画面に置き換える。`app/global-error.tsx` だけは辞書を使わない（手順書 5.5 に書く例外）
 - 4.7：`app/test-only/throw` は、開発のサーバでだけ例外を投げる E2E 用のページ（本番は 404）。開発のサーバでは、Server の部品の例外の HTML は `__next_error__` の殻で、`app/error.tsx` は JavaScript が動いてから共通レイアウトの中に描かれる。共通レイアウトの中にエラーの文が出ることは、5.2 の E2E で確かめる（curl では確かめられない）。開発のサーバの RSC のデータには例外の文が入るが、本番では消える（Next の仕様）
+- 4.8：出典表示とプライバシーポリシーの中身は `components/legal/{AttributionView,PrivacyView}.tsx`（章立てのデータを props で受ける Client の部品）。外部のデータや個人の情報を使い始める spec は、`content/attribution.ts` の `entries` か `content/privacy.ts` の `bodyKey` を埋め、文言を辞書に足すだけでよい。モック集の例文（intro、各章の body、最終更新日）は出さない
