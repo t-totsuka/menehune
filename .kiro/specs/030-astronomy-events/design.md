@@ -141,6 +141,7 @@ packages/astro-core/                    # 新規。@menehune/astro-core
 │   ├── {year}.json                     # 国立天文台の値（年ごと。朔弦望、二至二分、天象、東京の出没）。各項目に出典の URL
 │   └── README.md                       # 出典、利用条件、取り込みの日付
 ├── scripts/
+│   ├── check-verified-range.ts         # 照合で確かめた範囲の終わりが近いときの警告（pnpm check から呼ぶ。失敗にしない）
 │   ├── fetch-naoj-fixtures.ts          # 手で実行する取り込み（Shift_JIS、EUC-JP を読み、JSON に直す）。テストからは呼ばない
 │   └── naoj-parse.ts                   # 取り込みのページの解析（純粋な関数。単体テストあり）
 └── src/naoj.test.ts                    # 照合のテスト（要件 10）。fixture の年ごとに誤差を確かめる
@@ -396,7 +397,7 @@ export interface RiseSetDay {
 }
 
 /** 国立天文台の資料と照合で確かめた年（両端を含む）(9.2) */
-export const VERIFIED_YEAR_RANGE: { readonly from: number; readonly to: number }; // 初めは 2009〜2027
+export const VERIFIED_YEAR_RANGE: { readonly from: number; readonly to: number }; // 初めは 2019〜2027（暦要項の HTML がある年）
 ```
 
 - Invariants: `bodies` は `type` ごとに決まった数（月相・近地点・最北は `['moon']`、衝・最大離角・留は惑星 1 つ、合と接近は 2 つ）
@@ -538,11 +539,13 @@ type NaojSection = 'yoko-phases' | 'yoko-sekki' | 'phenomena' | 'dni-tokyo';
 ```
 - 誤差（10.1–10.5）：月相・二至二分・東京の出没は 2 分、近地点・遠地点・最北・最南・合・衝・外合・内合・最大離角は 1 時間（`precision: 'hour'` の値は、その時の中にあれば 1 時間以内とみなす）、留は 1 日
 - 範囲の保証：`VERIFIED_YEAR_RANGE` のすべての年に、`moonPhases`、`solsticesEquinoxes`、`phenomena` のそろった fixture があることを確かめる
+- 出典：朔弦望と二至二分は暦要項（HTML のある 2019 年以降。2018 年以前は PDF しかないので使わない）、近地点・遠地点・最北・最南・惑星現象は暦象年表「天象」の同じ年、東京の出没は日の出入り・月の出入りのページ（2025〜2027 年）
 - 照合で比べるのは astro-core の計算の値を分に丸めたもの（API と同じ）
 
 **Implementation Notes**
-- 取り込み：`scripts/fetch-naoj-fixtures.ts {year}` を手で実行する。ページは Shift_JIS（暦要項）と EUC-JP（日の出入り）なので `TextDecoder` で読む。解析は `naoj-parse.ts` の純粋な関数で、保存したページの断片で単体テストする
+- 取り込み：`scripts/fetch-naoj-fixtures.ts {year}` を手で実行する。ページは Shift_JIS（暦要項）と EUC-JP（暦象年表、日の出入り・月の出入り）なので `TextDecoder` で読む。解析は `naoj-parse.ts` の純粋な関数で、保存したページの断片で単体テストする
 - 国立天文台の資料の年が増えたら、取り込んで `VERIFIED_YEAR_RANGE` を広げる（README に手順）
+- 範囲の期限の警告：`scripts/check-verified-range.ts` を astro-core の `check` から呼ぶ。`VERIFIED_YEAR_RANGE.to` が「今年の翌年」より前なら、取り込みを促す警告を stderr に出す。終了コードは 0（CI を落とさない）。今日の日付は引数で差し替えられ、単体テストで警告の有無を確かめる
 - 10.6：astronomy-engine の版を変えるときの確認として、README と手順書に「照合のテストを含む `pnpm test` が通ること」を書く
 
 ### API
