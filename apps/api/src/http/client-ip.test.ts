@@ -47,6 +47,13 @@ describe('resolveClientIp', () => {
     expect(resolveClientIp('172.18.0.3', '198.51.100.1, garbage', trusted)).toBe('172.18.0.3');
   });
 
+  it('転送元がポートや角括弧を付けたアドレスも読む（ロードバランサの書き方）', () => {
+    expect(resolveClientIp('172.18.0.3', '203.0.113.7:51234', trusted)).toBe('203.0.113.7');
+    expect(resolveClientIp('172.18.0.3', '[2001:db8::1]:443', trusted)).toBe('2001:db8::1');
+    expect(resolveClientIp('172.18.0.3', '[2001:db8::1]', trusted)).toBe('2001:db8::1');
+    expect(resolveClientIp('172.18.0.3', '203.0.113.7, 10.0.0.5:8080', trusted)).toBe('203.0.113.7');
+  });
+
   it('returns "unknown" when the peer address is not available', () => {
     expect(resolveClientIp(undefined, '198.51.100.1', trusted)).toBe('unknown');
   });

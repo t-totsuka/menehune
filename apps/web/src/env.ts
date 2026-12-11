@@ -1,5 +1,5 @@
-// Web の環境変数（design.md の「EnvConfig」）。next.config.ts が起動時に 1 度だけ検証し、
-// 足りない・不正な変数があれば、その名前を出して止まる (1.5)
+// Web の環境変数（design.md の「EnvConfig」）。サーバの起動時に instrumentation.ts が 1 度だけ検証し、
+// 足りない・不正な変数があれば、その名前を出して止まる (1.5)。next.config.ts の rewrites も読む
 import { parseEnv, type EnvSource } from '@menehune/shared';
 import { z } from 'zod';
 

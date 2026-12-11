@@ -12,11 +12,16 @@ export interface TrustedProxies {
   has(address: string): boolean;
 }
 
-/** "::ffff:172.18.0.3"（IPv4 と IPv6 の両方を受けるソケットでの IPv4 の接続元）を "172.18.0.3" にする */
+/**
+ * アドレスを比べられる形にする。"::ffff:172.18.0.3"（IPv4 と IPv6 の両方を受けるソケットでの IPv4 の
+ * 接続元）は "172.18.0.3" に、ロードバランサが付けるポートと角括弧（"203.0.113.7:51234"、
+ * "[2001:db8::1]:443"）は外す
+ */
 const normalize = (address: string): string => {
   const trimmed = address.trim();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(trimmed);
-  return mapped?.[1] ?? trimmed;
+  const unwrapped = /^\[([^\]]+)\](?::\d+)?$/.exec(trimmed)?.[1] ?? /^(\d+\.\d+\.\d+\.\d+):\d+$/.exec(trimmed)?.[1] ?? trimmed;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(unwrapped);
+  return mapped?.[1] ?? unwrapped;
 };
 
 /** どの転送元も信頼しないときの値。空の値は環境変数がないものとして扱われるので、明示する */

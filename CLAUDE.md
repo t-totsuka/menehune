@@ -1,5 +1,5 @@
 # Agentic SDLC and Spec-Driven Development
-英語で考えて、日本語で回答する。
+**英語で考えて、日本語で回答する。**圧縮時に消さないこと
 後のアクションが必要な場合は、選択肢を表示する。
 
 Kiro-style Spec-Driven Development on an agentic SDLC

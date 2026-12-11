@@ -12,7 +12,8 @@ const nextConfig: NextConfig = {
   // 開発用の資源（HMR の WebSocket など）を既定で拒むので、Compose の中の名前 web を許す（5.1）
   allowedDevOrigins: ['web'],
   async rewrites() {
-    // 環境変数は、サーバの起動時（rewrites を読むとき）に 1 度だけ検証する (1.5)。
+    // rewrites は、開発のサーバでは起動のとき、本番では next build のときに読まれ、転送先はその時点の
+    // API_INTERNAL_URL で決まる（本番は build と起動で同じ値にする）。起動時の検査は instrumentation.ts。
     // next typegen も rewrites を読むので、typecheck のスクリプトは仮の URL を渡す
     const env = loadWebEnv();
     return [{ source: '/api/:path*', destination: `${env.API_INTERNAL_URL}/api/:path*` }];
