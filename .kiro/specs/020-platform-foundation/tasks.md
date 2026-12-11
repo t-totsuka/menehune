@@ -174,7 +174,7 @@
   - 完了状態：上の E2E がすべて成功する
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.8, 7.9, 7.11, 10.1, 10.2_
 
-- [ ] 5.3 言語とテーマの E2E を書く
+- [x] 5.3 言語とテーマの E2E を書く
   - `Accept-Language: en` で開くと英語。切り替えると URL が同じまま日本語になり、別のページに移っても、開き直しても日本語。`<html lang>` が表示の言語と一致する
   - Cookie を保存させない設定で切り替えると、案内が出て表示の言語が変わらない
   - ダークを選んで再読み込みすると、JavaScript を止めても最初の HTML でダーク。端末がダークの外観で「システム設定に合わせる」ならダークの背景色
@@ -242,3 +242,4 @@
 - 5.1：`docker compose run` は depends_on をたどって `deps`（コンテナの中の `pnpm install`、ストアは `/pnpm-store`）も動かす。ホストの `pnpm install`/`pnpm add` で入れた node_modules（ストアはホストの場所）は、このとき入れ直され、動いている api と web が落ちる（`docker compose restart api web` で戻る）。ホストの `pnpm run typecheck`/`check`（中で `pnpm -r` を呼ぶ）も、ホストのストアで node_modules を入れ直すので、そのあとの e2e の実行で同じことが起きる。依存を足すときは `docker compose run --rm --no-deps deps pnpm add … --store-dir /pnpm-store` を使う。ホストとコンテナのストアの食い違いは、手順書（5.5）で扱う
 - 5.1：Next の開発サーバは、ほかのホストからの開発用の資源（HMR）を拒むので、`next.config.ts` に `allowedDevOrigins: ['web']` を置いた。E2E の最小のテストは、コンソールのエラーと 400 以上の応答がないことも確かめる（HMR が拒まれると失敗する）
 - 5.2：E2E の文言は `e2e/helpers/messages.ts` の `msg(key, locale)` で辞書の JSON から引く（テストに文言を書き写さない。無いキーは失敗）。`/test-only/throw` の E2E で、4.7 から回した「共通レイアウトの中にエラーの文が出る」を確かめた。わざと `error.message` を出す変更で、このテストが失敗することも確かめた
+- 5.3：E2E で Cookie を保存させないときは、Server Action の POST だけを `context.route` で差し替え、`route.fetch()` のあとに `context.clearCookies({ name })` で消してから Set-Cookie を落とす（`route.fetch()` はコンテキストと Cookie を共有し、その場で保存するため）。文書を `route.fulfill` で差し替えると、Chrome の Local Network Access が開発サーバの HMR の接続を止め、hydration が起きない（エラーも出ない）ので、GET は `route.continue()` で通す
