@@ -166,7 +166,7 @@
   - 完了状態：`docker compose --profile e2e run --rm e2e` で、トップページが開くことを確かめる最小のテストが成功する
   - _Requirements: 2.3_
 
-- [ ] 5.2 共通レイアウトとエラーの E2E を書く
+- [x] 5.2 共通レイアウトとエラーの E2E を書く
   - トップで最初の Tab がスキップリンク、ヘッダーの順、未ログインの帯、フッターのリンク、準備中のページの見出し、`/login` で帯が出ないことを確かめる
   - 幅 375px でメニューを開き、Escape で閉じ、フォーカスがボタンに戻ることを確かめる
   - 存在しない URL で 404 とトップへのリンクを確かめる
@@ -241,3 +241,4 @@
 - 5.1：E2E は `pnpm test:e2e`（＝ `docker compose --profile e2e run --rm e2e`）。e2e のサービスは Playwright のイメージに pnpm がないので `node node_modules/@playwright/test/cli.js test` を直接起動する（design.md の `pnpm exec playwright test` と同じもの）。引数はそのまま playwright test に渡る。`@playwright/test` とイメージの版（いまは 1.65.2）は必ず同じに上げる
 - 5.1：`docker compose run` は depends_on をたどって `deps`（コンテナの中の `pnpm install`、ストアは `/pnpm-store`）も動かす。ホストの `pnpm install`/`pnpm add` で入れた node_modules（ストアはホストの場所）は、このとき入れ直され、動いている api と web が落ちる（`docker compose restart api web` で戻る）。ホストの `pnpm run typecheck`/`check`（中で `pnpm -r` を呼ぶ）も、ホストのストアで node_modules を入れ直すので、そのあとの e2e の実行で同じことが起きる。依存を足すときは `docker compose run --rm --no-deps deps pnpm add … --store-dir /pnpm-store` を使う。ホストとコンテナのストアの食い違いは、手順書（5.5）で扱う
 - 5.1：Next の開発サーバは、ほかのホストからの開発用の資源（HMR）を拒むので、`next.config.ts` に `allowedDevOrigins: ['web']` を置いた。E2E の最小のテストは、コンソールのエラーと 400 以上の応答がないことも確かめる（HMR が拒まれると失敗する）
+- 5.2：E2E の文言は `e2e/helpers/messages.ts` の `msg(key, locale)` で辞書の JSON から引く（テストに文言を書き写さない。無いキーは失敗）。`/test-only/throw` の E2E で、4.7 から回した「共通レイアウトの中にエラーの文が出る」を確かめた。わざと `error.message` を出す変更で、このテストが失敗することも確かめた
