@@ -54,7 +54,7 @@
   - `packages/*` から `apps/*` への依存と、`apps/api` から `apps/web` への依存は禁止
 
 ### Revalidation Triggers
-- 差し込み口 `Viewer`、`getViewer()`、`getUnreadNoticeCount()` の型の変更 → auth-users、posts-comments
+- 差し込み口 `Viewer`、`getViewer()`、`getUnreadNoticeCount(viewer)` の型の変更 → auth-users、posts-comments
 - 共通のエラーの形（`ApiErrorBody`、`ErrorCode`）の変更 → API を持つすべての spec
 - 辞書のキーの規約、`MessageKey` の作り方、`t` の差し込みの書式の変更 → すべての spec
 - トークンの名前の削除と改名 → UI を持つすべての spec
