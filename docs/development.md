@@ -143,6 +143,7 @@ docker compose run --rm --no-deps deps pnpm add <パッケージ>@<版> --filter
 - 版は固定します（`^` を付けない）。
 - 公開されたばかりの版（目安は 1 日以内）は使いません。
 - `@playwright/test` の版を変えるときは、`compose.yaml` の `e2e` のイメージ（`mcr.microsoft.com/playwright:v{版}-noble`）も同じ版にします。違うとブラウザが見つかりません。
+- `astronomy-engine`（`@menehune/astro-core`）の版を変えるときは、国立天文台の資料との照合のテスト（`packages/astro-core/src/naoj.test.ts`）を含む `pnpm test` が通ることを確かめます。手順は `packages/astro-core/README.md` の「計算ライブラリの版を変えるとき」。
 
 ## 4. 規約
 

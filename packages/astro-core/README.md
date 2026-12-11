@@ -49,4 +49,28 @@ astronomy-engine の標準の関数と国立天文台の定義が違う所は、
 
 国立天文台の値は `fixtures/naoj/{year}.json` に置き、照合のテストはこの fixture だけを読む（ネットワークに出ない）。出典、利用条件、取り込みの手順は [fixtures/naoj/README.md](fixtures/naoj/README.md)。照合で精度を確かめた年は `VERIFIED_YEAR_RANGE`（初めは 2019〜2027 年）で、fixture を足したら広げる。
 
+照合のテストは `src/naoj.test.ts`（`pnpm test` の unit のプロジェクトに入る。全部で 1 秒ほど）。fixture の年ごとに、計算の値を分に丸めて国立天文台の値と比べる。現象は種類と天体ごとに 1 対 1 で対応させ、取りこぼしと余分がないことも確かめる。
+
+| 比べるもの | 誤差 | 要件 |
+|---|---|---|
+| 朔弦望（暦要項） | 2 分以内 | 10.1 |
+| 東京の日の出・日の入り・月の出・月の入り（2025〜2027 年）。「起こらない日」も一致すること | 2 分以内 | 10.2 |
+| 春分・夏至・秋分・冬至（暦要項） | 2 分以内 | 10.3 |
+| 月の近地点・遠地点・最北・最南、合・衝・外合・内合・最大離角（天象） | 1 時間以内（時までの値は `HH:00` との差） | 10.4 |
+| 留（天象。外惑星だけ。計算が外惑星だけなので水星・金星の留は比べない） | 1 日以内 | 10.5 |
+
+`VERIFIED_YEAR_RANGE` のすべての年に、朔弦望、二至二分、天象のそろった fixture があることも同じテストで確かめる（9.2）。
+
+### 計算ライブラリの版を変えるとき（10.6）
+
+astronomy-engine の版を変えるとき（または `src/` の計算を変えるとき）は、次を確かめてから commit する。
+
+1. 版を固定して足し直す：`docker compose run --rm --no-deps deps pnpm add astronomy-engine@<版> --filter @menehune/astro-core --store-dir /pnpm-store`
+2. 照合のテストを含む `pnpm test` が通ること：`docker compose run --rm -w /workspace api pnpm test`（astro-core だけなら `pnpm test packages/astro-core`）。照合が落ちたら、誤差の許容を広げず、定義（research.md）との違いを調べる
+3. 版を書いた所（この README の冒頭、出典表示の文言など）を新しい版に直す
+
+### 照合の範囲を広げるとき
+
+国立天文台が翌年の暦要項と天象を公開したら（例年 2 月ごろ）、[fixtures/naoj/README.md](fixtures/naoj/README.md) の手順でその年を取り込み、`src/contract.ts` の `VERIFIED_YEAR_RANGE.to` を広げて `pnpm test` を通す。`VERIFIED_YEAR_RANGE.to` が「今年（日本時間）の翌年」より前になると、`pnpm check`（`scripts/check-verified-range.ts`）が取り込みを促す警告を stderr に出す。警告だけで、終了コードは 0（CI は落ちない）。日付を差し替えて試すときは `node scripts/check-verified-range.ts 2027-06-01`。
+
 出典：(C) 国立天文台 暦計算室

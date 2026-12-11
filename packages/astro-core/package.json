@@ -8,6 +8,7 @@
     "./contract": "./src/contract.ts"
   },
   "scripts": {
+    "check": "node scripts/check-verified-range.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
