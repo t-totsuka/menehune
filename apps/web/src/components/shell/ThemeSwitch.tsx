@@ -15,6 +15,14 @@ export function ThemeSwitch({ initial }: { initial: ThemePreference }) {
   const t = useT();
   const [selected, setSelected] = useState(initial);
 
+  // 共通レイアウトはページを移っても残るので、ほかの場所（設定の画面など）でテーマが変わり、サーバから
+  // 新しい値が届いたら、押された状態をそれに合わせる
+  const [received, setReceived] = useState(initial);
+  if (received !== initial) {
+    setReceived(initial);
+    setSelected(initial);
+  }
+
   function choose(theme: ThemePreference) {
     setSelected(theme);
     const attribute = themeAttribute(theme);

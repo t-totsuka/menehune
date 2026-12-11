@@ -1,4 +1,4 @@
-// 3.2: the sender is taken from X-Forwarded-For only when the direct peer is a trusted proxy.
+// 3.2：直接の接続元が信頼する転送元のときだけ、X-Forwarded-For から送り手を決める
 import { describe, expect, it } from 'vitest';
 import { parseTrustedProxies, resolveClientIp } from './client-ip';
 
@@ -16,6 +16,12 @@ describe('parseTrustedProxies', () => {
 
   it('treats an empty list as no trusted proxy', () => {
     expect(parseTrustedProxies('').has('172.20.1.2')).toBe(false);
+  });
+
+  it('"none" はどの転送元も信頼しない（空の値は環境変数がないものとして扱われるため）', () => {
+    expect(parseTrustedProxies('none').has('172.20.1.2')).toBe(false);
+    expect(parseTrustedProxies(' NONE ').has('10.0.0.5')).toBe(false);
+    expect(() => parseTrustedProxies('none, 10.0.0.5')).toThrow();
   });
 
   it('rejects an invalid entry', () => {

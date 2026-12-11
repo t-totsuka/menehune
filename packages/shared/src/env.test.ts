@@ -31,7 +31,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Runs parseEnv and returns the exit code it requested, or undefined when it returned normally. */
+/** parseEnv を実行し、求めた終了コードを返す。ふつうに戻ったときは undefined */
 function exitCodeOf(run: () => unknown): number | string | null | undefined {
   try {
     run();
@@ -70,6 +70,17 @@ describe('parseEnv', () => {
     const out = stderr.join('');
     expect(out).toMatch(/^\[api\] invalid environment variable: API_PORT \(.+\)$/m);
     expect(out).not.toContain(secretLike);
+  });
+
+  it('独自の検査の失敗には、その決まった案内を出す（code の "custom" ではなく）', () => {
+    const rule = z.object({
+      RULE: z.string().transform((_value, ctx) => {
+        ctx.addIssue({ code: 'custom', message: 'expected "requests/seconds"' });
+        return z.NEVER;
+      }),
+    });
+    expect(exitCodeOf(() => parseEnv(rule, { RULE: '300' }, 'api'))).toBe(1);
+    expect(stderr.join('')).toContain('[api] invalid environment variable: RULE (expected "requests/seconds")');
   });
 
   it('ignores variables the schema does not know', () => {

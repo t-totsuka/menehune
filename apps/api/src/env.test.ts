@@ -33,4 +33,17 @@ describe('apiEnvSchema', () => {
     expect(apiEnvSchema.safeParse({ ...VALID, RATE_LIMIT_WRITE: '0/60' }).success).toBe(false);
     expect(apiEnvSchema.safeParse({ ...VALID, TRUSTED_PROXIES: 'nope' }).success).toBe(false);
   });
+
+  it('誤りには書き方の案内を付け、受け取った値は含めない', () => {
+    const rate = apiEnvSchema.safeParse({ ...VALID, RATE_LIMIT_READ: '300' });
+    expect(rate.error?.issues[0]?.message).toContain('"300/60"');
+    const proxies = apiEnvSchema.safeParse({ ...VALID, TRUSTED_PROXIES: 's3cret-entry' });
+    expect(proxies.error?.issues[0]?.message).toContain('none');
+    expect(proxies.error?.issues[0]?.message).not.toContain('s3cret-entry');
+  });
+
+  it('TRUSTED_PROXIES=none では、どの転送元も信頼しない', () => {
+    const env = apiEnvSchema.parse({ ...VALID, TRUSTED_PROXIES: 'none' });
+    expect(env.TRUSTED_PROXIES.has('172.18.0.3')).toBe(false);
+  });
 });

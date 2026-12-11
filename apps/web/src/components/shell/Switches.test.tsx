@@ -129,6 +129,13 @@ describe('ThemeSwitch', () => {
     expect(screen.getByRole('button', { name: 'ダーク' }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('ほかの場所でテーマが変わり、サーバから新しい値が届いたら、押された状態をそれに合わせる (8.3)', () => {
+    const { rerender } = renderWithI18n(<ThemeSwitch initial="system" />);
+    rerender(<ThemeSwitch initial="dark" />);
+    expect(screen.getByRole('button', { name: 'ダーク' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'システム設定に合わせる' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('「システム設定に合わせる」では属性を外す (8.2)', async () => {
     document.documentElement.setAttribute('data-theme', 'dark');
     renderWithI18n(<ThemeSwitch initial="dark" />);

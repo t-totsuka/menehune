@@ -17,4 +17,12 @@ describe('createLogger', () => {
     expect(error).toMatchObject({ level: 'error', msg: 'request failed', err: { name: 'Error', message: 'boom' } });
     expect(String((error?.['err'] as { stack?: string }).stack)).toContain('boom');
   });
+
+  it('呼ぶ側の欄で level、time、msg を上書きさせない', () => {
+    const lines: string[] = [];
+    createLogger((line) => lines.push(line)).error('payment failed', { level: 'debug', msg: 'forged', time: 'x', id: 7 });
+    const entry = JSON.parse(lines[0] ?? '{}') as Record<string, unknown>;
+    expect(entry).toMatchObject({ level: 'error', msg: 'payment failed', id: 7 });
+    expect(entry['time']).not.toBe('x');
+  });
 });

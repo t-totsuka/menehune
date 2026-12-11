@@ -1,14 +1,13 @@
-// Environment configuration (design.md "EnvConfig", requirements 1.3 and 1.5).
-// Each service validates its environment once at start-up. On failure the offending variable
-// names are printed one per line and the process exits with 1. Values are never printed, so a
-// mistyped secret does not end up in the logs.
+// 環境変数の設定（design.md の「EnvConfig」、要件 1.3、1.5）。
+// 各サービスは起動のときに一度だけ環境変数を検査する。誤りがあれば、その変数の名前を 1 行に 1 つ出し、
+// 終了コード 1 で止まる。値は出さないので、打ち間違えた秘密の値がログに残らない
 import type { z } from 'zod';
 
 export type EnvSource = Readonly<Record<string, string | undefined>>;
 
 /**
- * Validates `source` (usually `process.env`) against `schema` and returns the typed result.
- * Empty strings count as missing, so `FOO=` in a .env file does not satisfy a required variable.
+ * `source`（ふつうは `process.env`）を `schema` で検査し、型の付いた結果を返す。
+ * 空の文字列はないものとして扱うので、.env の `FOO=` では必須の変数を満たさない
  */
 export function parseEnv<S extends z.ZodObject>(schema: S, source: EnvSource, serviceName: string): z.infer<S> {
   const input: Record<string, string> = {};
@@ -33,7 +32,10 @@ export function parseEnv<S extends z.ZodObject>(schema: S, source: EnvSource, se
   return process.exit(1);
 }
 
-/** A short reason that never contains the received value. */
+/**
+ * 受け取った値を含まない短い理由。独自の検査（custom）は、その message を出すので、message には
+ * 値を含めない決まった案内だけを入れる（apps/api/src/env.ts の parsed）
+ */
 function describe(issue: z.core.$ZodIssue): string {
   switch (issue.code) {
     case 'invalid_type':
@@ -45,6 +47,8 @@ function describe(issue: z.core.$ZodIssue): string {
       return `expected ${issue.format}`;
     case 'invalid_value':
       return `expected one of ${issue.values.map(String).join(', ')}`;
+    case 'custom':
+      return issue.message;
     default:
       return issue.code;
   }

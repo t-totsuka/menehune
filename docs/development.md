@@ -28,7 +28,7 @@ docker compose up -d      # deps → db → migrate → api → web の順に起
 API は、`TRUSTED_PROXIES`（IP か CIDR のカンマ区切り）に入る転送元から来た要求に限り、`X-Forwarded-For` を読みます（`apps/api/src/http/client-ip.ts`）。右から見て、`TRUSTED_PROXIES` に入らない最初のアドレスを利用者の IP とし、利用回数の上限をこの IP ごとに数えます。
 
 - **開発**：既定の `172.16.0.0/12` は、Compose のネットワークの全体です。ホストのブラウザからの接続も Docker のゲートウェイ（この範囲の中）から来ます。そのため、ブラウザが自分で付けた `X-Forwarded-For` の値が、利用者の IP として扱われます。開発ではこれで構いません。
-- **本番**：Web の前に、`X-Forwarded-For` を付け直す（利用者が送った値を捨てる）信頼できる転送元を置きます。`TRUSTED_PROXIES` は、その転送元の範囲に絞ります。これを怠ると、利用者が IP を偽って利用回数の上限をすり抜けられます。
+- **本番**：Web の前に、`X-Forwarded-For` を付け直す（利用者が送った値を捨てる）信頼できる転送元を置きます。`TRUSTED_PROXIES` は、その転送元の範囲に絞ります。これを怠ると、利用者が IP を偽って利用回数の上限をすり抜けられます。転送元を置かずに API へ直接つなぐ場合は `TRUSTED_PROXIES=none` にします（空の値は、変数がないものとして起動が止まります）。
 
 ### 起動の順とサービス
 
@@ -90,9 +90,9 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
 4. スタイルは部品ごとの `*.module.css` に書き、値はデザイントークン（`var(--…)`）だけを使います（`pnpm check` が検査します）。メディアクエリの幅は、ブレークポイントのトークンと同じ値にします。
 5. メインメニューに項目を足すときは、`components/shell/nav-items.ts` を直します。
 6. 振る舞いは `e2e/*.spec.ts` に E2E で書きます。文言は `e2e/helpers/messages.ts` の `msg()` で辞書から引きます。はみ出しの検査は `e2e/overflow.spec.ts` の `PAGES` にページを足します。
-7. Web から API を呼ぶときは `platform/api-client.ts` の型付きのクライアントを使います。
-   - サーバ：`getServerApiClient()`
-   - ブラウザ：`getBrowserApiClient()`
+7. Web から API を呼ぶときは、型付きのクライアントを使います。
+   - サーバ（Server の部品と Server Action）：`platform/api-client-server.ts` の `getServerApiClient()`。`next/headers` と環境変数を読むので、Client の部品からは import しません
+   - ブラウザ（Client の部品）：`platform/api-client.ts` の `getBrowserApiClient()`
    - エラーの応答は `readApiErrorMessageKey()` で文言のキーにし、`t()` で表示中の言語の文にして画面に出します（回数の超過は `error.rate-limited`）。
    - 画面から API を呼ぶ最初の機能では、エラーの文が表示中の言語で出ることを E2E で確かめます（要件 10.5、11.2。この基盤の spec には API を呼ぶ画面がないので、キーへの変換までを単体テストで確かめている）。
 

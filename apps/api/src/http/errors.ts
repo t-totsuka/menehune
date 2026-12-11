@@ -1,7 +1,7 @@
-// The common error responses of the API (design.md "ApiErrors", 10.3, 10.4).
-// Every error is answered with ApiErrorBody and the status of its code (ERROR_HTTP_STATUS in
-// @menehune/shared is the source of truth). An unexpected exception becomes `internal`: its text,
-// stack, SQL and connection target go to the log only, never into the response.
+// API の共通のエラーの応答（design.md の「ApiErrors」、10.3、10.4）。
+// どのエラーも ApiErrorBody と、そのコードの状態コードで答える（正本は @menehune/shared の
+// ERROR_HTTP_STATUS）。想定外の例外は `internal` にし、その文、スタック、SQL、接続先はログにだけ出して、
+// 応答には入れない
 import type { MessageKey } from '@menehune/i18n';
 import { ERROR_HTTP_STATUS, type ApiErrorBody, type ErrorCode } from '@menehune/shared';
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono';
@@ -27,7 +27,7 @@ export class ApiError extends Error {
   }
 }
 
-/** The message shown for an error raised without one (e.g. Hono's own HTTPException). */
+/** 文言のキーを持たないエラー（Hono 自身の HTTPException など）に出す文言 */
 const DEFAULT_MESSAGE_KEYS: Readonly<Record<ErrorCode, MessageKey>> = {
   bad_request: 'error.validation',
   unauthorized: 'error.login-required',
@@ -39,7 +39,7 @@ const DEFAULT_MESSAGE_KEYS: Readonly<Record<ErrorCode, MessageKey>> = {
   unavailable: 'error.fetch',
 };
 
-/** The response body of an error. */
+/** エラーの応答の本文 */
 export function errorBody(code: ErrorCode, messageKey: MessageKey, extra?: ApiErrorExtra): ApiErrorBody {
   return {
     error: {
@@ -51,7 +51,7 @@ export function errorBody(code: ErrorCode, messageKey: MessageKey, extra?: ApiEr
   };
 }
 
-/** Answers an ApiError with its status and body. */
+/** ApiError を、その状態コードと本文で答える */
 export function errorResponse(c: Context, error: ApiError): Response {
   return c.json(errorBody(error.code, error.messageKey, error.extra), ERROR_HTTP_STATUS[error.code]);
 }
@@ -59,12 +59,14 @@ export function errorResponse(c: Context, error: ApiError): Response {
 const codeOfStatus = (status: number): ErrorCode | undefined =>
   (Object.keys(ERROR_HTTP_STATUS) as ErrorCode[]).find((code) => ERROR_HTTP_STATUS[code] === status);
 
-/** For app.onError. */
+/** app.onError に渡す */
 export function errorHandler(logger: Logger): ErrorHandler {
   return (err, c) => {
     if (err instanceof ApiError) return errorResponse(c, err);
     if (err instanceof HTTPException) {
-      const code = codeOfStatus(err.status);
+      // 表にない 4xx（Hono の bodyLimit の 413 など）は、送り手の誤りとして 400 bad_request にする。
+      // 想定外のエラーではないので記録しない。表にない 5xx は、下の internal にする
+      const code = codeOfStatus(err.status) ?? (err.status >= 400 && err.status < 500 ? 'bad_request' : undefined);
       if (code !== undefined && code !== 'internal') return errorResponse(c, new ApiError(code, DEFAULT_MESSAGE_KEYS[code]));
     }
     logger.error('unhandled error', { method: c.req.method, path: c.req.path, err });
@@ -72,7 +74,7 @@ export function errorHandler(logger: Logger): ErrorHandler {
   };
 }
 
-/** For app.notFound. */
+/** app.notFound に渡す */
 export const handleNotFound: NotFoundHandler = (c) => errorResponse(c, new ApiError('not_found', DEFAULT_MESSAGE_KEYS.not_found));
 
 interface ValidationResult {
@@ -81,8 +83,8 @@ interface ValidationResult {
 }
 
 /**
- * The hook to pass to zValidator: an input that fails validation becomes 400 bad_request with the
- * invalid fields (zValidator('json', schema, validationHook)).
+ * zValidator に渡す hook。検査に通らない入力を、誤った欄を付けた 400 bad_request にする
+ * （zValidator('json', schema, validationHook)）
  */
 export function validationHook(result: ValidationResult): void {
   if (result.success) return;

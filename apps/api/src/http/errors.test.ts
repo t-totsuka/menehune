@@ -1,8 +1,9 @@
-// 3.1: every error answers with the common shape and never exposes internals (10.3, 10.4).
+// 3.1：どのエラーも共通の形で答え、内部の詳細を出さない（10.3、10.4）
 import { zValidator } from '@hono/zod-validator';
 import { createDb } from '@menehune/db';
 import { isApiErrorBody } from '@menehune/shared';
 import { afterEach, describe, expect, it } from 'vitest';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { createApp } from '../app';
 import { parseTrustedProxies } from './client-ip';
@@ -16,7 +17,7 @@ afterEach(() => {
   logs.length = 0;
 });
 
-/** The app with test-only routes added under /api. */
+/** /api の下にテスト用のルートを足したアプリ */
 function app() {
   const instance = createApp({
     db,
@@ -32,6 +33,12 @@ function app() {
   });
   instance.get('/limited', () => {
     throw new ApiError('rate_limited', 'error.rate-limited', { retryAfterSeconds: 12 });
+  });
+  instance.get('/too-large', () => {
+    throw new HTTPException(413);
+  });
+  instance.get('/bad-gateway', () => {
+    throw new HTTPException(502);
   });
   instance.post('/items', zValidator('json', z.object({ name: z.string().min(1), count: z.number() }), validationHook), (c) => c.json({ ok: true }));
   return instance;
@@ -54,6 +61,20 @@ describe('errors', () => {
     for (const secret of ['secret_table', 'secret-password', 'postgres://', 'Error', 'at ']) expect(text).not.toContain(secret);
     const logged = logs.map((l) => JSON.parse(l) as Record<string, unknown>).find((l) => l['level'] === 'error');
     expect(JSON.stringify(logged)).toContain('secret_table');
+  });
+
+  it('表にない 4xx の HTTPException は 400 bad_request にし、想定外のエラーとして記録しない', async () => {
+    const res = await app().request('/api/too-large');
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: { code: 'bad_request', messageKey: 'error.validation' } });
+    expect(logs.map((l) => JSON.parse(l) as Record<string, unknown>).some((l) => l['level'] === 'error')).toBe(false);
+  });
+
+  it('表にない 5xx の HTTPException は 500 internal にし、記録する', async () => {
+    const res = await app().request('/api/bad-gateway');
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: { code: 'internal', messageKey: 'error.server' } });
+    expect(logs.map((l) => JSON.parse(l) as Record<string, unknown>).some((l) => l['level'] === 'error')).toBe(true);
   });
 
   it('answers an ApiError with its code, status and extra fields', async () => {
