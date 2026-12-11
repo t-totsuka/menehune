@@ -1,0 +1,14 @@
+{
+  "name": "@menehune/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "node scripts/check-i18n.ts",
+    "import-mock-messages": "node scripts/import-mock-messages.ts"
+  }
+}

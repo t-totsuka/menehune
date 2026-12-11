@@ -1,0 +1,166 @@
+# 開発の手順書
+
+「星と暦」の開発環境の起動、検査、機能の足し方、守る規約をまとめる。
+設計の詳細は `.kiro/specs/020-platform-foundation/design.md`、プロジェクト全体の取り決めは `.kiro/steering/` にある。
+
+## 1. 起動
+
+### 必要なもの
+
+- **Docker（Compose v2）**：ホストに要るのはこれだけです。Node.js と pnpm は、開発用のイメージ（`docker/dev.Dockerfile`）の中にあります。
+- **uid 1000**：開発用のイメージは `node` ユーザ（uid 1000）で、`e2e` は `user: "1000:1000"` で動き、リポジトリ（bind mount）の `node_modules`、`.next`、`test-results/` などに書きます。ホストの利用者の uid が 1000 であること（WSL の最初の利用者の既定）を前提にしています。`id -u` で確かめます。
+- **置き場所**：WSL2 を使うときは、リポジトリを Linux のファイルシステムの側（例：`~/dev/menehune`）に置きます。`/mnt/c` の下は遅く、ファイルの変更の検知も効きません。
+
+### 初めて起動する
+
+```bash
+cp .env.example .env      # 開発用の値の見本を写す（.env はコミットしない）
+docker compose up -d      # deps → db → migrate → api → web の順に起動する
+```
+
+- `.env` のポート（`DB_HOST_PORT`、`API_HOST_PORT`、`WEB_HOST_PORT`）は、ホストのほかのプロジェクトとぶつかるときだけ変えます。どれも `127.0.0.1` だけに開きます。
+- 初回は、依存のインストール（`deps`）と Next.js の最初のコンパイルに数分かかります。`docker compose ps` で `api` と `web` が `healthy` になれば使えます。
+  - Web：http://localhost:3000 （ポートは `WEB_HOST_PORT`）
+  - API の稼働の確認：http://localhost:8787/api/health （ポートは `API_HOST_PORT`）
+
+### 利用者の IP と `TRUSTED_PROXIES`
+
+API は、`TRUSTED_PROXIES`（IP か CIDR のカンマ区切り）に入る転送元から来た要求に限り、`X-Forwarded-For` を読みます（`apps/api/src/http/client-ip.ts`）。右から見て、`TRUSTED_PROXIES` に入らない最初のアドレスを利用者の IP とし、利用回数の上限をこの IP ごとに数えます。
+
+- **開発**：既定の `172.16.0.0/12` は、Compose のネットワークの全体です。ホストのブラウザからの接続も Docker のゲートウェイ（この範囲の中）から来ます。そのため、ブラウザが自分で付けた `X-Forwarded-For` の値が、利用者の IP として扱われます。付けなければ、経路のアドレスがすべてこの範囲に入るので、どのブラウザ（E2E も含む）も `web` のコンテナの IP として数えられ、利用回数の上限を共有します。開発ではこれで構いません。
+- **本番**：Web の前に、`X-Forwarded-For` を付け直す（利用者が送った値を捨てる）信頼できる転送元を置きます。`TRUSTED_PROXIES` は、その転送元の範囲に絞ります。これを怠ると、利用者が IP を偽って利用回数の上限をすり抜けられます。転送元を置かずに API へ直接つなぐ場合は `TRUSTED_PROXIES=none` にします（空の値は、変数がないものとして起動が止まります）。
+
+### 起動の順とサービス
+
+| サービス | 役割 | いつ動くか |
+|---|---|---|
+| `deps` | リポジトリ（bind mount）に `pnpm install --frozen-lockfile` を実行して終わる。pnpm のストアは named volume `pnpm-store` | 起動のたび（入れ直すものがなければすぐ終わる） |
+| `db` | PostgreSQL 18 + PostGIS。データは named volume `pgdata` | 常に |
+| `migrate` | まだ適用していない DB の構造の変更を適用して終わる（`pnpm db:migrate`） | `deps` と `db` のあと、起動のたび |
+| `api` | Hono の API（`tsx watch`。ソースの変更で再起動する） | `migrate` が成功したあと |
+| `web` | Next.js の開発サーバ。ブラウザからの `/api/*` は `api` に転送する | `api` が healthy になったあと |
+| `e2e` | Playwright（プロファイル `e2e` のときだけ） | `docker compose --profile e2e run --rm e2e` のとき |
+
+### 止める、消す
+
+```bash
+docker compose down       # 止める。DB のデータ（pgdata）は残る
+docker compose down -v    # DB のデータと pnpm のストアも消す（空の状態に戻す）
+```
+
+## 2. 検査のコマンド
+
+検査は、コンテナの中で実行します。ホストに pnpm があれば、同じものをホストで実行することもできます（ただし「ホストの pnpm の注意」を読むこと）。
+
+| 検査 | コンテナで（ホストに Docker だけ） | ホストの pnpm で |
+|---|---|---|
+| 型 | `docker compose run --rm -w /workspace api pnpm typecheck` | `pnpm typecheck` |
+| ESLint（依存の向きを含む） | `docker compose run --rm -w /workspace api pnpm lint` | `pnpm lint` |
+| 単体テスト | `docker compose run --rm -w /workspace api pnpm test` | `pnpm test` |
+| 結合テスト（DB が要る） | `docker compose run --rm -w /workspace api pnpm test:integration` | `pnpm test:integration` |
+| 静的な検査（辞書、トークン、コントラスト） | `docker compose run --rm -w /workspace api pnpm check` | `pnpm check` |
+| E2E（Playwright） | `docker compose --profile e2e run --rm e2e` | `pnpm test:e2e`（中身は左と同じ） |
+
+- **E2E**：
+  - Web が healthy になるのを待ってから、Compose の中のブラウザで `http://web:3000` を開きます。
+  - `e2e` のあとに書いた引数は `playwright test` に渡ります（例：`docker compose --profile e2e run --rm e2e e2e/layout.spec.ts -g "7.9"`）。
+  - 失敗したときのスクリーンショットとトレースは `test-results/` に残ります（Git の管理外）。
+- **結合テスト**：テストごとに、一時の DB を作って消します。接続先は、コンテナの中では `DATABASE_URL`、ホストでは `.env` の `DB_HOST_PORT` から決まります（`TEST_DATABASE_URL` で上書きできます）。
+- **単体テストの置き場所**：テストは、テストするファイルの隣に置きます。
+  - 単体：`*.test.ts(x)`
+  - 結合：`*.int.test.ts`
+  - 型：`*.test-d.ts`
+  - E2E：`e2e/*.spec.ts`
+
+### ホストの pnpm の注意
+
+ホストの pnpm と、コンテナの pnpm（`/pnpm-store`）は、ストアの場所が違います。そのため、ホストで `pnpm install`、`pnpm add`、`pnpm typecheck`、`pnpm check` を実行すると、ホストのストアで `node_modules` が入れ直されます（中で `pnpm -r` を呼ぶものも入れ直します）。そのあと Compose のサービスを起動し直すと、今度は `deps` がコンテナのストアで入れ直します。
+
+- **起きること**：入れ直しのあいだ、動いている `api` と `web` がモジュールを見失って `unhealthy` になります。
+- **戻し方**：`docker compose restart api web` で戻ります。
+- **避け方**：検査はコンテナのコマンドで実行し、依存はコンテナの中で足します（「依存を足す」を参照）。
+
+## 3. 機能の足し方
+
+### ページ（`apps/web`）
+
+1. `apps/web/src/app/{ルート}/page.tsx` を作ります。準備中のルート（`/calendar` など）は、`<PendingPage>` を自分の画面に置き換えます。機能の部品は `apps/web/src/features/{spec}/` に置きます（`components/` は共通レイアウトと出典表示などの共通の部品だけ）。
+2. ページの題名は `generateMetadata` で、画面の題名のキー（`screen.{画面ID}.title`）を使います。layout のひな形が「{題名} | 星と暦」にします。
+3. 文言は `getT()`（Server の部品）か `useT()`（Client の部品）で、辞書のキーから取り出します。
+4. スタイルは部品ごとの `*.module.css` に書き、値はデザイントークン（`var(--…)`）だけを使います（`pnpm check` が検査します）。メディアクエリの幅は、ブレークポイントのトークンと同じ値にします。
+5. メインメニューに項目を足すときは、`components/shell/nav-items.ts` を直します。
+6. 振る舞いは `e2e/*.spec.ts` に E2E で書きます。文言は `e2e/helpers/messages.ts` の `msg()` で辞書から引きます。はみ出しの検査は `e2e/overflow.spec.ts` の `PAGES` にページを足します。
+7. Web から API を呼ぶときは、型付きのクライアントを使います。
+   - サーバ（Server の部品と Server Action）：`platform/api-client-server.ts` の `getServerApiClient()`。`next/headers` と環境変数を読むので、Client の部品からは import しません
+   - ブラウザ（Client の部品）：`platform/api-client.ts` の `getBrowserApiClient()`
+   - エラーの応答は `readApiErrorMessageKey()` で文言のキーにし、`t()` で表示中の言語の文にして画面に出します（回数の超過は `error.rate-limited`）。
+   - 画面から API を呼ぶ最初の機能では、エラーの文が表示中の言語で出ることを E2E で確かめます（要件 10.5、11.2。この基盤の spec には API を呼ぶ画面がないので、キーへの変換までを単体テストで確かめている）。
+
+### API（`apps/api`）
+
+1. `apps/api/src/routes/{spec}.ts` に、Hono のルートを返す関数を作ります（例：`healthRoute(deps)`）。
+2. `apps/api/src/app.ts` の `.route('/health', …)` のチェーンの最後に `.route('/{spec}', {spec}Route(deps))` を足します（規約 1）。
+3. 入力は zod で検証します。エラーは `@menehune/shared` の `ApiErrorBody`（コードと文言のキー）の形で返します（`http/errors.ts` の補助を使います）。
+4. Web は API の型（`AppType`）を `import type` するだけなので、ルートを足せば Web のクライアントにも型が付きます。
+
+### DB（`packages/db`）
+
+1. 表を `packages/db/src/schema/{spec}.ts` に書き、`schema/index.ts` から書き出します（PostgreSQL の schema は `public`。`platform` は使いません）。
+2. 構造の変更の SQL を作ります：`docker compose run --rm -w /workspace api pnpm db:generate`（`packages/db/migrations/` に SQL と `meta/` ができます）。
+3. 生成された SQL を読んで確かめます。空間型（PostGIS の `geometry`、`geography`）の列は特に確かめます（規約 4）。
+4. 適用します：`docker compose run --rm migrate`（または `docker compose up -d` で起動し直す）。適用した変更は `platform.schema_migrations` に記録されます。
+5. 適用済みの SQL のファイルは書き換えません（checksum が合わずに失敗します）。直すときは新しい変更を足します。
+
+### 文言（`packages/i18n`）
+
+- `packages/i18n/messages/ja.json` と `en.json` の両方に、同じキーを足します。キーはドット区切りの英小文字・数字・ハイフンで、分類から始めます（例：`nav.calendar`、`error.server`）。
+- `pnpm check` が、日英のキーの一致、キーの規約、空の値を検査します。
+- 言語を足す手順は `packages/i18n/README.md` にあります。
+
+### 出典表示とプライバシーポリシー
+
+- **出典**：外部のデータを使い始める機能は、`apps/web/src/content/attribution.ts` の自分の章の `entries` に、名前、提供元、ライセンス、URL を足します。
+- **個人の情報**：個人の情報を使い始める機能は、`apps/web/src/content/privacy.ts` の自分の章の `bodyKey` に文面のキーを入れます。
+- どちらの文言も辞書に足します。中身が空の章には「準備中」が出ます。
+
+### 共有のパッケージ（`packages/`）
+
+1. `packages/{name}/` を作り、`package.json` の名前を `@menehune/{name}` にします。ビルドはせず、`exports` で `src/*.ts` を直接公開します。
+2. `tsconfig.json` は `../../tsconfig.base.json` を継ぎます。検査のスクリプトがあれば `scripts/` に置き、`check` から呼びます。
+3. 依存の向きを `eslint.config.mjs` の `no-restricted-imports` に足します。
+   - `packages/*` は `apps/*` に依存しません。
+   - `shared` はどこにも依存しません。
+4. 使う側の `package.json` に `"@menehune/{name}": "workspace:*"` を足し、依存を入れ直します（次の「依存を足す」）。
+
+### 依存を足す
+
+コンテナの中の pnpm で足します（ホストの pnpm で足すと、動いているサービスが落ちます。「ホストの pnpm の注意」を参照）。
+
+```bash
+docker compose run --rm --no-deps deps pnpm add <パッケージ>@<版> --filter @menehune/<name> --store-dir /pnpm-store
+```
+
+- 版は固定します（`^` を付けない）。
+- 公開されたばかりの版（目安は 1 日以内）は使いません。
+- `@playwright/test` の版を変えるときは、`compose.yaml` の `e2e` のイメージ（`mcr.microsoft.com/playwright:v{版}-noble`）も同じ版にします。違うとブラウザが見つかりません。
+
+## 4. 規約
+
+1. **API のルートはチェーンで足す**：`createApp` は `.route()` を 1 つのチェーンでつなぎ、その戻り値の型を `AppType` にします。`app.route(...)` を別の文に分けると、Web のクライアントの型からそのルートが消えます。
+2. **利用者が書いた文を `t` に渡さない**：`t` には固定の文言のキーだけを渡します。投稿の本文や表示名などは、訳さずにそのまま表示します。
+3. **`drizzle-kit migrate` と `drizzle-kit push` を使わない**：これらは `platform.schema_migrations` の記録を飛ばします。生成は `pnpm db:generate`、適用は `pnpm db:migrate`（Compose の `migrate`）だけを使います。
+4. **空間型の列は、生成された SQL を確かめる**：Drizzle が生成する PostGIS の列の型、SRID、空間の索引（GiST）が意図どおりかを、適用の前に SQL で確かめます。
+5. **辞書の例外は、最後の手段のエラーのページだけ**：`apps/web/src/app/global-error.tsx` は、ルートのレイアウト自体が失敗したときに出すページです。辞書を読めない場合に備え、日英の固定の文を直接書きます。ほかのページと部品は、すべての文言を辞書から取り出します。
+6. **見た目の値はトークンだけ**：色、余白、文字の大きさは `packages/design-tokens/tokens.css` のトークンを使い、リテラルの値を書きません。
+7. **コメントは日本語**：コードのコメントは日本語で書き、識別子、ログ、エラーのコードは英語にします（`.kiro/steering/tech.md` の Code Comments）。
+
+## 5. 困ったとき
+
+| 症状 | 原因と対処 |
+|---|---|
+| `api` か `web` が `unhealthy` で、ログに `Cannot find module …/node_modules/.pnpm/…` | `node_modules` が入れ直された（「ホストの pnpm の注意」）。`docker compose restart api web` |
+| `docker compose up` でポートの衝突 | `.env` の `DB_HOST_PORT`、`API_HOST_PORT`、`WEB_HOST_PORT` を空いている番号に変える |
+| `migrate` が `migration failed: {tag}` で止まる | その変更の SQL を直す。適用済みの変更のファイルを書き換えた場合は checksum が合わないので、元に戻して新しい変更を足す |
+| E2E で、ブラウザの実行ファイルが見つからない | `@playwright/test` の版と、`compose.yaml` の `e2e` のイメージの版がずれている |
+| `EACCES`（権限のエラー）で `node_modules`、`.next`、`test-results/` に書けない | ホストの利用者の uid が 1000 でない（「必要なもの」）。`id -u` を確かめ、uid 1000 の利用者で作業するか、そのファイルの持ち主を直す |
+| Web の起動が `API_INTERNAL_URL` の検証で止まる | `.env` に `API_INTERNAL_URL` がない。`.env.example` と見比べる |

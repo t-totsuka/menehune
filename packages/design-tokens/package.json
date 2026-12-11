@@ -1,0 +1,13 @@
+{
+  "name": "@menehune/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "node scripts/check-contrast.ts && node scripts/check-tokens.ts"
+  }
+}

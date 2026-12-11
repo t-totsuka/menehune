@@ -1,0 +1,54 @@
+// Dependency direction rules (design.md "Allowed Dependencies"), checked through the ESLint API so
+// that a violating import fails `pnpm lint`.
+import { ESLint } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
+const eslint = new ESLint({ cwd: import.meta.dirname });
+
+/** Lints `code` as if it were the file at `filePath` and returns the rule ids that fired. */
+async function ruleIds(code: string, filePath: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath });
+  return (result?.messages ?? []).map((m) => m.ruleId ?? 'fatal');
+}
+
+const VIOLATION = 'no-restricted-imports';
+
+describe('dependency direction', () => {
+  it.each([
+    ['packages/shared/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
+    ['packages/shared/src/x.ts', "import { t } from '@menehune/i18n';"],
+    ['packages/i18n/src/x.ts', "import { createDb } from '@menehune/db';"],
+    ['packages/design-tokens/scripts/x.ts', "import { x } from '@menehune/web';"],
+    ['packages/db/src/x.ts', "import { x } from '@menehune/i18n';"],
+    ['packages/db/src/x.ts', "import { x } from '../../../apps/api/src/app';"],
+    ['apps/api/src/x.ts', "import { x } from '@menehune/web';"],
+    ['apps/api/src/x.ts', "import { x } from '../../web/src/env';"],
+    ['apps/api/src/x.ts', "import { x } from '@menehune/design-tokens';"],
+    // A package that no rule names yet (e.g. packages/astro-core from a later spec) is still guarded.
+    ['packages/new-pkg/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
+    ['packages/new-pkg/src/x.ts', "import { x } from '../../../apps/api/src/app';"],
+  ])('rejects %s importing: %s', async (filePath, code) => {
+    expect(await ruleIds(`${code}\nexport {};\n`, filePath)).toContain(VIOLATION);
+  });
+
+  it.each([
+    ['packages/i18n/src/x.ts', "import type { ErrorCode } from '@menehune/shared';"],
+    ['packages/db/src/x.ts', "import type { ErrorCode } from '@menehune/shared';"],
+    ['apps/api/src/x.ts', "import type { MessageKey } from '@menehune/i18n';"],
+    ['apps/api/src/x.ts', "import { createDb } from '@menehune/db';"],
+    ['apps/web/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
+    // An external package with "web" in its path is not mistaken for apps/web.
+    ['apps/api/src/x.ts', "import { x } from 'some-lib/web/client';"],
+  ])('allows %s importing: %s', async (filePath, code) => {
+    expect(await ruleIds(`${code}\nexport {};\n`, filePath)).not.toContain(VIOLATION);
+  });
+
+  it('only allows a type-only import of the API from the web app', async () => {
+    const ids = await ruleIds("import { createApp } from '@menehune/api/app';\nexport {};\n", 'apps/web/src/x.ts');
+    expect(ids).toContain('@typescript-eslint/no-restricted-imports');
+  });
+
+  it('does not lint the mockups', async () => {
+    expect(await eslint.isPathIgnored('mockups/assets/js/i18n.js')).toBe(true);
+  });
+});

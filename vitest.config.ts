@@ -1,0 +1,38 @@
+// テストのプロジェクト（design.md の「Testing Strategy」）:
+// - unit:        *.test.ts(x)。コードの隣に置き、外部のサービスを使わない
+// - unit-dom:    apps/web の *.test.tsx。部品を jsdom の中で描画する（後片付けは setup で行う）
+// - integration: *.int.test.ts。Compose のサービス（DB）が要る
+import { defineConfig } from 'vitest/config';
+
+const ignored = ['**/node_modules/**', 'mockups/**', '**/.next/**'];
+const domTests = 'apps/web/**/*.test.tsx';
+
+export default defineConfig({
+  test: {
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['**/*.test.ts', '**/*.test.tsx'],
+          exclude: [...ignored, '**/*.int.test.ts', domTests],
+        },
+      },
+      {
+        test: {
+          name: 'unit-dom',
+          include: [domTests],
+          exclude: ignored,
+          environment: 'jsdom',
+          setupFiles: ['apps/web/src/test/setup.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'integration',
+          include: ['**/*.int.test.ts'],
+          exclude: ignored,
+        },
+      },
+    ],
+  },
+});

@@ -1,5 +1,18 @@
-# ui-mockups: developer dependencies and review artifacts
+# ui-mockups：開発用の依存とレビューの成果物
 mockups/node_modules/
 mockups/.review/
 mockups/test-results/
 mockups/playwright-report/
+
+# ワークスペース（platform-foundation）
+node_modules/
+.next/
+.env
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+# Next.js が生成する。next typegen と next dev が作り直す
+next-env.d.ts
+# Docker の中の Next.js が、テレメトリの設定の置き場として作業ディレクトリに作る（テレメトリを止めていても作る）
+apps/web/cache/

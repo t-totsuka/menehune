@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // scripts/ run directly on Node 24 (type stripping), which needs explicit .ts extensions.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["scripts"]
+}

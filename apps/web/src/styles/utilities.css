@@ -1,0 +1,21 @@
+/*
+ * 共通のクラス。モック集の base.css から移した。値は tokens.css のトークンだけを使う
+ */
+
+.text-muted {
+  color: var(--color-text-muted);
+}
+
+/* 支援技術には読ませ、画面には出さない（例：トップページの h1）。細い線の幅（1px）の箱を
+   見えなくなるまで切り抜き、流れから外す */
+.visually-hidden {
+  position: absolute;
+  inline-size: var(--border-width-thin);
+  block-size: var(--border-width-thin);
+  margin: calc(-1 * var(--border-width-thin));
+  padding: 0;
+  overflow: hidden;
+  clip-path: circle(0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -14,7 +14,7 @@
     "check:i18n": "node tools/check-i18n.mjs",
     "check": "npm run check:registry && npm run check:tokens && npm run check:contrast && npm run check:i18n",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:unit": "node --test tests/unit",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

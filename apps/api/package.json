@@ -1,0 +1,27 @@
+{
+  "name": "@menehune/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./app": "./src/app.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@hono/zod-validator": "0.9.1",
+    "@menehune/db": "workspace:*",
+    "@menehune/i18n": "workspace:*",
+    "@menehune/shared": "workspace:*",
+    "hono": "4.13.24",
+    "hono-rate-limiter": "0.5.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
