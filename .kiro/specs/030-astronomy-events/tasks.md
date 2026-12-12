@@ -123,7 +123,7 @@
   - _Depends: 3.1_
   - _Requirements: 4.3, 4.4, 4.5, 8.2, 8.3, 8.4, 9.2, 9.4_
 
-- [ ] 4. Web の部品
+- [x] 4. Web の部品
 - [x] 4.1 (P) 日付と現象の名前の純粋な関数を作る
   - 日本時間の今日、今月の範囲、今日から 14 日後までの範囲、日付で数えた今日からの日数（過去は「過去」）、API と同じ規則の期間の検証、現象の名前の文言（天体の名前の差し込み）、行の色の区分（月か惑星か）を作る
   - 完了状態：単体テストで、今日・明日・昨日の日数、365 日と 366 日（閏年を含む）の期間、2 月の今月の範囲、各種類の現象の名前（日英）が期待どおりになる
@@ -163,7 +163,7 @@
   - _Depends: 4.2, 4.3_
   - _Requirements: 6.1, 6.3, 6.4, 6.7, 9.2, 11.1, 11.2, 11.3_
 
-- [ ] 4.6 トップと日の詳細に置くための部品を作る
+- [x] 4.6 トップと日の詳細に置くための部品を作る
   - 今日から 2 週間後までの天文現象（絞り込みは閉じた状態）、日付の日月の出没（東京に固定し、東京を基準にする注記を添える。図の有無を選べる）、日付の天文現象（0 件なら何も出さない）の 3 つを、読み込みと表示をまとめた Server の部品として作る。見出しは置く側が持つ
   - 読み込みに失敗したら部品の場所に警告を出し、置いた画面のほかの部分は表示を続ける。照合で確かめた範囲の外の日付には、3 つとも精度の注記を添える。ただし日付の天文現象の部品は、現象が 1 件以上のときだけ注記を出し、0 件では注記も含めて何も描かない
   - 040 とトップの spec が使う入口として、3 つの部品と props の型だけを書き出す
@@ -228,3 +228,4 @@
 - 4.3：EventItem、AccuracyNote、LoadError は Client と Server の両方から使うので `'use client'`（useT／useFormatDate）。DayEvents の `ol` の `.items`、AccuracyNote の `.note`、LoadError の `.error` は EventItem.module.css にある。4.5 の EventList は `.items` を使い回すか、自分の CSS に書くかを決める
 - 4.4：図の区間は早いほうの出来事（出か入り）から日の始まりの状態を決め、両方ないときだけ `aboveHorizonAtStart` を使う。出と入りが同じ分の日と、翌日の 0 時に丸められた時刻（`minutesOfDay` が 0）の日は区間が誤る（極地方の境目だけで、東京ではほぼ起こらない）。読み上げの文は 4 つの時刻を並べるので、一日中上と一日中下は文では区別できない（design のキーのとおり）。`RiseSetChart.tsx` は `'use client'` なので、Server の部品から `aboveHorizonIntervals` などの値を import しない
 - 4.5：EventList の `today` は Server から props で受け取る（Client で todayInTokyo を呼ばない）。有効な要求を送っている間に期間を誤りにすると、その要求は止めずに返った結果で一覧を更新する（最後に有効だった絞り込みの結果）。4.6 の UpcomingEvents は `filters="collapsed"` と `today` を渡す
+- 4.6：入口 `apps/web/src/features/astronomy-events/index.ts` は UpcomingEvents、RiseSetSection、DayEventsSection と props の型だけ（`'use client'` なし）。RiseSetSection は読み込みに失敗すると警告だけを出し、東京を基準にする注記も出さない。UpcomingEvents の失敗と精度の注記は EventList の処理を使う

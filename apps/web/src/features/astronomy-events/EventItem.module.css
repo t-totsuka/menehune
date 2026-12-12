@@ -103,7 +103,13 @@
   stroke: none;
 }
 
-/* 照合で確かめた範囲の外の注記（9.2） */
+/* 置くための部品（RiseSetSection、DayEventsSection）：注記と本体を縦に並べる */
+.section {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+/* 照合で確かめた範囲の外の注記（9.2）。RiseSetSection の東京を基準にする注記（7.4）も同じ見た目 */
 .note {
   margin: 0;
   color: var(--color-text-muted);
