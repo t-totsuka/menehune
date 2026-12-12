@@ -270,6 +270,44 @@ describe('MonthCalendar（月の移動）(7.6, 7.10)', () => {
     expect(signals[0]?.aborted).toBe(true);
   });
 
+  it('移ったあとでサーバから新しい月の props が届いたら（同じページへの遷移）、その月を描き直す', async () => {
+    const view = (month: string, notice: MonthCalendarProps['notice'] = null) => (
+      <MonthCalendar
+        initialMonth={month}
+        initialAlmanac={ok(almanacOf(month))}
+        initialEvents={ok(eventsOf(month))}
+        today="2027-03-15"
+        notice={notice}
+      />
+    );
+    const { rerender, container } = renderCalendar();
+    fireEvent.click(navButton(NEXT));
+    await waitFor(() => expect(caption()).toBe(monthYear('2027-04')));
+    // ヘッダーの「/calendar」などで移ると、App Router は部品を作り直さずに新しい props を渡す
+    rerender(view('2027-03', 'invalid'));
+    expect(caption()).toBe(monthYear('2027-03'));
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(monthYear('2027-03'));
+    expect(table().querySelector('[aria-current="date"]')).not.toBeNull();
+    expect(container.textContent).toContain(raw('ja', 'calendar.month-invalid'));
+    expect(status(container)).toBe('');
+  });
+
+  it('移動の要求を送っている間にサーバから新しい props が届いたら、その要求を止めて結果を使わない', async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    almanacResponder = (_query, signal) => {
+      signals.push(signal);
+      return untilAborted(signal);
+    };
+    const { rerender } = renderCalendar();
+    fireEvent.click(navButton(NEXT));
+    rerender(
+      <MonthCalendar initialMonth="2027-05" initialAlmanac={ok(almanacOf('2027-05'))} initialEvents={ok(eventsOf('2027-05'))} today="2027-03-15" notice={null} />,
+    );
+    await waitFor(() => expect(signals[0]?.aborted).toBe(true));
+    expect(caption()).toBe(monthYear('2027-05'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('1900-01 では「前の月」を、2100-12 では「次の月」を選べない (7.10)', () => {
     const { unmount } = renderCalendar({ initialMonth: '1900-01', initialAlmanac: ok(almanacOf('1900-01')), initialEvents: ok(eventsOf('1900-01')) });
     expect(navButton(PREV).disabled).toBe(true);

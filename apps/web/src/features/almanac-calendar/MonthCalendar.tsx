@@ -254,6 +254,29 @@ export function MonthCalendar({ initialMonth, initialAlmanac, initialEvents, tod
   // 送っている要求を止めるための AbortController（最後の要求だけを使う）
   const requestRef = useRef<AbortController | null>(null);
 
+  // サーバから新しい初めの月が届いたら（ヘッダーの /calendar など、同じページへの遷移。App Router は部品を
+  // 作り直さずに props だけを変える）、表示を props から決め直す。描画の中で前の props と比べて state を直す
+  const [source, setSource] = useState(initialAlmanac);
+  if (source !== initialAlmanac) {
+    setSource(initialAlmanac);
+    setView({
+      month: initialMonth,
+      almanac: initialAlmanac.ok ? initialAlmanac.data : null,
+      events: initialEvents.ok ? initialEvents.data.events : null,
+    });
+    setAlmanacError(initialAlmanac.ok ? null : initialAlmanac.messageKey);
+    setNotice(initialNotice);
+    setAnnounced(null);
+    setLoading(false);
+    setSelection(null);
+  }
+
+  // 新しい props が届いたら、送っている移動の要求を止める（結果は signal.aborted で捨てる）
+  useEffect(() => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+  }, [initialAlmanac]);
+
   // 部品を外したら、送っている要求を止める
   useEffect(() => () => requestRef.current?.abort(), []);
 

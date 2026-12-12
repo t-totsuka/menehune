@@ -145,10 +145,12 @@ export function holidaysOfYear(year: number, equinoxDates: { spring: string; aut
     }
   }
 
-  // 3. 国民の休日：前日と翌日が祝日で、日曜でも祝日でもない日（2006 年までは振替休日の日も除く）
+  // 3. 国民の休日：前日と翌日が祝日で、祝日でない日。2006 年までは日曜と振替休日の日を除く（旧 3 条 3 項）。
+  //    2007 年からの 3 条 3 項は「国民の祝日でない日に限る」だけで、日曜を除かない
   for (const date of shukujitsu.keys()) {
     const candidate = addDays(date, 1);
-    if (candidate < KOKUMIN_START || weekdayOf(candidate) === 0) continue;
+    if (candidate < KOKUMIN_START) continue;
+    if (candidate < RULES_2007_START && weekdayOf(candidate) === 0) continue;
     if (shukujitsu.has(candidate) || !shukujitsu.has(addDays(candidate, 1))) continue;
     // 振替休日の日：2006 年までは国民の休日にしない。2007 年からも、同じ日を振替休日として数える
     if (result.has(candidate)) continue;

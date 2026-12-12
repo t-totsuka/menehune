@@ -62,7 +62,7 @@ export function CalendarLegend() {
           />
         ))}
         {MOON_PHASE_IDS.map((phase) => (
-          <Item key={phase} sample={<PhaseMark phase={phase} age={PHASE_AGES[phase]} />} text={t(`moon-phase.${phase}` satisfies MessageKey)} />
+          <Item key={phase} sample={<PhaseMark phase={phase} age={PHASE_AGES[phase]} hidden />} text={t(`moon-phase.${phase}` satisfies MessageKey)} />
         ))}
       </ul>
     </div>

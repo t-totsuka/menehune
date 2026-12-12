@@ -251,6 +251,14 @@ describe('holidaysOfYear', () => {
       expect(holidaysOf(1987).get('1987-05-04')).toBe('furikae-kyujitsu');
     });
 
+    it('excludes Sundays only until 2006 (from 2007 the law limits it only to days that are not national holidays)', () => {
+      // 秋分の日を敬老の日（第 3 月曜）の前の土曜に置き、間の日曜を前後が祝日の日にする
+      expect(weekdayOf('2006-09-17')).toBe(0);
+      expect(holidaysOfYear(2006, { spring: '2006-03-21', autumn: '2006-09-16' }).has('2006-09-17')).toBe(false);
+      expect(weekdayOf('2026-09-20')).toBe(0);
+      expect(holidaysOfYear(2026, { spring: '2026-03-20', autumn: '2026-09-19' }).get('2026-09-20')).toBe('kokumin-no-kyujitsu');
+    });
+
     it('happens between keiro-no-hi and shubun-no-hi from 2009, and around 2019-05-01', () => {
       expect(holidaysOf(2009).get('2009-09-22')).toBe('kokumin-no-kyujitsu');
       expect(holidaysOf(2026).get('2026-09-22')).toBe('kokumin-no-kyujitsu');

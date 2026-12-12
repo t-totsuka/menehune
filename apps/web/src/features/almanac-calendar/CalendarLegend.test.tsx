@@ -49,5 +49,7 @@ describe('CalendarLegend (7.3, 7.5)', () => {
     const phases = [...container.querySelectorAll('[data-phase]')];
     expect(phases.map((phase) => phase.getAttribute('data-phase'))).toEqual(['new-moon', 'first-quarter', 'full-moon', 'last-quarter']);
     for (const phase of phases) expect(phase.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    // 見えない相の記号（● など）は読み上げない。名前は隣の文字で読む
+    for (const phase of phases) expect(phase.getAttribute('aria-hidden')).toBe('true');
   });
 });
