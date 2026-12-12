@@ -177,7 +177,7 @@ e2e/
 ```
 
 ### Modified Files
-- `apps/api/src/app.ts` — `.route('/astronomy', astronomyEventsRoute())` をチェーンに足す
+- `apps/api/src/app.ts` — `.route('/astronomy', astronomyEventsRoute({ logger: deps.logger }))` をチェーンに足す
 - `apps/api/package.json`、`apps/web/package.json` — `"@menehune/astro-core": "workspace:*"` を足す
 - `pnpm-lock.yaml` — astronomy-engine 2.1.19 と astro-core を足す（コンテナの中の pnpm で更新する）
 - `eslint.config.mjs` — `packages/astro-core/**` の規則（`APPS_BY_PATH` と、ワークスペースのパッケージへの依存の禁止）と、`apps/web/**` から `@menehune/astro-core`（本体）の import の禁止（`/contract` は可）。冒頭の依存の向きのコメントも直す
@@ -513,7 +513,7 @@ export function findRiseSet(date: string, observer: Observer, timeZone: string):
 export function findEvents(window: UtcWindow, kinds: ReadonlySet<AstroEventKind>): AstroResult<readonly AstroEvent[]>;
 ```
 - Postconditions: 返す現象は広げた窓に入る。窓の端の扱いは API が丸めたあとに決める
-- 性能：1 年の窓、全種類で 200ms 程度（research.md）。要件 8.5 の 3 秒に収まる
+- 性能：1 年の窓、全種類で約 0.5 秒（実測。そのうち接近の走査が約 0.38 秒。astro-core の README）。要件 8.5 の 3 秒に収まる
 
 #### NaojVerification
 
@@ -604,7 +604,7 @@ interface RiseSetResponse {
 - 性能（8.5）：1 年の全種類の計算を結合なしの単体テストで測り、1 秒未満を確かめる（3 秒の要件に余裕を持たせる）
 
 **Implementation Notes**
-- `app.ts` のチェーンに `.route('/astronomy', astronomyEventsRoute())` を足す。ルートは DB を使わないので `deps` を受け取らない
+- `app.ts` のチェーンに `.route('/astronomy', astronomyEventsRoute({ logger: deps.logger }))` を足す。ルートは DB を使わないので DB は受け取らず、`logger` だけを受け取る（計算できなかったときの warn のログ。Monitoring）
 - 丸めと日付の決定は API だけで行い、Web は返った `at` と `date` をそのまま使う
 
 ### Web
@@ -667,7 +667,7 @@ interface EventListProps {
 }
 ```
 - State model：`{ from, to, kinds, status: 'ready' | 'loading' | 'invalid' | 'error', events, accuracy, messageKey }`。最初は全種類が選ばれた状態
-- 期間の誤り（6.4）：`validatePeriod` が誤りを返したら送らず、期間の欄の下に `event-list.period-invalid`（開始日が後）または `event-list.period-too-long`（1 年より長い）を出し、入力に `aria-invalid` と `aria-describedby` を付ける。一覧と件数はそのまま
+- 期間の誤り（6.4）：`validatePeriod` が誤りを返したら送らず、期間の欄の下に `event-list.period-invalid`（開始日が後）、`event-list.period-too-long`（1 年より長い）、または `error.required`（日付が空か正しくない `invalid-date`。欄の名前を入れて案内する）を出し、入力に `aria-invalid` と `aria-describedby` を付ける。一覧と件数はそのまま
 - 取得：`getBrowserApiClient().api.astronomy.events.$get({ query })`。前の要求は止める。失敗は `readApiErrorMessageKey` のキーで `LoadError` を出す（11.1、11.2、11.3）
 - 件数は `role="status"`。一覧は `ol`。空は `empty.events`（6.7）。範囲の外の注記は `AccuracyNote`（9.2）
 - 構造と CSS のクラスの意味は、モック集の `mk-event-list`（絞り込みの 2 つの fieldset、件数、`ol`、各行の 3 つの欄、過去の印は文字、日数は日時の後ろ）に合わせる
@@ -790,6 +790,6 @@ export function DayEventsSection(props: { readonly date: string }): Promise<JSX.
 - 個人の情報を扱わない。地点の値はログに出さない（要求のログは経路だけで、クエリを含めない 020 の形のまま）
 
 ## Performance & Scalability
-- 目標：1 年の全種類の計算が API の中で 1 秒未満（要件 8.5 の 3 秒）。実測の見込みは 200ms 程度（research.md）
+- 目標：1 年の全種類の計算が API の中で 1 秒未満（要件 8.5 の 3 秒）。実測は findEvents が約 0.46〜0.54 秒、動いている API で約 0.46〜0.49 秒（astro-core の README）
 - 保存しない。同じ期間の要求が多いときの負荷は、利用回数の制限で抑える。必要になったら、計算の結果をメモリに置くことを、改訂として検討する
 - Web の Client の束に計算ライブラリを入れない（contract のサブパスだけを読む）
