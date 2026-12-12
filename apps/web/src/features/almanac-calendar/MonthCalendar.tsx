@@ -27,7 +27,7 @@ import { CalendarLegend } from './CalendarLegend';
 import { DayCell, dayDetailHref } from './DayCell';
 import type { AlmanacDayDto, EventDto } from './day-text';
 import { loadAlmanac, loadMonthEvents, type AlmanacData, type LoadResult, type MonthEventsData } from './load';
-import { canMove, monthDays, monthGrid, shiftMonth } from './month';
+import { canMove, monthDays, monthGrid, parseMonth, shiftMonth } from './month';
 import styles from './MonthCalendar.module.css';
 
 export interface MonthCalendarProps {
@@ -271,10 +271,17 @@ export function MonthCalendar({ initialMonth, initialAlmanac, initialEvents, tod
     setSelection(null);
   }
 
-  // 新しい props が届いたら、送っている移動の要求を止める（結果は signal.aborted で捨てる）
+  // 描いたときと新しい props が届いたときに、送っている移動の要求を止める（結果は signal.aborted で捨てる）。
+  // URL の月がサーバの月と違えば、URL の月を取り直す。移動では replaceState で URL だけを書くので、ブラウザの
+  // 「戻る」で戻ると App Router は移る前の月のページ（props）を描く。そのとき URL の月に合わせる
   useEffect(() => {
     requestRef.current?.abort();
     requestRef.current = null;
+    const raw = new URLSearchParams(window.location.search).get('month');
+    if (raw === null) return;
+    const parsed = parseMonth(raw);
+    if (parsed.problem === null && parsed.month !== initialMonth) moveTo(parsed.month);
+    // moveTo は描画ごとに作り直す関数だが、ここでは props が変わったときだけ動かす
   }, [initialAlmanac]);
 
   // 部品を外したら、送っている要求を止める

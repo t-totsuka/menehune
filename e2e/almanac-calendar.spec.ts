@@ -194,6 +194,28 @@ test.describe('月のカレンダー', () => {
     await assertNoReload();
   });
 
+  test('次の月に移ってから日の詳細へ行き、ブラウザの「戻る」で戻ると、URL の月を出す (7.6)', async ({ page }) => {
+    const month = tokyoToday().slice(0, 7);
+    const next = shiftMonth(month, 1);
+    const first = `${next}-01`;
+
+    await page.goto('/calendar');
+    const s = screen(page);
+    await expect(s.h2).toHaveText(formatDate(`${month}-01`, 'month-year'));
+    await s.main.getByRole('button', { name: navName('calendar.nav.next', next), exact: true }).click();
+    await expect(s.h2).toHaveText(formatDate(first, 'month-year'));
+    await expect(page).toHaveURL(new RegExp(`/calendar\\?month=${next}$`));
+
+    await fullCell(page, first).getByRole('link', { name: formatDate(first, 'date-long') }).click();
+    await expect(page).toHaveURL(new RegExp(`/calendar/${first}$`));
+    await expect(s.h1).toHaveText(formatDate(first, 'date-long'));
+
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/calendar\\?month=${next}$`));
+    await expect(s.h2).toHaveText(formatDate(first, 'month-year'));
+    expect((await readFullGrid(page))[0]?.date).toBe(first);
+  });
+
   test('翌年の 3 月は春分の日に祝日の名前と「予定」の印、二十四節気と雑節の印が名前とともに出る。今年の 3 月は「予定」が付かない (6.3, 7.2, 7.5)', async ({
     page,
     request,

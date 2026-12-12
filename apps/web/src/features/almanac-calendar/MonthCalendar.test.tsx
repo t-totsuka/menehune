@@ -270,6 +270,28 @@ describe('MonthCalendar（月の移動）(7.6, 7.10)', () => {
     expect(signals[0]?.aborted).toBe(true);
   });
 
+  it('描いたとき URL の月がサーバの月と違えば（ブラウザの「戻る」で、移る前の月のページが戻ったとき）、URL の月を取り直す', async () => {
+    window.history.replaceState(null, '', '/calendar?month=2027-04&lang=en');
+    const { container } = renderCalendar();
+    expect(requests()).toEqual([
+      { path: '/api/almanac/days', from: '2027-04-01', to: '2027-04-30' },
+      { path: '/api/astronomy/events', from: '2027-04-01', to: '2027-04-30' },
+    ]);
+    await waitFor(() => expect(caption()).toBe(monthYear('2027-04')));
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(monthYear('2027-04'));
+    expect(status(container)).toBe(raw('ja', 'calendar.nav.shown').replace('{month}', monthYear('2027-04')));
+    expect(window.location.search).toBe('?month=2027-04&lang=en');
+  });
+
+  it('URL の月がサーバの月と同じか、不正な月なら、描いたときに要求を送らない', () => {
+    window.history.replaceState(null, '', '/calendar?month=2027-03');
+    const { unmount } = renderCalendar();
+    unmount();
+    window.history.replaceState(null, '', '/calendar?month=2027-13');
+    renderCalendar({ notice: 'invalid' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('移ったあとでサーバから新しい月の props が届いたら（同じページへの遷移）、その月を描き直す', async () => {
     const view = (month: string, notice: MonthCalendarProps['notice'] = null) => (
       <MonthCalendar
