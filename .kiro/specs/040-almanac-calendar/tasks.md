@@ -60,7 +60,7 @@
   - _Depends: 1.2_
   - _Requirements: 4.1, 4.2, 4.3_
 
-- [ ] 2.2 (P) 正午月齢と月の相の日を求める
+- [x] 2.2 (P) 正午月齢と月の相の日を求める
   - 各日の日本時間の正午と直前の朔の差を日の単位で求め、小数第 1 位に丸める
   - 030 の月相の瞬間を日本時間の日付に直し、相の日を決める
   - 完了状態：単体テストで、丸めの境目、朔の日と翌日の月齢、相の瞬間が 0 時の前後にある日の割り当て、1 日に相が 2 つ付かないことが確かめられる
@@ -207,3 +207,4 @@
 - 1.4: 出典のキーは `attribution.almanac.{yoko,nenpyo}.{name,provider}`、`attribution.almanac.note`（日本時間の基準と 2033 年問題の 2 文を 1 キー）、`attribution.holidays.cao.{name,provider}`、`attribution.holidays.note`。一度きりの祝日の英訳は内閣府の英語の名称とまだ照らし合わせていない
 - 1.5: 030 の入口 `features/astronomy-events/index.ts` は Server の `DayEventsSection`（先で next/headers を読む）も書き出す。Client の部品（4.5、4.6）が `LoadError`・`eventTitle` をこの入口から import すると Client の束にサーバだけの module が入るおそれがあるので、`next build` で確かめる
 - 2.1: almanac-core の関数は例外を投げない（design の Implementation Notes）。`sekkiAndKouByDate` は計算できない日を Map から外すので、2.7 は全日が Map にあることを確かめ、欠けたら `not-computable` にする。1900〜2100 年の候の始まりの日付の差は 4〜6 日
+- 2.2: `noonMoonAge` は直前の朔がないと NaN を返す（例外は投げない）。2.7 は `Number.isNaN` で確かめ、`not-computable` にする。正午月齢は四捨五入（暦象年表の 39 件と一致）
