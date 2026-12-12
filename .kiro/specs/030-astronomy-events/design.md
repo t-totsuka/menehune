@@ -291,7 +291,7 @@ graph TB
 | 9.4 | 分の単位で表示 | AstronomyRoute、Web の部品 | 分に丸めた `at`、`formatDate` | — |
 | 9.5 | 出典と精度の注記 | Attribution の章 | `content/attribution.ts` | — |
 | 10.1 | 朔弦望 2 分 | NaojVerification | `fixtures/naoj/*.json` | — |
-| 10.2 | 東京の出没 2 分 | NaojVerification | 同上 | — |
+| 10.2 | 東京の出没 1 分 | NaojVerification | 同上 | — |
 | 10.3 | 二至二分 2 分 | NaojVerification | 同上 | — |
 | 10.4 | 近地点など 1 時間 | NaojVerification | 同上 | — |
 | 10.5 | 留 1 日 | NaojVerification | 同上 | — |
@@ -537,7 +537,7 @@ interface NaojFixtureYear {
 }
 type NaojSection = 'yoko-phases' | 'yoko-sekki' | 'phenomena' | 'dni-tokyo';
 ```
-- 誤差（10.1–10.5）：月相・二至二分・東京の出没は 2 分、近地点・遠地点・最北・最南・合・衝・外合・内合・最大離角は 1 時間（`precision: 'hour'` の値は、その時の中にあれば 1 時間以内とみなす）、留は 1 日
+- 誤差（10.1–10.5）：月相・二至二分は 2 分、東京の出没は 1 分、近地点・遠地点・最北・最南・合・衝・外合・内合・最大離角は 1 時間（`precision: 'hour'` の値は、その時の中にあれば 1 時間以内とみなす）、留は 1 日
 - 範囲の保証：`VERIFIED_YEAR_RANGE` のすべての年に、`moonPhases`、`solsticesEquinoxes`、`phenomena` のそろった fixture があることを確かめる
 - 出典：朔弦望と二至二分は暦要項（HTML のある 2019 年以降。2018 年以前は PDF しかないので使わない）、近地点・遠地点・最北・最南・惑星現象は暦象年表「天象」の同じ年、東京の出没は日の出入り・月の出入りのページ（2025〜2027 年）
 - 照合で比べるのは astro-core の計算の値を分に丸めたもの（API と同じ）
@@ -762,7 +762,7 @@ export function DayEventsSection(props: { readonly date: string }): Promise<JSX.
 - contract は astro-core のほかのファイルと astronomy-engine を import しない（境界）
 
 ### Verification Tests（`src/naoj.test.ts`、fixture だけを読む）
-- 年ごとの朔弦望、二至二分（2 分）、天象（1 時間、留は 1 日）、東京の出没（2 分）（10.1–10.5）
+- 年ごとの朔弦望、二至二分（2 分）、天象（1 時間、留は 1 日）、東京の出没（1 分）（10.1–10.5）
 - `VERIFIED_YEAR_RANGE` のすべての年に fixture がそろっている（9.2）
 
 ### API Tests（`astronomy-events.test.ts`、`app.request()`、DB なし）

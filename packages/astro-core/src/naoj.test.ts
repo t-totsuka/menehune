@@ -1,6 +1,6 @@
 // 国立天文台の資料との照合（design.md「NaojVerification」、要件 9.2, 10.1〜10.6）。
 // fixtures/naoj/{year}.json だけを読み、ネットワークに出ない。計算の値は API と同じく分に丸めてから比べる。
-// - 朔弦望・二至二分・東京の出没：2 分以内（10.1, 10.2, 10.3）
+// - 朔弦望・二至二分：2 分以内（10.1, 10.3）。東京の出没：1 分以内（10.2）
 // - 近地点・遠地点・最北・最南・合・衝・外合・内合・最大離角：1 時間以内（10.4）。国立天文台の
 //   「時」までの値（precision: 'hour'）は最も近い時に丸めた 'HH:00' なので、|計算 − HH:00| ≤ 1 時間で比べる
 // - 留：1 日以内（10.5）。計算は外惑星だけ（要件 2.4）なので、fixture の水星・金星の留は比べない
@@ -29,7 +29,7 @@ const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 
 /** 要件 10.1〜10.5 の誤差（分） */
-const TOLERANCE_MIN = { phase: 2, solstice: 2, riseSet: 2, phenomenon: 60, station: 24 * 60 } as const;
+const TOLERANCE_MIN = { phase: 2, solstice: 2, riseSet: 1, phenomenon: 60, station: 24 * 60 } as const;
 
 function loadFixtures(): NaojFixtureYear[] {
   return readdirSync(FIXTURES_DIR)
@@ -247,7 +247,7 @@ describe.each(fixtures.map((f) => [f.year, f] as const))('NAOJ verification %i',
   // 東京の出没の fixture は 2025〜2027 年だけ（fixtures/naoj/README.md）。ない年は比べるテストを作らない
   const tokyoRiseSet = fixture.tokyoRiseSet;
   if (tokyoRiseSet === undefined) return;
-  it('Tokyo sunrise, sunset, moonrise and moonset are within 2 minutes (10.2)', () => {
+  it('Tokyo sunrise, sunset, moonrise and moonset are within 1 minute (10.2)', () => {
     const problems: string[] = [];
     for (const day of tokyoRiseSet) {
       const result = findRiseSet(day.date, TOKYO_OBSERVER, 'Asia/Tokyo');
