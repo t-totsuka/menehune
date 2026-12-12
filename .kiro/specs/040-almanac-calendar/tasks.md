@@ -45,7 +45,7 @@
   - _Boundary: i18n の辞書_
   - _Requirements: 6.1, 6.5, 7.9, 10.1, 10.2, 10.4, 12.3_
 
-- [ ] 1.5 (P) 030 の部品に、その日の現象の見出しと現象の名前の文を足す
+- [x] 1.5 (P) 030 の部品に、その日の現象の見出しと現象の名前の文を足す
   - その日の天文現象の部品に任意の見出しを足し、現象があるときと失敗のときだけ内容の前に出す。見出しを渡さない今の使い方は変えない
   - 現象の名前の文の関数と、読み込みの失敗の警告の部品を、030 の部品の入口から書き出す
   - 完了状態：030 の部品のテストで、見出しを渡したとき、現象のある日は見出しが出て、現象のない日は見出しごと何も出ない。見出しなしの既存のテストはそのまま通る。入口から名前の文の関数と警告の部品を import できる
@@ -205,3 +205,4 @@
 - 1.1: コンテナでの依存の追加は `docker compose run --rm --no-deps deps pnpm add --store-dir /pnpm-store …` と書く（`--store-dir` がないと ERR_PNPM_UNEXPECTED_STORE になる）。`ZASSETSU_IDS` は辞書の順（土用は春→夏→秋→冬）
 - 1.3: 照合の資料は `packages/almanac-core/fixtures/`（`yoko/{year}.json`、`cao-holidays.json`、`moon-age-samples.json`、`lunar-2033.json`）。解析は `scripts/yoko-parse.ts`。暦要項の HTML は 2004 年から取れる（astro-core の README の「2019 年以降」は誤り）
 - 1.4: 出典のキーは `attribution.almanac.{yoko,nenpyo}.{name,provider}`、`attribution.almanac.note`（日本時間の基準と 2033 年問題の 2 文を 1 キー）、`attribution.holidays.cao.{name,provider}`、`attribution.holidays.note`。一度きりの祝日の英訳は内閣府の英語の名称とまだ照らし合わせていない
+- 1.5: 030 の入口 `features/astronomy-events/index.ts` は Server の `DayEventsSection`（先で next/headers を読む）も書き出す。Client の部品（4.5、4.6）が `LoadError`・`eventTitle` をこの入口から import すると Client の束にサーバだけの module が入るおそれがあるので、`next build` で確かめる
