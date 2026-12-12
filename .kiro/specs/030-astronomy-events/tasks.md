@@ -179,7 +179,7 @@
   - _Depends: 4.5_
   - _Requirements: 6.1, 6.8, 6.9_
 
-- [ ] 5.2 (P) 出典表示のページに天文計算の章を埋める
+- [x] 5.2 (P) 出典表示のページに天文計算の章を埋める
   - 出典表示の章に任意の注記を出せるようにし（ほかの章の表示は変えない）、天文の章に astronomy-engine（MIT）と国立天文台 暦計算室（照合の資料、「(C) 国立天文台」）の 2 件と、時刻の精度の注記を足す
   - すべての章が準備中であることを確かめている既存の出典表示のテストを、天文の章だけ中身があり、ほかの章は準備中のままの形に直す。注記の有無のテストを足す
   - 完了状態：部品のテストと出典表示のページで、天文の章に 2 件と精度の注記が出て、ほかの章は準備中のままである
@@ -231,3 +231,4 @@
 - 4.6：入口 `apps/web/src/features/astronomy-events/index.ts` は UpcomingEvents、RiseSetSection、DayEventsSection と props の型だけ（`'use client'` なし）。RiseSetSection は読み込みに失敗すると警告だけを出し、東京を基準にする注記も出さない。UpcomingEvents の失敗と精度の注記は EventList の処理を使う
 - 5.1：`/astro-events` は `getT()`（cookies／headers）と `getServerApiClient()`（headers）を読むので要求ごとに描かれ、「今月」は build のときに固まらない。題名は 020 の本物のページと同じく `pendingMetadata` を使う。`e2e/preferences.spec.ts` は h1 と lang だけを見ていて準備中の一覧がないので直していない
 - 2.7 の後（ユーザの決定）：要件 10.2 の東京の出没の許容を 2 分から 1 分に締めた。正しい定義のずれは分に丸めて最大 1 分（2025〜2027 年）で、大気差 34′・月の上縁にずらした計算は 2 分のずれが 713 件出るので、照合で見分けられる
+- 5.2：「(C) 国立天文台」は出典の項目の license 欄（訳さない文字列）に入れたので、英語の画面でも日本語のまま出る（research.md の出典の決まりどおり）。`AttributionSection.noteKey` は任意で、注記は章の末尾の `<p>`

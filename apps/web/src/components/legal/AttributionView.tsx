@@ -1,6 +1,7 @@
 'use client';
 // 出典表示のページの中身（design.md の「AttributionPage」、9.1、9.3）。章ごとに見出しを出し、項目があれば
-// 名前、提供元、ライセンス、提供元へのリンクを、なければ準備中の表示を出す。ログイン状態は見ない (9.4)
+// 名前、提供元、ライセンス、提供元へのリンクを、なければ準備中の表示を出す。ログイン状態は見ない (9.4)。
+// 章に注記があれば章の末尾に出す（030 の 9.5。注記のない章の表示は変わらない）
 import type { AttributionSection } from '../../content/attribution';
 import { useT } from '../../platform/i18n-client';
 import { PendingNote } from '../shell/PendingNote';
@@ -33,6 +34,7 @@ export function AttributionView({ sections }: { sections: readonly AttributionSe
                 </dl>
               ))
             )}
+            {section.noteKey === undefined ? null : <p>{t(section.noteKey)}</p>}
           </section>
         );
       })}
