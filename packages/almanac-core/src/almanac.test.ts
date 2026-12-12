@@ -4,6 +4,7 @@
 // - 2033 年問題の期間の旧暦は LUNAR_2033_MONTHS の表から決まり、六曜はその旧暦から求まる (2.3)
 // - 春分の日・秋分の日が、二十四節気の春分・秋分の日と一致する (6.4)
 // - 対象期間の端の年（1900 年と 2100 年）も、窓（1899-11-01〜、〜2101-05-01）で計算できる
+// - 対象期間のすべての年（1900〜2100 年）が not-computable にならない（API が 400 を返す年がない）。201 年の計算で数秒かかる
 import { describe, expect, it } from 'vitest';
 import { computeAlmanacYear, findAlmanacDays, isInAlmanacRange } from './almanac';
 import { addDays, datesOfYear, daysBetween, weekdayOf } from './calendar-date';
@@ -97,6 +98,17 @@ describe('computeAlmanacYear (9.1)', () => {
     expect(last.at(-1)?.date).toBe('2100-12-31');
     expect(last.find((day) => day.date === '2100-01-01')?.holiday).toBe('ganjitsu');
   });
+
+  // 201 年で約 3.5 秒。カバレッジを測る実行では遅くなるので、時間の上限を広くとる（性能の検査ではないので PERF_SKIP では飛ばさない）
+  it('computes every year from 1900 to 2100 without not-computable', () => {
+    const failed: string[] = [];
+    for (let year = 1900; year <= 2100; year += 1) {
+      const result = computeAlmanacYear(year);
+      if (!result.ok) failed.push(`${String(year)} ${result.error.code} ${result.error.detail}`);
+      else if (result.value.length !== datesOfYear(year).length) failed.push(`${String(year)} has ${String(result.value.length)} days`);
+    }
+    expect(failed).toEqual([]);
+  }, 60_000);
 
   it('returns invalid-input for years outside 1900..2100 and non-integer years', () => {
     for (const year of [1899, 2101, 2027.5, Number.NaN]) {
