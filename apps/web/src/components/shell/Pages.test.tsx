@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MessageKey } from '@menehune/i18n';
+import { formatDate, loadMessages, type MessageKey } from '@menehune/i18n';
+import type { AlmanacData, MonthEventsData } from '../../features/almanac-calendar/load';
 import type { EventsData, LoadResult } from '../../features/astronomy-events/load';
 
 const request = vi.hoisted(() => ({ headers: new Headers() }));
@@ -15,8 +16,22 @@ vi.mock('../../features/astronomy-events/load', () => ({
   loadEvents: vi.fn(async () => astro.events),
   loadRiseSet: vi.fn(async () => null),
 }));
+// 月のカレンダーのページの読み込み（サーバの API のクライアントと、暦と天文現象の窓口）を差し替える
+const almanac = vi.hoisted(() => ({
+  client: { server: true },
+  days: null as LoadResult<AlmanacData> | null,
+  events: null as LoadResult<MonthEventsData> | null,
+}));
+vi.mock('../../platform/api-client-server', () => ({
+  getServerApiClient: vi.fn(async () => almanac.client),
+}));
+vi.mock('../../features/almanac-calendar/load', () => ({
+  loadAlmanac: vi.fn(async () => almanac.days),
+  loadMonthEvents: vi.fn(async () => almanac.events),
+}));
 
 const { renderWithI18n } = await import('../../test/render');
+const loadMessagesJa = () => loadMessages('ja');
 const { pendingMetadata } = await import('./pending-metadata');
 
 beforeEach(() => {
@@ -28,10 +43,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// 準備中の 7 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)
+// 準備中の 6 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)
 const PENDING_ROUTES: [string, () => Promise<{ default: ComponentType }>, MessageKey][] = [
   ['/', () => import('../../app/page'), 'screen.top.title'],
-  ['/calendar', () => import('../../app/calendar/page'), 'screen.calendar-month.title'],
   ['/star-chart', () => import('../../app/star-chart/page'), 'screen.star-chart.title'],
   ['/my-posts', () => import('../../app/my-posts/page'), 'screen.my-posts.title'],
   ['/settings', () => import('../../app/settings/page'), 'screen.settings.title'],
@@ -49,13 +63,172 @@ describe('準備中のページ (7.11)', () => {
   });
 
   it('英語なら英語の辞書で出す', async () => {
-    const { default: Page } = await import('../../app/calendar/page');
+    const { default: Page } = await import('../../app/star-chart/page');
     renderWithI18n(<Page />, { locale: 'en' });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Monthly Calendar');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Star Chart');
   });
 
   it('ページの題名は、要求の言語の画面の題名', async () => {
-    expect(await pendingMetadata('screen.calendar-month.title')).toEqual({ title: '月のカレンダー' });
+    expect(await pendingMetadata('screen.star-chart.title')).toEqual({ title: '星図' });
+  });
+});
+
+describe('月のカレンダーのページ (7.1, 7.2, 7.9, 10.4)', () => {
+  /** 月の全日の暦の応答（祝日も印もない日） */
+  function almanacOf(from: string, to: string): AlmanacData {
+    const last = Number(to.slice(8, 10));
+    const month = from.slice(0, 7);
+    const days = Array.from({ length: last }, (_, index) => {
+      const date = `${month}-${String(index + 1).padStart(2, '0')}`;
+      return {
+        date,
+        weekday: new Date(`${date}T00:00:00Z`).getUTCDay(),
+        rokuyo: 'taian',
+        lunar: { month: 2, day: 1, leap: false, ambiguous: false },
+        moonAge: 3.2,
+        moonPhase: null,
+        sekki: null,
+        kou: { id: 'k10', day: 2, start: false },
+        zassetsu: [],
+        holiday: null,
+      };
+    });
+    return { days, accuracy: { verified: true } } as AlmanacData;
+  }
+
+  /** 月の 10 日に満月の天文現象が 1 件ある応答 */
+  function eventsOf(from: string, to: string): MonthEventsData {
+    const date = `${from.slice(0, 7)}-10`;
+    return {
+      from,
+      to,
+      events: [{ id: `full-moon:moon:${date}`, kind: 'moon-phase', type: 'full-moon', at: `${date}T03:00:00Z`, date, bodies: ['moon'] }],
+      accuracy: { verified: true },
+    } as MonthEventsData;
+  }
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 日本時間 2027-03-01 00:30（UTC ではまだ 2 月。今月は日本時間で決める）
+    vi.setSystemTime(new Date('2027-02-28T15:30:00Z'));
+    window.history.replaceState(null, '', '/calendar');
+    const { loadAlmanac, loadMonthEvents } = await import('../../features/almanac-calendar/load');
+    vi.mocked(loadAlmanac).mockImplementation(async (_client, from, to) => almanac.days ?? { ok: true, data: almanacOf(from, to) });
+    vi.mocked(loadMonthEvents).mockImplementation(async (_client, from, to) => almanac.events ?? { ok: true, data: eventsOf(from, to) });
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    almanac.days = null;
+    almanac.events = null;
+    const { loadAlmanac, loadMonthEvents } = await import('../../features/almanac-calendar/load');
+    vi.mocked(loadAlmanac).mockReset();
+    vi.mocked(loadMonthEvents).mockReset();
+  });
+
+  async function renderCalendar(searchParams: Record<string, string | string[]> = {}, locale: 'ja' | 'en' = 'ja') {
+    // getT（サーバ）は要求の言語を、useT（Client）は Provider の言語を読むので、両方をそろえる
+    if (locale === 'en') request.headers.set('accept-language', 'en');
+    const { default: Page } = await import('../../app/calendar/page');
+    // Server の部品なので、待ってから言語の Provider で包んで描く
+    return renderWithI18n(<>{await Page({ searchParams: Promise.resolve(searchParams) })}</>, { locale });
+  }
+
+  const monthYear = (month: string, locale: 'ja' | 'en' = 'ja'): string => formatDate(`${month}-01`, 'month-year', { locale });
+
+  async function loaded() {
+    const { loadAlmanac, loadMonthEvents } = await import('../../features/almanac-calendar/load');
+    return { almanac: vi.mocked(loadAlmanac).mock.calls, events: vi.mocked(loadMonthEvents).mock.calls };
+  }
+
+  it('月を指定しなければ、日本時間の今月の 1 日から月末までの暦と天文現象を、サーバのクライアントで読み込む。認証は見ない (7.1)', async () => {
+    await renderCalendar();
+    // Cookie もヘッダーもない未ログインの要求でも読み込む
+    expect(await loaded()).toEqual({
+      almanac: [[almanac.client, '2027-03-01', '2027-03-31']],
+      events: [[almanac.client, '2027-03-01', '2027-03-31']],
+    });
+  });
+
+  it('見出しは画面の名前（h1）と表示中の年月（h2 は 1 つ）。月の表と凡例を出し、準備中の文は出さない (7.1)', async () => {
+    await renderCalendar();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('月のカレンダー');
+    const months = screen.getAllByRole('heading', { level: 2 });
+    expect(months.map((heading) => heading.textContent)).toEqual([monthYear('2027-03')]);
+    const table = screen.getByRole('table');
+    expect(table.querySelector('caption')?.textContent).toBe(monthYear('2027-03'));
+    expect(within(table).getAllByRole('link')).toHaveLength(31);
+    // 今日（日本時間）のマス
+    expect(table.querySelector('[aria-current="date"] a')?.getAttribute('href')).toBe('/calendar/2027-03-01');
+    // 天文現象の印
+    expect(table.querySelectorAll('[data-mark="event"]')).toHaveLength(1);
+    expect(screen.queryByText('指定された月は表示できないため、今月を表示しています。')).toBeNull();
+    expect(screen.queryByText('このページは準備中です。公開まで、しばらくお待ちください。')).toBeNull();
+  });
+
+  it('URL の月（?month=YYYY-MM）を表示する (7.2)', async () => {
+    await renderCalendar({ month: '2027-05' });
+    expect(await loaded()).toEqual({
+      almanac: [[almanac.client, '2027-05-01', '2027-05-31']],
+      events: [[almanac.client, '2027-05-01', '2027-05-31']],
+    });
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(monthYear('2027-05'));
+    expect(screen.queryByText('指定された月は表示できないため、今月を表示しています。')).toBeNull();
+  });
+
+  it('初めの表示では URL を書き換えない (7.6)', async () => {
+    window.history.replaceState(null, '', '/calendar?month=2027-05&lang=en');
+    await renderCalendar({ month: '2027-05', lang: 'en' });
+    expect(window.location.pathname + window.location.search).toBe('/calendar?month=2027-05&lang=en');
+  });
+
+  it.each([
+    ['形の誤り', '2027-13'],
+    ['形の誤り（日まで）', '2027-03-01'],
+    ['空', ''],
+    ['対象期間の前', '1899-12'],
+    ['対象期間の後', '2101-01'],
+  ])('%s（%s）なら、今月を表示し、指定された月を表示できないことを案内する (7.9)', async (_name, month) => {
+    await renderCalendar({ month });
+    expect(await loaded()).toEqual({
+      almanac: [[almanac.client, '2027-03-01', '2027-03-31']],
+      events: [[almanac.client, '2027-03-01', '2027-03-31']],
+    });
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(monthYear('2027-03'));
+    expect(screen.getByText('指定された月は表示できないため、今月を表示しています。')).toBeTruthy();
+  });
+
+  it('月が URL に 2 つあれば、はじめの月を読む', async () => {
+    await renderCalendar({ month: ['2027-05', '2027-06'] });
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(monthYear('2027-05'));
+  });
+
+  it('英語なら英語の辞書で出す (10.4)', async () => {
+    await renderCalendar({ month: '1899-12' }, 'en');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Monthly Calendar');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(monthYear('2027-03', 'en'));
+    expect(screen.getByText("The requested month can't be shown, so this month is shown instead.")).toBeTruthy();
+  });
+
+  it('暦の読み込みに失敗したら、カレンダーの場所に警告を出す (12.1)', async () => {
+    almanac.days = { ok: false, messageKey: 'error.server' };
+    await renderCalendar();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('月のカレンダー');
+    expect(screen.getByRole('alert').textContent).toBe('サーバでエラーが起きました。時間をおいてもう一度お試しください。');
+  });
+
+  it('天文現象の読み込みだけが失敗したら、暦を描き、印を出せなかったことを出す (12.3)', async () => {
+    almanac.events = { ok: false, messageKey: 'error.server' };
+    await renderCalendar();
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('link')).toHaveLength(31);
+    expect(table.querySelectorAll('[data-mark="event"]')).toHaveLength(0);
+    expect(document.body.textContent).toContain(loadMessagesJa()['calendar.events-unavailable']);
+  });
+
+  it('ページの題名は、要求の言語の画面の題名', async () => {
+    const { generateMetadata } = await import('../../app/calendar/page');
+    expect(await generateMetadata()).toEqual({ title: '月のカレンダー' });
   });
 });
 

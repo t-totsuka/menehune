@@ -167,7 +167,7 @@
   - _Requirements: 7.7, 7.8_
 
 - [ ] 5. 画面への組み込みと検証
-- [ ] 5.1 月のカレンダーの画面を本物にする
+- [x] 5.1 月のカレンダーの画面を本物にする
   - 準備中の `/calendar` を、URL の月を検証し（誤りは今月と案内）、月の暦と天文現象を Server で並行して読み込み、月のカレンダーの部品に渡すページに置き換える。見出しは画面の名前と表示中の年月
   - 準備中のページの一覧から `/calendar` を外し、ページのテスト（準備中のページの例はほかのページに差し替える）と配置の E2E を直し、はみ出しの E2E に `/calendar` を足す
   - 完了状態：ページのテストで、既定の今月、指定の月、不正な月の案内、日英の表示が確かめられ、未ログインで表示される。`/calendar` が準備中の一覧から外れ、はみ出しの検査の対象に入る。初めの表示で URL を書き換えない
@@ -220,3 +220,4 @@
 - 4.4: `AlmanacNotes` の props は応答の形 `{ accuracy: { verified }, days: { lunar: { ambiguous } }[] }`（4.5 は月の全日、5.2 は 1 日を渡す）。`AlmanacSummary`・`AlmanacNotes` は `'use client'` で useT を使い、注記の CSS は `AlmanacSummary.module.css`。要約に天文現象は入れない（5.2 で 030 の `DayEventsSection` を並べる）
 - 4.5: 表示中の年月の h2 は `MonthCalendar` の中で描く（Client の移動に追わせるため）。5.1 のページは h1 だけにし、h2 を重ねない。URL は暦の取得の成功の後に `history.replaceState(null, '', url)` で書く（失敗した月を書かないため。sequence 図の順とは違う）。PC の表は `FullGrid` に分けてあり、4.6 はその横に狭い幅の格子を足す
 - 4.6: 狭い幅は `table[role=grid]`（roving tabindex、選んだ td に aria-selected）。PC の表と `.compact` は `@media (width < 600px)` の display:none で切り替えるので、jsdom では両方が DOM にある（切り替えは 5.4 の E2E で確かめる）。月の移動に成功したら選んだ日を決め直し、失敗したら残す。狭い幅の今日の塗りは `[data-compact] > :first-child` で DayCell の子の並びに頼っている。凡例は両方の幅で 1 つ
+- 5.1: `/calendar` のページは `getServerApiClient()` を `loadAlmanac`・`loadMonthEvents` に渡して並行に読み、h1 だけを描く。題名は 030 と同じく `pendingMetadata` を使い回す。`month` が 2 つ以上あればはじめの値を読む。`Pages.test.tsx` の準備中の例は `/star-chart` にした。`e2e/overflow.spec.ts` は 6 ページ（5.2 で日の詳細を足す）
