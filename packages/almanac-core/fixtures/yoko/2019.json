@@ -1,0 +1,331 @@
+{
+  "year": 2019,
+  "sources": [
+    {
+      "section": "yoko-holidays",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2019/rekiyou191.html",
+      "fetchedAt": "2026-12-12T10:06:01.168Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2019/rekiyou192.html",
+      "fetchedAt": "2026-12-12T10:06:03.053Z"
+    },
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2019/rekiyou193.html",
+      "fetchedAt": "2026-12-12T10:06:04.225Z"
+    }
+  ],
+  "sekki": [
+    {
+      "id": "shokan",
+      "longitude": 285,
+      "jst": "2019-01-06T00:39"
+    },
+    {
+      "id": "daikan",
+      "longitude": 300,
+      "jst": "2019-01-20T18:00"
+    },
+    {
+      "id": "risshun",
+      "longitude": 315,
+      "jst": "2019-02-04T12:14"
+    },
+    {
+      "id": "usui",
+      "longitude": 330,
+      "jst": "2019-02-19T08:04"
+    },
+    {
+      "id": "keichitsu",
+      "longitude": 345,
+      "jst": "2019-03-06T06:10"
+    },
+    {
+      "id": "shunbun",
+      "longitude": 0,
+      "jst": "2019-03-21T06:58"
+    },
+    {
+      "id": "seimei",
+      "longitude": 15,
+      "jst": "2019-04-05T10:51"
+    },
+    {
+      "id": "kokuu",
+      "longitude": 30,
+      "jst": "2019-04-20T17:55"
+    },
+    {
+      "id": "rikka",
+      "longitude": 45,
+      "jst": "2019-05-06T04:03"
+    },
+    {
+      "id": "shoman",
+      "longitude": 60,
+      "jst": "2019-05-21T16:59"
+    },
+    {
+      "id": "boshu",
+      "longitude": 75,
+      "jst": "2019-06-06T08:06"
+    },
+    {
+      "id": "geshi",
+      "longitude": 90,
+      "jst": "2019-06-22T00:54"
+    },
+    {
+      "id": "shousho",
+      "longitude": 105,
+      "jst": "2019-07-07T18:21"
+    },
+    {
+      "id": "taisho",
+      "longitude": 120,
+      "jst": "2019-07-23T11:50"
+    },
+    {
+      "id": "risshu",
+      "longitude": 135,
+      "jst": "2019-08-08T04:13"
+    },
+    {
+      "id": "shosho",
+      "longitude": 150,
+      "jst": "2019-08-23T19:02"
+    },
+    {
+      "id": "hakuro",
+      "longitude": 165,
+      "jst": "2019-09-08T07:17"
+    },
+    {
+      "id": "shubun",
+      "longitude": 180,
+      "jst": "2019-09-23T16:50"
+    },
+    {
+      "id": "kanro",
+      "longitude": 195,
+      "jst": "2019-10-08T23:06"
+    },
+    {
+      "id": "soko",
+      "longitude": 210,
+      "jst": "2019-10-24T02:20"
+    },
+    {
+      "id": "ritto",
+      "longitude": 225,
+      "jst": "2019-11-08T02:24"
+    },
+    {
+      "id": "shosetsu",
+      "longitude": 240,
+      "jst": "2019-11-22T23:59"
+    },
+    {
+      "id": "taisetsu",
+      "longitude": 255,
+      "jst": "2019-12-07T19:18"
+    },
+    {
+      "id": "toji",
+      "longitude": 270,
+      "jst": "2019-12-22T13:19"
+    }
+  ],
+  "zassetsu": [
+    {
+      "id": "doyo-winter",
+      "date": "2019-01-17",
+      "jst": "2019-01-17T19:15"
+    },
+    {
+      "id": "setsubun",
+      "date": "2019-02-03",
+      "jst": null
+    },
+    {
+      "id": "higan-spring",
+      "date": "2019-03-18",
+      "jst": null
+    },
+    {
+      "id": "doyo-spring",
+      "date": "2019-04-17",
+      "jst": "2019-04-17T16:14"
+    },
+    {
+      "id": "hachijuhachiya",
+      "date": "2019-05-02",
+      "jst": null
+    },
+    {
+      "id": "nyubai",
+      "date": "2019-06-11",
+      "jst": "2019-06-11T13:32"
+    },
+    {
+      "id": "hangesho",
+      "date": "2019-07-02",
+      "jst": "2019-07-02T12:31"
+    },
+    {
+      "id": "doyo-summer",
+      "date": "2019-07-20",
+      "jst": "2019-07-20T08:23"
+    },
+    {
+      "id": "nihyakutoka",
+      "date": "2019-09-01",
+      "jst": null
+    },
+    {
+      "id": "higan-autumn",
+      "date": "2019-09-20",
+      "jst": null
+    },
+    {
+      "id": "doyo-autumn",
+      "date": "2019-10-21",
+      "jst": "2019-10-21T01:57"
+    }
+  ],
+  "newMoons": [
+    {
+      "jst": "2019-01-06T10:28"
+    },
+    {
+      "jst": "2019-02-05T06:04"
+    },
+    {
+      "jst": "2019-03-07T01:04"
+    },
+    {
+      "jst": "2019-04-05T17:50"
+    },
+    {
+      "jst": "2019-05-05T07:45"
+    },
+    {
+      "jst": "2019-06-03T19:02"
+    },
+    {
+      "jst": "2019-07-03T04:16"
+    },
+    {
+      "jst": "2019-08-01T12:12"
+    },
+    {
+      "jst": "2019-08-30T19:37"
+    },
+    {
+      "jst": "2019-09-29T03:26"
+    },
+    {
+      "jst": "2019-10-28T12:38"
+    },
+    {
+      "jst": "2019-11-27T00:06"
+    },
+    {
+      "jst": "2019-12-26T14:13"
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2019-01-01",
+      "name": "元日",
+      "id": "ganjitsu"
+    },
+    {
+      "date": "2019-01-14",
+      "name": "成人の日",
+      "id": "seijin-no-hi"
+    },
+    {
+      "date": "2019-02-11",
+      "name": "建国記念の日",
+      "id": "kenkoku-kinen-no-hi"
+    },
+    {
+      "date": "2019-03-21",
+      "name": "春分の日",
+      "id": "shunbun-no-hi"
+    },
+    {
+      "date": "2019-04-29",
+      "name": "昭和の日",
+      "id": "showa-no-hi"
+    },
+    {
+      "date": "2019-05-03",
+      "name": "憲法記念日",
+      "id": "kenpo-kinenbi"
+    },
+    {
+      "date": "2019-05-04",
+      "name": "みどりの日",
+      "id": "midori-no-hi"
+    },
+    {
+      "date": "2019-05-05",
+      "name": "こどもの日",
+      "id": "kodomo-no-hi"
+    },
+    {
+      "date": "2019-07-15",
+      "name": "海の日",
+      "id": "umi-no-hi"
+    },
+    {
+      "date": "2019-08-11",
+      "name": "山の日",
+      "id": "yama-no-hi"
+    },
+    {
+      "date": "2019-09-16",
+      "name": "敬老の日",
+      "id": "keiro-no-hi"
+    },
+    {
+      "date": "2019-09-23",
+      "name": "秋分の日",
+      "id": "shubun-no-hi"
+    },
+    {
+      "date": "2019-10-14",
+      "name": "体育の日",
+      "id": "taiiku-no-hi"
+    },
+    {
+      "date": "2019-11-03",
+      "name": "文化の日",
+      "id": "bunka-no-hi"
+    },
+    {
+      "date": "2019-11-23",
+      "name": "勤労感謝の日",
+      "id": "kinro-kansha-no-hi"
+    }
+  ],
+  "notedHolidays": [
+    "2019-04-30",
+    "2019-05-01",
+    "2019-05-02",
+    "2019-05-06",
+    "2019-08-12",
+    "2019-10-22",
+    "2019-11-04"
+  ],
+  "holidayNotes": [
+    "5月6日、 8月12日、11月4日は休日になる。",
+    "平成30年12月14日 法律第99号にもとづき、天皇の即位の5月1日ならびに即位礼正殿の儀の行われる10月22日は休日となる。",
+    "また、同法の規定により、これらの休日は国民の祝日として国民の祝日に関する法律第三条第二項及び第三項の規定が適用されるため、4月30日と5月2日も休日となる。"
+  ]
+}

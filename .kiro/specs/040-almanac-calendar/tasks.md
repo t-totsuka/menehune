@@ -29,11 +29,11 @@
   - _Depends: 1.1_
   - _Requirements: 5.3, 7.3_
 
-- [ ] 1.3 (P) 国立天文台と内閣府の資料の取り込みと fixture を作る
+- [x] 1.3 (P) 国立天文台と内閣府の資料の取り込みと fixture を作る
   - 暦要項の 3 ページ（国民の祝日、二十四節気と雑節、朔弦望）と内閣府の「国民の祝日」の CSV を解析する純粋な関数と、手で実行する取り込みのスクリプトを作る。Shift_JIS を読む
   - スクリプトを実行し、2004〜2027 年の年ごとの JSON（二十四節気の日時、暦要項にある雑節の日付、朔の日時、祝日と休日の日付と名前）と、内閣府の表（1955〜2027 年）の JSON を保存する
   - 取り込みのスクリプトは `node` でそのまま実行できる形にし（astro-core の `check` と同じ。新しい依存を足さない）、ネットワークに出られる環境で一度だけ実行する
-  - 暦象年表（国立天文台のウェブ版）の月齢のページから実装者が書き写した正午月齢の標本（2021、2024〜2027 年の数日ずつ）と、2033 年問題の閏 11 月の案の月の並び（暦Wiki）を fixture にする。fixture の説明に出典、取得日、形、利用条件を書く
+  - 暦象年表（国立天文台の PDF 版。ウェブ版には正午月齢の列がない）の「月」の表から実装者が書き写した正午月齢の標本（2021、2024〜2027 年の数日ずつ）と、2033 年問題の閏 11 月の案の月の並び（暦Wiki）を fixture にする。fixture の説明に出典、取得日、形、利用条件を書く
   - 完了状態：保存したページの断片を入力にする解析の単体テストが通る。2004〜2027 年のすべての年の fixture があり、どの年にも二十四節気、雑節、朔、祝日がそろっている。テストはネットワークに出ない
   - _Boundary: AlmanacVerification（scripts、fixtures）_
   - _Depends: 1.1_
@@ -203,3 +203,4 @@
 
 ## Implementation Notes
 - 1.1: コンテナでの依存の追加は `docker compose run --rm --no-deps deps pnpm add --store-dir /pnpm-store …` と書く（`--store-dir` がないと ERR_PNPM_UNEXPECTED_STORE になる）。`ZASSETSU_IDS` は辞書の順（土用は春→夏→秋→冬）
+- 1.3: 照合の資料は `packages/almanac-core/fixtures/`（`yoko/{year}.json`、`cao-holidays.json`、`moon-age-samples.json`、`lunar-2033.json`）。解析は `scripts/yoko-parse.ts`。暦要項の HTML は 2004 年から取れる（astro-core の README の「2019 年以降」は誤り）
