@@ -26,6 +26,27 @@ const LATER_SPEC_KEYS: readonly string[] = [
   'attribution.astronomy.naoj.name',
   'attribution.astronomy.naoj.provider',
   'attribution.astronomy.accuracy',
+  // 040-almanac-calendar（design.md「文言のキー（本 spec が足すもの、ja と en）」）
+  'holiday.taiiku-no-hi',
+  'holiday.kekkon-no-gi-1959',
+  'holiday.taiso-no-rei',
+  'holiday.sokuirei-seiden-no-gi',
+  'holiday.kekkon-no-gi-1993',
+  'holiday.sokui-no-hi',
+  'almanac.note.unverified',
+  'almanac.note.lunar-2033',
+  'calendar.month-invalid',
+  'calendar.events-unavailable',
+  'calendar.legend.kou-start',
+  'error.almanac-not-computable',
+  'attribution.almanac.yoko.name',
+  'attribution.almanac.yoko.provider',
+  'attribution.almanac.nenpyo.name',
+  'attribution.almanac.nenpyo.provider',
+  'attribution.almanac.note',
+  'attribution.holidays.cao.name',
+  'attribution.holidays.cao.provider',
+  'attribution.holidays.note',
 ];
 const product = { ja: readJson('ja'), en: readJson('en') };
 const mock = { ja: readMockMessages('ja'), en: readMockMessages('en') };

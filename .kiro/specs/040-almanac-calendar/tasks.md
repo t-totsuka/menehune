@@ -39,7 +39,7 @@
   - _Depends: 1.1_
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.7_
 
-- [ ] 1.4 (P) 本 spec で足す文言を日英の辞書に足す
+- [x] 1.4 (P) 本 spec で足す文言を日英の辞書に足す
   - 設計の「文言のキー」（一度きりの祝日と体育の日の名前、照合した範囲の外と 2033 年問題の注記、不正な月の案内、天文現象の印を出せなかった案内、七十二候の始まりの凡例、計算できない期間のエラー、出典表示の暦と祝日の章の項目と注記）を、日本語と英語の両方に足し、モック集からの取り込みのテストの「後の spec のキー」に登録する
   - 完了状態：`pnpm check` の辞書の検査と取り込みのテストが通り、設計のすべてのキーが日英の両方にある
   - _Boundary: i18n の辞書_
@@ -204,3 +204,4 @@
 ## Implementation Notes
 - 1.1: コンテナでの依存の追加は `docker compose run --rm --no-deps deps pnpm add --store-dir /pnpm-store …` と書く（`--store-dir` がないと ERR_PNPM_UNEXPECTED_STORE になる）。`ZASSETSU_IDS` は辞書の順（土用は春→夏→秋→冬）
 - 1.3: 照合の資料は `packages/almanac-core/fixtures/`（`yoko/{year}.json`、`cao-holidays.json`、`moon-age-samples.json`、`lunar-2033.json`）。解析は `scripts/yoko-parse.ts`。暦要項の HTML は 2004 年から取れる（astro-core の README の「2019 年以降」は誤り）
+- 1.4: 出典のキーは `attribution.almanac.{yoko,nenpyo}.{name,provider}`、`attribution.almanac.note`（日本時間の基準と 2033 年問題の 2 文を 1 キー）、`attribution.holidays.cao.{name,provider}`、`attribution.holidays.note`。一度きりの祝日の英訳は内閣府の英語の名称とまだ照らし合わせていない
