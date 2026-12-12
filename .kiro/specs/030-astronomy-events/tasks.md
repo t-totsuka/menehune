@@ -172,7 +172,7 @@
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 9.2, 11.1_
 
 - [ ] 5. 画面への組み込みと検証
-- [ ] 5.1 「天文現象」の画面を本物にする
+- [x] 5.1 「天文現象」の画面を本物にする
   - 準備中のページを、題名、導入の文、一覧の見出しの領域の中の一覧（絞り込みは開いた形、今月の全種類）に置き換える。認証を見ない
   - 準備中のページを列挙しているテスト（部品のテスト、E2E の共通レイアウトと言語・テーマの切り替え）から天文現象のページを外し、はみ出しの検査のページの一覧に足す
   - 完了状態：`/astro-events` を開くと今月の天文現象と件数が出る（コンテナの中で確かめる）。既存の単体テストと E2E が、直した一覧で通る
@@ -229,3 +229,4 @@
 - 4.4：図の区間は早いほうの出来事（出か入り）から日の始まりの状態を決め、両方ないときだけ `aboveHorizonAtStart` を使う。出と入りが同じ分の日と、翌日の 0 時に丸められた時刻（`minutesOfDay` が 0）の日は区間が誤る（極地方の境目だけで、東京ではほぼ起こらない）。読み上げの文は 4 つの時刻を並べるので、一日中上と一日中下は文では区別できない（design のキーのとおり）。`RiseSetChart.tsx` は `'use client'` なので、Server の部品から `aboveHorizonIntervals` などの値を import しない
 - 4.5：EventList の `today` は Server から props で受け取る（Client で todayInTokyo を呼ばない）。有効な要求を送っている間に期間を誤りにすると、その要求は止めずに返った結果で一覧を更新する（最後に有効だった絞り込みの結果）。4.6 の UpcomingEvents は `filters="collapsed"` と `today` を渡す
 - 4.6：入口 `apps/web/src/features/astronomy-events/index.ts` は UpcomingEvents、RiseSetSection、DayEventsSection と props の型だけ（`'use client'` なし）。RiseSetSection は読み込みに失敗すると警告だけを出し、東京を基準にする注記も出さない。UpcomingEvents の失敗と精度の注記は EventList の処理を使う
+- 5.1：`/astro-events` は `getT()`（cookies／headers）と `getServerApiClient()`（headers）を読むので要求ごとに描かれ、「今月」は build のときに固まらない。題名は 020 の本物のページと同じく `pendingMetadata` を使う。`e2e/preferences.spec.ts` は h1 と lang だけを見ていて準備中の一覧がないので直していない
