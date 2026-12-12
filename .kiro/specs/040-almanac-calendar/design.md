@@ -43,6 +43,7 @@
 - `apps/api` → `@menehune/almanac-core`（本体）を足す
 - `apps/web` → `@menehune/almanac-core/contract`（型と定数）だけ。本体は import しない
 - `apps/web/src/features/almanac-calendar` → `features/astronomy-events` の `index.ts` が書き出すもの（`DayEventsSection`、`RiseSetSection`、`eventTitle`、`LoadError`）だけ
+  - 例外（実装で確定）：030 の入口は Server の部品の先で `next/headers` を読むので、Client で使うものは 030 の純粋なファイルと部品のファイルから直接読む。`dates`（`todayInTokyo`）、`event-text`（`eventTitle`、`eventTone`）、`LoadError`。Server のページは入口から読む
 - 020 の共通部分：`createApp` のチェーン、`validationHook`、`ApiError`、利用回数の制限、`getServerApiClient`／`getBrowserApiClient`、`readApiErrorMessageKey`、`getT`／`useT`、`getFormatDate`／`useFormatDate`、`content/attribution.ts`、トークン、`notFound()`
 - 依存の向き：`almanac-core/contract` → `almanac-core` → `astro-core` → （なし）。`apps/api` → `almanac-core`。`apps/web` → API（型付きのクライアント）と `almanac-core/contract`。逆向きは禁止
 
