@@ -147,7 +147,7 @@
   - _Depends: 4.1_
   - _Requirements: 6.2, 6.5, 6.6, 7.5, 7.6, 9.2, 11.1_
 
-- [ ] 4.4 (P) 日月の出没の時刻と 0〜24 時の図の部品を作る
+- [x] 4.4 (P) 日月の出没の時刻と 0〜24 時の図の部品を作る
   - 4 行の時刻（日本時間、分まで。起こらない項目は「なし（この日は起こりません）」）を、モック集の出没の部品と同じ構造で作る。日本時間以外のタイムゾーンは、共通の書式の決まりどおりタイムゾーンを添える
   - 指定があるとき、時刻の行の前に、太陽と月が地平線の上にある区間を示す 0〜24 時の図を、時刻を文字で読み上げられる形で描く
   - 完了状態：部品のテストで、起こらない行を含む 4 行、図の読み上げの文、日の始まりに地平線の上にある場合と出のない日の区間が確かめられる
@@ -226,3 +226,4 @@
 - 4.1：Web の `validatePeriod` は API の規則を書き写したもの（API の検証と 514,089 組で一致を確かめた）。片方を変えたらもう片方も直す。`'invalid-date'`（`<input type="date">` を空にしたときなど）に当たるキーは design にないので、4.5 は既存の `error.required`（{field} に開始日・終了日の欄の名前）で案内し、新しいキーは足さない。`from-after-to` は `event-list.period-invalid`、`longer-than-year` は `event-list.period-too-long`
 - 4.2：`loadEvents`／`loadRiseSet` は緯度経度を小数 6 桁に丸めて送る（API の `decimalDegrees` は指数の表記を受け付けないため）。`kinds: []` を渡すと `kinds=` になって 400（`error.validation`）。今の設計では空の配列が渡る経路はないが、4.5／4.6 で種類を全部外した場合は送らずに空の表示にする
 - 4.3：EventItem、AccuracyNote、LoadError は Client と Server の両方から使うので `'use client'`（useT／useFormatDate）。DayEvents の `ol` の `.items`、AccuracyNote の `.note`、LoadError の `.error` は EventItem.module.css にある。4.5 の EventList は `.items` を使い回すか、自分の CSS に書くかを決める
+- 4.4：図の区間は早いほうの出来事（出か入り）から日の始まりの状態を決め、両方ないときだけ `aboveHorizonAtStart` を使う。出と入りが同じ分の日と、翌日の 0 時に丸められた時刻（`minutesOfDay` が 0）の日は区間が誤る（極地方の境目だけで、東京ではほぼ起こらない）。読み上げの文は 4 つの時刻を並べるので、一日中上と一日中下は文では区別できない（design のキーのとおり）。`RiseSetChart.tsx` は `'use client'` なので、Server の部品から `aboveHorizonIntervals` などの値を import しない
