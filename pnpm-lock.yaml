@@ -218,6 +218,9 @@ importers:
       '@hono/zod-validator':
         specifier: 0.9.1
         version: 0.9.1(hono@4.13.24)(zod@4.6.7)
+      '@menehune/almanac-core':
+        specifier: workspace:*
+        version: link:../../packages/almanac-core
       '@menehune/astro-core':
         specifier: workspace:*
         version: link:../../packages/astro-core
@@ -246,6 +249,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@menehune/almanac-core':
+        specifier: workspace:*
+        version: link:../../packages/almanac-core
       '@menehune/astro-core':
         specifier: workspace:*
         version: link:../../packages/astro-core
@@ -292,6 +298,12 @@ importers:
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
+
+  packages/almanac-core:
+    dependencies:
+      '@menehune/astro-core':
+        specifier: workspace:*
+        version: link:../astro-core
 
   packages/astro-core:
     dependencies:
