@@ -53,7 +53,7 @@
   - _Requirements: 7.5, 8.3, 12.1_
 
 - [ ] 2. 暦の計算
-- [ ] 2.1 二十四節気と七十二候を求める
+- [x] 2.1 二十四節気と七十二候を求める
   - 太陽の視黄経が指定の角度に達する瞬間を、計算の窓の中で角度ごとに求め（030 の関数）、瞬間を含む日本時間の日付と時に直す（1.2 の変換を使う）
   - 七十二候の 72 の角度（315° から 5° ごと）から、各日の二十四節気（節気の日だけ）、候、候の n 日目、候の始まりの日を求める。年をまたぐ候は窓を前後に広げて決める
   - 完了状態：単体テストで、節気の瞬間が日本時間の 0 時の前後にある日の日付、候の始まりと日数（年をまたぐ候を含む）、節気の日が節気の候の始まりの日と一致することが確かめられる
@@ -206,3 +206,4 @@
 - 1.3: 照合の資料は `packages/almanac-core/fixtures/`（`yoko/{year}.json`、`cao-holidays.json`、`moon-age-samples.json`、`lunar-2033.json`）。解析は `scripts/yoko-parse.ts`。暦要項の HTML は 2004 年から取れる（astro-core の README の「2019 年以降」は誤り）
 - 1.4: 出典のキーは `attribution.almanac.{yoko,nenpyo}.{name,provider}`、`attribution.almanac.note`（日本時間の基準と 2033 年問題の 2 文を 1 キー）、`attribution.holidays.cao.{name,provider}`、`attribution.holidays.note`。一度きりの祝日の英訳は内閣府の英語の名称とまだ照らし合わせていない
 - 1.5: 030 の入口 `features/astronomy-events/index.ts` は Server の `DayEventsSection`（先で next/headers を読む）も書き出す。Client の部品（4.5、4.6）が `LoadError`・`eventTitle` をこの入口から import すると Client の束にサーバだけの module が入るおそれがあるので、`next build` で確かめる
+- 2.1: almanac-core の関数は例外を投げない（design の Implementation Notes）。`sekkiAndKouByDate` は計算できない日を Map から外すので、2.7 は全日が Map にあることを確かめ、欠けたら `not-computable` にする。1900〜2100 年の候の始まりの日付の差は 4〜6 日
