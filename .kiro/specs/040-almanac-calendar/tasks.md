@@ -174,7 +174,7 @@
   - _Depends: 4.6_
   - _Requirements: 7.1, 7.2, 7.9, 8.7, 10.4, 12.3_
 
-- [ ] 5.2 日の詳細の画面を作る
+- [x] 5.2 日の詳細の画面を作る
   - `/calendar/YYYY-MM-DD` を作る。誤った日付と範囲の外は見つからないページにする。見出しは日付で、月のカレンダーへ戻るリンクを置く
   - 「暦」の下に注記、暦の要約、030 のその日の現象（見出しを渡す）を、日月の出没の見出しの下に 030 の出没の部品を置き、投稿の列を後で足せるよう 1 つの区画にまとめる。暦の取得の失敗は暦の場所に 030 の警告の部品を出す
   - はみ出しの E2E に日の詳細を足す
@@ -221,3 +221,4 @@
 - 4.5: 表示中の年月の h2 は `MonthCalendar` の中で描く（Client の移動に追わせるため）。5.1 のページは h1 だけにし、h2 を重ねない。URL は暦の取得の成功の後に `history.replaceState(null, '', url)` で書く（失敗した月を書かないため。sequence 図の順とは違う）。PC の表は `FullGrid` に分けてあり、4.6 はその横に狭い幅の格子を足す
 - 4.6: 狭い幅は `table[role=grid]`（roving tabindex、選んだ td に aria-selected）。PC の表と `.compact` は `@media (width < 600px)` の display:none で切り替えるので、jsdom では両方が DOM にある（切り替えは 5.4 の E2E で確かめる）。月の移動に成功したら選んだ日を決め直し、失敗したら残す。狭い幅の今日の塗りは `[data-compact] > :first-child` で DayCell の子の並びに頼っている。凡例は両方の幅で 1 つ
 - 5.1: `/calendar` のページは `getServerApiClient()` を `loadAlmanac`・`loadMonthEvents` に渡して並行に読み、h1 だけを描く。題名は 030 と同じく `pendingMetadata` を使い回す。`month` が 2 つ以上あればはじめの値を読む。`Pages.test.tsx` の準備中の例は `/star-chart` にした。`e2e/overflow.spec.ts` は 6 ページ（5.2 で日の詳細を足す）
+- 5.2: design の `isCalendarDate`（astro-core の本体にしかない）は Web から import できないので、`month.ts` に同じ判定の `isAlmanacDate`（厳密な YYYY-MM-DD、実在の日、`ALMANAC_RANGE` の中）を足した。日の詳細は 030 の入口から `DayEventsSection`・`RiseSetSection`・`LoadError` を読む（Server の page）。`Pages.test.tsx` に async の Server の部品を先に解決する `resolveServerTree` がある。はみ出しの E2E は内容が出たことまでは待っていない

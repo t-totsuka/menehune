@@ -1,4 +1,4 @@
-// 月のカレンダーの月の純粋な関数（design.md「MonthMath」）(7.1, 7.2, 7.3, 7.9, 7.10)。
+// 月のカレンダーの月の純粋な関数（design.md「MonthMath」）(7.1, 7.2, 7.3, 7.9, 7.10)と、日の詳細の日付の検証 (8.6)。
 // 月は YYYY-MM、日は YYYY-MM-DD の文字列で扱い、曜日と月の日数は UTC の 0 時の時刻で求める
 // （実行する環境のタイムゾーンによらない）。日本時間の今日は 030 の todayInTokyo を使う。
 // Client の部品（MonthCalendar）からも使うので、サーバでしか使えない module を読み込まない
@@ -7,6 +7,7 @@ import { ALMANAC_RANGE } from '@menehune/almanac-core/contract';
 import { todayInTokyo } from '../astronomy-events/dates';
 
 const MONTH = /^(\d{4})-(\d{2})$/;
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** 対象期間の最初と最後の月（YYYY-MM） */
 const FIRST_MONTH = ALMANAC_RANGE.from.slice(0, 7);
 const LAST_MONTH = ALMANAC_RANGE.to.slice(0, 7);
@@ -52,6 +53,18 @@ export function parseMonth(value: string | undefined): { month: string; problem:
   if (month < 1 || month > 12) return { month: thisMonthInTokyo(), problem: 'invalid' };
   if (value < FIRST_MONTH || value > LAST_MONTH) return { month: thisMonthInTokyo(), problem: 'out-of-range' };
   return { month: value, problem: null };
+}
+
+/**
+ * 日の詳細の URL の日付か (8.6)。YYYY-MM-DD の形で実在する日付（2 月 30 日などは false）、かつ
+ * 対象期間（1900-01-01〜2100-12-31）の中なら true。false の日付は見つからないページにする
+ */
+export function isAlmanacDate(value: string): boolean {
+  const match = DATE.exec(value);
+  if (match === null) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return false;
+  return value >= ALMANAC_RANGE.from && value <= ALMANAC_RANGE.to;
 }
 
 /** 前（-1）または次（1）の月 (7.6) */

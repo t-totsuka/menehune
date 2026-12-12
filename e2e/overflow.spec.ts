@@ -1,7 +1,7 @@
 // はみ出しの E2E（5.4、7.10）。モック集の layout-overflow.spec.mjs と同じ作り。
-// ページ × 言語 × テーマごとに 1 つのテスト（6 × 2 × 2 = 24）を作り、その中で 5 つの幅を
+// ページ × 言語 × テーマごとに 1 つのテスト（7 × 2 × 2 = 28）を作り、その中で 5 つの幅を
 // それぞれ開き直して（その幅の端末で開いたのと同じに）確かめる。幅 × 言語 × テーマの 20 通りを
-// 6 つのページで、合わせて 120 通り。幅ごとの失敗は soft assertion で集め、全部を報告する：
+// 7 つのページで、合わせて 140 通り。幅ごとの失敗は soft assertion で集め、全部を報告する：
 //   1. ページが横にスクロールしない
 //   2. はみ出している文字の要素がない（e2e/helpers/layout-checks.ts）
 //   3. 抜けたキーの目印（⟦key⟧）がない
@@ -19,6 +19,7 @@ const PAGES = [
   { name: 'privacy', path: '/privacy' },
   { name: 'astro-events', path: '/astro-events' },
   { name: 'calendar', path: '/calendar' },
+  { name: 'day-detail', path: '/calendar/2027-03-20' },
   { name: 'not-found', path: '/no-such-page' },
 ];
 

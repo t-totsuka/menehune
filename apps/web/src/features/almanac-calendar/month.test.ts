@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { canMove, monthDays, monthGrid, parseMonth, shiftMonth, thisMonthInTokyo } from './month';
+import { canMove, isAlmanacDate, monthDays, monthGrid, parseMonth, shiftMonth, thisMonthInTokyo } from './month';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -117,5 +117,38 @@ describe('monthGrid (7.3)', () => {
     const last = monthGrid('2100-12').at(-1);
     expect(last?.[4]).toBe('2100-12-31');
     expect(last?.[5]).toBeNull();
+  });
+});
+
+describe('isAlmanacDate (8.6)', () => {
+  it('対象期間の中の実在する YYYY-MM-DD は true（端の日とうるう日を含む）', () => {
+    expect(isAlmanacDate('2027-03-20')).toBe(true);
+    expect(isAlmanacDate('1900-01-01')).toBe(true);
+    expect(isAlmanacDate('2100-12-31')).toBe(true);
+    expect(isAlmanacDate('2028-02-29')).toBe(true);
+    expect(isAlmanacDate('2000-02-29')).toBe(true);
+  });
+
+  it('存在しない日付は false（2 月 30 日、平年の 2 月 29 日、1900 年と 2100 年の 2 月 29 日、31 日のない月）', () => {
+    expect(isAlmanacDate('2027-02-30')).toBe(false);
+    expect(isAlmanacDate('2027-02-29')).toBe(false);
+    expect(isAlmanacDate('1900-02-29')).toBe(false);
+    expect(isAlmanacDate('2100-02-29')).toBe(false);
+    expect(isAlmanacDate('2027-04-31')).toBe(false);
+    expect(isAlmanacDate('2027-13-01')).toBe(false);
+    expect(isAlmanacDate('2027-00-10')).toBe(false);
+    expect(isAlmanacDate('2027-01-00')).toBe(false);
+  });
+
+  it('YYYY-MM-DD の形でなければ false', () => {
+    for (const value of ['', '2027-3-20', '2027-03-2', '20270320', '2027-03', '2027-03-20T00:00', ' 2027-03-20', '２０２７-03-20', 'abcd-ef-gh']) {
+      expect(isAlmanacDate(value)).toBe(false);
+    }
+  });
+
+  it('対象期間（1900-01-01〜2100-12-31）の外は false', () => {
+    expect(isAlmanacDate('1899-12-31')).toBe(false);
+    expect(isAlmanacDate('2101-01-01')).toBe(false);
+    expect(isAlmanacDate('0001-01-01')).toBe(false);
   });
 });
