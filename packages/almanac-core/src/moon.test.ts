@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { findEvents, type AstroEvent, type UtcWindow } from '@menehune/astro-core';
 import { describe, expect, it } from 'vitest';
-import { addDays, jstDateOf } from './calendar-date';
+import { addDays, eventDateOf } from './calendar-date';
 import { moonPhaseByDate, noonMoonAge } from './moon';
 
 interface MoonAgeSample {
@@ -98,10 +98,10 @@ describe('moonPhaseByDate (3.2)', () => {
     return { kind, type, at, bodies: ['moon'] };
   }
 
-  it('assigns an instant to the JST date that contains it, around midnight', () => {
+  it('assigns the instant rounded to the minute (as 030 does) to the JST date that contains it, around midnight', () => {
     const map = moonPhaseByDate([
-      event('full-moon', '2025-03-13T14:59:59.999Z'),
-      event('last-quarter', '2025-03-21T15:00:00.000Z'),
+      event('full-moon', '2025-03-13T14:59:29.999Z'), // 23:59:29.999 は 23:59 に丸めて 13 日
+      event('last-quarter', '2025-03-21T14:59:30.000Z'), // 23:59:30 は翌日の 0:00 に丸めて 22 日（030 の現象の日と同じ）
     ]);
     expect(map.get('2025-03-13')).toBe('full-moon');
     expect(map.get('2025-03-14')).toBeUndefined();
@@ -127,7 +127,7 @@ describe('moonPhaseByDate (3.2)', () => {
     expect(map.get(date)).toBe('new-moon');
     expect(map.get(addDays(date, -1))).toBeUndefined();
     expect(map.get(addDays(date, 1))).toBeUndefined();
-    expect(yokoNewMoons(year).some((at) => jstDateOf(at) === date)).toBe(true);
+    expect(yokoNewMoons(year).some((at) => eventDateOf(at) === date)).toBe(true);
   });
 
   it('never puts two phases on one day from 1900 to 2100', () => {

@@ -1,10 +1,10 @@
 // 正午月齢と月の相の日（design.md「MoonCalc」）(3.1, 3.2)。
 // - 正午月齢：直前の朔から日本時間の正午（UTC 03:00）までに経過した時間を日の単位で表し、小数第 1 位に四捨五入する
 //   （暦象年表の定義。research.md「正午月齢」）。朔は 030 の findNewMoons の時刻（UTC の ISO）
-// - 月の相の日：030 の findEvents(window, {'moon-phase'}) の瞬間を、calendar-date.ts の jstDateOf で日本時間の日付に直す
+// - 月の相の日：030 の findEvents(window, {'moon-phase'}) の瞬間を、calendar-date.ts の eventDateOf で日本時間の日付に直す
 // - どの関数も例外を投げない（design の Implementation Notes）
 import type { AstroEvent } from '@menehune/astro-core';
-import { jstDateOf } from './calendar-date';
+import { eventDateOf } from './calendar-date';
 import { MOON_PHASE_IDS, type MoonPhaseId } from './contract';
 
 /** 0.1 日のミリ秒。経過時間をこれで割って整数に四捨五入し、10 で割って小数第 1 位にする */
@@ -42,7 +42,7 @@ export function moonPhaseByDate(phases: readonly AstroEvent[]): ReadonlyMap<stri
   const byDate = new Map<string, MoonPhaseId>();
   for (const phase of phases) {
     if (phase.kind !== 'moon-phase' || !isMoonPhaseId(phase.type)) continue;
-    const date = jstDateOf(phase.at);
+    const date = eventDateOf(phase.at);
     if (!byDate.has(date)) byDate.set(date, phase.type);
   }
   return byDate;

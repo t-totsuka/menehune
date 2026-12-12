@@ -1,11 +1,11 @@
 // 二十四節気と七十二候（design.md「SolarTerms」）(4.1, 4.2, 4.3)。
 // - 太陽の視黄経が指定の角度に達する瞬間を、030 の findSunLongitudeTimes で角度ごとに求める
-// - 瞬間は calendar-date.ts の jstDateOf で日本時間の日付に直してから日に割り当てる（「ある瞬間を含む日」）
+// - 瞬間は calendar-date.ts の eventDateOf で日本時間の日付に直してから日に割り当てる（「ある瞬間を含む日」）
 // - 七十二候は 315° から 5° ごとの 72 の角度。そのうち 15° の倍数が二十四節気で、候 3 つに 1 つが節気の候
 // - 各日の候は、その日以前で最も近い候の始まりの日で決め、始まりの日を 1 日目に数える。年をまたぐ候は、
-//   呼び出し側が計算の窓を前後に広げ（前の年の 11 月 1 日から次の年の 2 月 1 日まで）、前の年の始まりを含めて渡す
+//   呼び出し側が計算の窓を前後に広げ（前の年の 11 月 1 日から次の年の 5 月 1 日まで。年末の旧暦の月の番号に次の年の春分の月が要るため。almanac.ts の windowOf）、前の年の始まりを含めて渡す
 import { findSunLongitudeTimes, type AstroResult, type UtcWindow } from '@menehune/astro-core';
-import { daysBetween, jstDateOf } from './calendar-date';
+import { daysBetween, eventDateOf } from './calendar-date';
 import { KOU_IDS, SEKKI_IDS, type AlmanacDay, type SekkiId } from './contract';
 
 /** 黄経（度）ごとの、太陽の視黄経がその値に達する瞬間（UTC の ISO の昇順） */
@@ -45,7 +45,7 @@ interface KouStart {
 
 /** terms から七十二候の始まりの日を集め、日付の昇順に並べる */
 function kouStartsOf(terms: TermTimes): readonly KouStart[] {
-  const starts = KOU_LONGITUDES.flatMap((longitude, index) => (terms[longitude] ?? []).map((at) => ({ date: jstDateOf(at), index })));
+  const starts = KOU_LONGITUDES.flatMap((longitude, index) => (terms[longitude] ?? []).map((at) => ({ date: eventDateOf(at), index })));
   return starts.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 

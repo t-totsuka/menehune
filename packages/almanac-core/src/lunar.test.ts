@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { findNewMoons, type UtcWindow } from '@menehune/astro-core';
 import { describe, expect, it } from 'vitest';
-import { addDays, datesOfYear, jstDateOf } from './calendar-date';
+import { addDays, datesOfYear, eventDateOf } from './calendar-date';
 import { LUNAR_2033_PERIOD, type SekkiId } from './contract';
 import { buildLunarMonths, CHUKI_LONGITUDES, chukiDatesOf, lunarDateOf, LUNAR_2033_MONTHS, type LunarMonth } from './lunar';
 import { findTermTimes } from './solar-terms';
@@ -39,7 +39,7 @@ function computeMonths(fromDate: string, toDate: string): ReturnType<typeof buil
   if (!newMoons.ok) throw new Error(`findNewMoons failed: ${newMoons.error.detail}`);
   const terms = findTermTimes(window, CHUKI_LONGITUDES);
   if (!terms.ok) throw new Error(`findTermTimes failed: ${terms.error.detail}`);
-  return buildLunarMonths(newMoons.value.map(jstDateOf), chukiDatesOf(terms.value));
+  return buildLunarMonths(newMoons.value.map(eventDateOf), chukiDatesOf(terms.value));
 }
 
 function monthsOf(fromDate: string, toDate: string): readonly LunarMonth[] {
@@ -66,7 +66,7 @@ describe('CHUKI_LONGITUDES and chukiDatesOf (1.2)', () => {
 
   it('numbers usui as month 1, shunbun 2, geshi 5, shubun 8, toji 11 and daikan 12, on the JST date of the instant', () => {
     const chuki = chukiDatesOf({
-      330: ['2025-02-18T14:59:59.999Z'],
+      330: ['2025-02-18T14:59:29.999Z'],
       0: ['2025-03-20T09:01:00.000Z'],
       90: ['2025-06-21T02:42:00.000Z'],
       180: ['2025-09-22T18:19:00.000Z'],
@@ -362,7 +362,7 @@ describe('no contradiction from 1900 to 2100 (1.1, 1.2, 1.3, 1.4, 1.6)', () => {
     const newMoons = findNewMoons(window);
     const terms = findTermTimes(window, CHUKI_LONGITUDES);
     if (!newMoons.ok || !terms.ok) throw new Error('astro-core failed');
-    const newMoonDates = newMoons.value.map(jstDateOf);
+    const newMoonDates = newMoons.value.map(eventDateOf);
     const chuki = chukiDatesOf(terms.value);
 
     const whole = buildLunarMonths(newMoonDates, chuki);

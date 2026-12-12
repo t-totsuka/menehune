@@ -3,7 +3,7 @@
 // メソッドが無いことの 2 つで確かめる
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { addDays, datesOfYear, daysBetween, jstDateOf, jstHourOf, sexagenaryDayIndex, weekdayOf } from './calendar-date';
+import { addDays, datesOfYear, daysBetween, eventDateOf, eventHourOf, jstDateOf, jstHourOf, sexagenaryDayIndex, weekdayOf } from './calendar-date';
 
 describe('addDays', () => {
   it.each([
@@ -116,6 +116,19 @@ describe('jstDateOf and jstHourOf', () => {
   it('accepts an ISO string with an offset', () => {
     expect(jstDateOf('2025-01-01T00:00:00+09:00')).toBe('2025-01-01');
     expect(jstHourOf('2025-01-01T11:59:59+09:00')).toBe(11);
+  });
+});
+
+describe('eventDateOf and eventHourOf (rounded to the minute, as 030 does)', () => {
+  it.each([
+    ['2024-12-31T14:59:29.999Z', '2024-12-31', 23], // 23:59:29.999 は 23:59
+    ['2024-12-31T14:59:30.000Z', '2025-01-01', 0], // 23:59:30 は翌日の 0:00
+    ['2024-03-20T02:59:29.999Z', '2024-03-20', 11], // 11:59:29.999 は午前
+    ['2024-03-20T02:59:30.000Z', '2024-03-20', 12], // 11:59:30 は正午に丸めて午後
+    ['2100-12-31T14:59:29Z', '2100-12-31', 23],
+  ] as const)('%s is %s %i h in JST', (iso, date, hour) => {
+    expect(eventDateOf(iso)).toBe(date);
+    expect(eventHourOf(iso)).toBe(hour);
   });
 });
 

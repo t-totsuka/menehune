@@ -7,9 +7,9 @@
 // - 二分二至の規則を満たせないか閏月が定まらないのは、対象期間（1900〜2100 年）では旧暦 2033 年問題だけ。
 //   その期間にかかる月は規則を使わず、閏 11 月の案（暦Wiki の案 1）の表 LUNAR_2033_MONTHS で決める (1.5)。
 //   それ以外で規則が矛盾すれば not-computable を返す（起こらないことをテストで確かめる）
-// - 瞬間の日本時間の日付への変換は calendar-date.ts の jstDateOf だけで行う。どの関数も例外を投げない
+// - 瞬間の日本時間の日付への変換は calendar-date.ts の eventDateOf だけで行う。どの関数も例外を投げない
 import type { AstroResult } from '@menehune/astro-core';
-import { daysBetween, jstDateOf } from './calendar-date';
+import { daysBetween, eventDateOf } from './calendar-date';
 import { LUNAR_2033_PERIOD, type LunarDate } from './contract';
 import type { TermTimes } from './solar-terms';
 
@@ -51,7 +51,7 @@ const MAX_LUNAR_DAY = 30;
  * terms には CHUKI_LONGITUDES の角度の瞬間を入れる。ほかの角度は無視する
  */
 export function chukiDatesOf(terms: TermTimes): readonly { date: string; month: number }[] {
-  const chuki = CHUKI_LONGITUDES.flatMap((longitude, index) => (terms[longitude] ?? []).map((at) => ({ date: jstDateOf(at), month: index + 1 })));
+  const chuki = CHUKI_LONGITUDES.flatMap((longitude, index) => (terms[longitude] ?? []).map((at) => ({ date: eventDateOf(at), month: index + 1 })));
   return chuki.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 

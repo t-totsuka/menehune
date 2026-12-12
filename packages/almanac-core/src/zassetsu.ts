@@ -6,7 +6,7 @@
 // - 入梅 80°、半夏生 100°、土用の入りは 297°（冬）・27°（春）・117°（夏）・207°（秋）の瞬間を含む日本時間の日 (5.5, 5.6)
 // 黄経の瞬間は solar-terms.ts の findTermTimes で求めた TermTimes で受け取る。立春 315°・春分 0°・秋分 180° は
 // 七十二候の角度（KOU_LONGITUDES）に含まれるので、呼び出し側は KOU_LONGITUDES と ZASSETSU_LONGITUDES を合わせて求める
-import { addDays, jstDateOf, jstHourOf, sexagenaryDayIndex } from './calendar-date';
+import { addDays, eventDateOf, eventHourOf, sexagenaryDayIndex } from './calendar-date';
 import { ZASSETSU_IDS, type ZassetsuId } from './contract';
 import type { TermTimes } from './solar-terms';
 
@@ -48,18 +48,18 @@ const NOON_HOUR = 12;
 
 /** 春分・秋分の瞬間（UTC の ISO）から社日の日付を求める (5.3) */
 function shanichiOf(equinox: string): string {
-  const date = jstDateOf(equinox);
+  const date = eventDateOf(equinox);
   // 次の戊の日（その日を含む）までの日数。0 ならその日が戊の日
   const forward = (((TSUCHINOE - (sexagenaryDayIndex(date) % STEMS)) % STEMS) + STEMS) % STEMS;
   if (forward < TIE_DISTANCE) return addDays(date, forward);
   if (forward > TIE_DISTANCE) return addDays(date, forward - STEMS);
-  return jstHourOf(equinox) < NOON_HOUR ? addDays(date, -TIE_DISTANCE) : addDays(date, TIE_DISTANCE);
+  return eventHourOf(equinox) < NOON_HOUR ? addDays(date, -TIE_DISTANCE) : addDays(date, TIE_DISTANCE);
 }
 
 /** terms[longitude] の瞬間のうち、日本時間の日付が year の年にあるもの */
 function timesInYear(terms: TermTimes, longitude: number, year: number): readonly string[] {
   const prefix = `${String(year).padStart(4, '0')}-`;
-  return (terms[longitude] ?? []).filter((at) => jstDateOf(at).startsWith(prefix));
+  return (terms[longitude] ?? []).filter((at) => eventDateOf(at).startsWith(prefix));
 }
 
 /**
@@ -73,7 +73,7 @@ export function zassetsuOfYear(year: number, terms: TermTimes): ReadonlyMap<stri
   const found: [string, ZassetsuId][] = [];
 
   for (const risshun of timesInYear(terms, RISSHUN, year)) {
-    const date = jstDateOf(risshun);
+    const date = eventDateOf(risshun);
     for (const [days, id] of FROM_RISSHUN) found.push([addDays(date, days), id]);
   }
   for (const [longitude, higan, shanichi] of [
@@ -81,12 +81,12 @@ export function zassetsuOfYear(year: number, terms: TermTimes): ReadonlyMap<stri
     [SHUBUN, 'higan-autumn', 'shanichi-autumn'],
   ] as const) {
     for (const equinox of timesInYear(terms, longitude, year)) {
-      found.push([addDays(jstDateOf(equinox), HIGAN_OFFSET), higan]);
+      found.push([addDays(eventDateOf(equinox), HIGAN_OFFSET), higan]);
       found.push([shanichiOf(equinox), shanichi]);
     }
   }
   for (const [longitude, id] of LONGITUDE_ZASSETSU) {
-    for (const at of timesInYear(terms, longitude, year)) found.push([jstDateOf(at), id]);
+    for (const at of timesInYear(terms, longitude, year)) found.push([eventDateOf(at), id]);
   }
 
   const byDate = new Map<string, ZassetsuId[]>();

@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import type { UtcWindow } from '@menehune/astro-core';
 import { describe, expect, it } from 'vitest';
-import { addDays, datesOfYear, daysBetween, jstDateOf } from './calendar-date';
+import { addDays, datesOfYear, daysBetween, eventDateOf } from './calendar-date';
 import { KOU_IDS, SEKKI_IDS, type SekkiId } from './contract';
 import { findTermTimes, KOU_LONGITUDES, sekkiAndKouByDate, type TermTimes } from './solar-terms';
 
@@ -154,7 +154,7 @@ describe('sekkiAndKouByDate with real terms', () => {
       expect(days2025.get(date)?.kou).toEqual({ id: 'k66', day: (jan1?.day ?? 0) + offset + 1, start: false });
     }
     // k66 の始まり（280° の瞬間を含む日本時間の日）は前の年にある
-    const k66Start = (termsOf(2025)[280] ?? []).map(jstDateOf).find((date) => date.startsWith('2024-12'));
+    const k66Start = (termsOf(2025)[280] ?? []).map(eventDateOf).find((date) => date.startsWith('2024-12'));
     expect(k66Start).toBeDefined();
     expect(jan1?.day).toBe(daysBetween(k66Start ?? '', '2025-01-01') + 1);
   });

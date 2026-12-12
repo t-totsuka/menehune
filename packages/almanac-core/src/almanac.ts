@@ -7,7 +7,7 @@
 // - どの関数も例外を投げない。入力の誤りは invalid-input、窓の中で値がそろわないときは not-computable を返す
 // - 結果は保存しない。同じ入力には同じ結果を返す (9.5)
 import { findEvents, findNewMoons, isCalendarDate, type AstroResult, type UtcWindow } from '@menehune/astro-core';
-import { datesOfYear, jstDateOf, weekdayOf } from './calendar-date';
+import { datesOfYear, eventDateOf, weekdayOf } from './calendar-date';
 import { ALMANAC_RANGE, type AlmanacDay } from './contract';
 import { holidaysOfYear } from './holidays';
 import { buildLunarMonths, chukiDatesOf, lunarDateOf } from './lunar';
@@ -50,7 +50,7 @@ function windowOf(year: number): UtcWindow {
 
 /** terms[longitude] の瞬間のうち、日本時間の日付が year の年にある日がちょうど 1 つならその日 */
 function onlyDateInYear(terms: TermTimes, longitude: number, year: number): string | undefined {
-  const dates = (terms[longitude] ?? []).map(jstDateOf).filter((date) => date.startsWith(`${pad4(year)}-`));
+  const dates = (terms[longitude] ?? []).map(eventDateOf).filter((date) => date.startsWith(`${pad4(year)}-`));
   return dates.length === 1 ? dates[0] : undefined;
 }
 
@@ -71,7 +71,7 @@ export function computeAlmanacYear(year: number): AstroResult<readonly AlmanacDa
   const phases = findEvents(window, new Set(['moon-phase']));
   if (!phases.ok) return phases;
 
-  const newMoonDates = newMoons.value.map(jstDateOf);
+  const newMoonDates = newMoons.value.map(eventDateOf);
   const months = buildLunarMonths(newMoonDates, chukiDatesOf(terms.value));
   if (!months.ok) return months;
 

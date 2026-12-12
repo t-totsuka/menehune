@@ -25,7 +25,7 @@
 
 ## 定義
 
-日付はすべて日本時間（UT+9h。夏時間は扱わない）。朔や節気などの瞬間は、その瞬間を含む日本時間の日に割り当てる（`src/calendar-date.ts` の `jstDateOf` だけで変換する）。根拠は `.kiro/specs/040-almanac-calendar/research.md`。
+日付はすべて日本時間（UT+9h。夏時間は扱わない）。朔や節気などの瞬間は、分に丸めた時刻を含む日本時間の日に割り当てる（`src/calendar-date.ts` の `eventDateOf` だけで変換する。030 の天文現象の窓口と同じ `roundToMinute` の規則なので、暦の相の日と 030 の現象の日がそろう）。根拠は `.kiro/specs/040-almanac-calendar/research.md`。
 
 | 項目 | 定義 | ファイル |
 |---|---|---|

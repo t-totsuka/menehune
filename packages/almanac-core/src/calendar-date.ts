@@ -2,6 +2,9 @@
 // YYYY-MM-DD の文字列だけを扱い、Date は内部で UTC としてだけ使う（ローカル時刻のメソッドを使わず、
 // 実行環境のタイムゾーンに頼らない）。瞬間から日本時間の日付と時への変換はここだけに置く。
 // 引数は呼び出し側が確かめた実在の日付と ISO の時刻であることを前提にする（対象期間は 1900〜2100 年）
+// 天文現象（節気・候・雑節の瞬間、朔、月の相）の日と時は、030 の天文現象の窓口と同じく瞬間を分に丸めてから求める
+// （eventDateOf、eventHourOf。暦の相の日と 030 の現象の日をそろえる）
+import { roundToMinute } from '@menehune/astro-core';
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -65,7 +68,22 @@ export function jstDateOf(iso: string): string {
   return fromUtcMillis(Date.parse(iso) + JST_OFFSET_MS);
 }
 
-/** ある瞬間（ISO の時刻）の日本時間の時（0〜23。社日の午前・午後の判定に使う）(5.3) */
+/** ある瞬間（ISO の時刻）の日本時間の時（0〜23） */
 export function jstHourOf(iso: string): number {
   return new Date(Date.parse(iso) + JST_OFFSET_MS).getUTCHours();
+}
+
+/** 天文現象の瞬間を分に丸めた時刻（030 の roundToMinute と同じ規則）の ISO */
+function roundedIso(iso: string): string {
+  return roundToMinute(new Date(iso)).toISOString();
+}
+
+/** 天文現象の日：瞬間を分に丸めた時刻を含む日本時間の日付（030 の現象の日と同じ規則） */
+export function eventDateOf(iso: string): string {
+  return jstDateOf(roundedIso(iso));
+}
+
+/** 天文現象の時：瞬間を分に丸めた時刻の日本時間の時（社日の午前・午後の判定に使う）(5.3) */
+export function eventHourOf(iso: string): number {
+  return jstHourOf(roundedIso(iso));
 }

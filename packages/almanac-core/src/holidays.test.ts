@@ -6,7 +6,7 @@
 // - 春分の日と秋分の日の日付は、引数として渡す値を solar-terms.ts の findTermTimes（0° と 180°）で求める
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { jstDateOf, weekdayOf } from './calendar-date';
+import { eventDateOf, weekdayOf } from './calendar-date';
 import { HOLIDAY_IDS, type HolidayId } from './contract';
 import { holidaysOfYear } from './holidays';
 import { findTermTimes } from './solar-terms';
@@ -59,7 +59,7 @@ function equinoxesOf(year: number): { spring: string; autumn: string } {
   const spring = result.value[0]?.[0];
   const autumn = result.value[180]?.[0];
   if (spring === undefined || autumn === undefined) throw new Error(`no equinox in ${String(year)}`);
-  return { spring: jstDateOf(spring), autumn: jstDateOf(autumn) };
+  return { spring: eventDateOf(spring), autumn: eventDateOf(autumn) };
 }
 
 function holidaysOf(year: number): ReadonlyMap<string, HolidayId> {

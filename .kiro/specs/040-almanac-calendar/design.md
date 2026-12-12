@@ -132,7 +132,7 @@ packages/almanac-core/
 ├── src/
 │   ├── contract.ts                     # 型と定数（AlmanacDay、ID の一覧、ALMANAC_RANGE、ALMANAC_VERIFIED_YEAR_RANGE、LUNAR_2033_PERIOD）。何も import しない
 │   ├── index.ts                        # 書き出し：contract のすべて、computeAlmanacYear、findAlmanacDays、isInAlmanacRange
-│   ├── calendar-date.ts                # 日付の文字列の加減、曜日、日の干支、年の日の一覧、瞬間を含む日本時間の日付と時（純粋な関数）
+│   ├── calendar-date.ts                # 日付の文字列の加減、曜日、日の干支、年の日の一覧、瞬間を含む日本時間の日付と時、分に丸めた天文現象の日と時（純粋な関数）
 │   ├── solar-terms.ts                  # 二十四節気と七十二候、雑節の黄経の日付（findSunLongitudeTimes を使う）
 │   ├── lunar.ts                        # 朔と中気から旧暦の月を組み、日ごとの旧暦の日付を求める。LUNAR_2033_MONTHS の表
 │   ├── rokuyo.ts                       # 旧暦の月と日から六曜
@@ -257,7 +257,7 @@ graph TB
 ```
 
 - 1 年の計算の窓は、前の年の 11 月 1 日から次の年の 5 月 1 日まで（旧暦の月の始まりと番号、年をまたぐ候を決めるため。年末の月の番号は次の年の春分の月で決まるので、窓は次の年の春分の月の終わりまで要る。2.3 の実装で見つけて直した）
-- どの瞬間も、日本時間の日付に直してから日に割り当てる（「ある瞬間を含む日」）
+- どの瞬間も、分に丸めてから日本時間の日付に直して日に割り当てる（「ある瞬間を含む日」）。030 の天文現象の窓口と同じ `roundToMinute` を使い、暦の相の日と 030 の現象の日をそろえる（レビューで見つけて直した）
 
 ## Requirements Traceability
 
@@ -413,7 +413,9 @@ export function weekdayOf(date: string): 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export function sexagenaryDayIndex(date: string): number; // 0〜59。0 が甲子。戊は index % 10 === 4
 export function datesOfYear(year: number): readonly string[];
 export function jstDateOf(iso: string): string;           // ある瞬間を含む日（日本時間）
-export function jstHourOf(iso: string): number;           // 社日の午前・午後
+export function jstHourOf(iso: string): number;           // ある瞬間の日本時間の時
+export function eventDateOf(iso: string): string;         // 天文現象の日（分に丸めてから jstDateOf）
+export function eventHourOf(iso: string): number;         // 天文現象の時（分に丸めてから。社日の午前・午後）
 
 // solar-terms.ts
 export interface TermTimes { readonly [longitudeDeg: number]: readonly string[] } // UTC の ISO の昇順
@@ -474,7 +476,7 @@ export function holidaysOfYear(year: number, equinoxDates: { spring: string; aut
 **Implementation Notes**
 - どの関数も例外を投げず、astro-core の失敗は `AstroResult` のまま返す
 - 日付の比較と加減は文字列と UTC の `Date` だけで行い、実行環境のタイムゾーンに頼らない
-- 一時の時刻（朔、節気の瞬間）は astro-core の ISO（UTC）。日本時間の日付への変換は `jstDateOf` だけで行う
+- 一時の時刻（朔、節気の瞬間）は astro-core の ISO（UTC）。日本時間の日付への変換は `eventDateOf`（分に丸めてから `jstDateOf`）だけで行う
 
 #### AlmanacAssembler（`almanac.ts`）
 

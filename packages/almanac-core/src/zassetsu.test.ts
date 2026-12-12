@@ -166,9 +166,14 @@ describe('zassetsuOfYear: 社日', () => {
     expect(datesById(zassetsuOfYear(2026, handTerms({ shunbun: '2026-03-22T03:00:00' }))).get('shanichi-spring')).toEqual(['2026-03-25']);
   });
 
-  it('同点で春分の瞬間が日本時間の午前（11:59:59）なら前の戊の日 (5.3)', () => {
-    const map = zassetsuOfYear(2026, handTerms({ shunbun: '2026-03-20T11:59:59' }));
+  it('同点で春分の瞬間が日本時間の午前（分に丸めて 11:59）なら前の戊の日 (5.3)', () => {
+    const map = zassetsuOfYear(2026, handTerms({ shunbun: '2026-03-20T11:59:29' }));
     expect(datesById(map).get('shanichi-spring')).toEqual(['2026-03-15']);
+  });
+
+  it('同点で春分の瞬間が 11:59:30 なら、030 と同じく分に丸めた 12:00 で午後とし、後の戊の日 (5.3)', () => {
+    const map = zassetsuOfYear(2026, handTerms({ shunbun: '2026-03-20T11:59:30' }));
+    expect(datesById(map).get('shanichi-spring')).toEqual(['2026-03-25']);
   });
 
   it('同点で春分の瞬間が日本時間の午後（12:00:00）なら後の戊の日 (5.3)', () => {
@@ -180,7 +185,7 @@ describe('zassetsuOfYear: 社日', () => {
     // 2019-09-23 は癸の日（前の戊は 9/18、後の戊は 9/28）
     expect(sexagenaryDayIndex('2019-09-23') % 10).toBe(9);
     expect(datesById(zassetsuOfYear(2019, handTerms({ shubun: '2019-09-23T00:00:00' }))).get('shanichi-autumn')).toEqual(['2019-09-18']);
-    expect(datesById(zassetsuOfYear(2019, handTerms({ shubun: '2019-09-23T23:59:59' }))).get('shanichi-autumn')).toEqual(['2019-09-28']);
+    expect(datesById(zassetsuOfYear(2019, handTerms({ shubun: '2019-09-23T23:59:29' }))).get('shanichi-autumn')).toEqual(['2019-09-28']);
   });
 
   // 実際の年の同点の例。春分・秋分の日時は暦要項（fixture）で確かめる
@@ -201,10 +206,10 @@ describe('zassetsuOfYear: 社日', () => {
 });
 
 describe('zassetsuOfYear: 入梅・半夏生・土用の入り', () => {
-  it('各角度の瞬間を含む日本時間の日にする。0 時をまたぐ瞬間はその日本時間の日 (5.5, 5.6)', () => {
+  it('各角度の瞬間を分に丸めた時刻を含む日本時間の日にする。0 時の手前はその日本時間の日 (5.5, 5.6)', () => {
     const terms: TermTimes = {
       80: [utc('2026-06-11T00:00:00')],
-      100: [utc('2026-07-01T23:59:59')],
+      100: [utc('2026-07-01T23:59:29')],
       297: [utc('2026-01-17T12:03:00')],
       27: [utc('2026-04-17T09:01:00')],
       117: [utc('2026-07-20T00:48:00')],
