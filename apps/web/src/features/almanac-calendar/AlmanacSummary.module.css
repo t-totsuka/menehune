@@ -1,0 +1,57 @@
+/*
+ * 日の詳細の暦の要約と注記（design.md「表示の部品」の AlmanacSummary、AlmanacNotes）。
+ * モック集の components.css の mk-almanac-summary（__items、__item、__holiday、__provisional）を移した。
+ * 値はトークンだけを使う。値はすべて文字で出し、予定の祝日は文字の「予定」を破線の枠で囲む（色だけに頼らない）
+ */
+
+.items {
+  display: grid;
+  gap: var(--space-2xs) var(--space-md);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 1 項目：見出しと値を横に並べる */
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-sm);
+  align-items: baseline;
+  padding-block: var(--space-2xs);
+  border-block-end: var(--border-width-thin) solid var(--color-border);
+}
+
+.item dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.item dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.holiday {
+  color: var(--color-holiday);
+  font-weight: var(--font-weight-bold);
+}
+
+.provisional {
+  padding-inline: var(--space-2xs);
+  border: var(--border-width-thin) dashed currentColor;
+  border-radius: var(--radius-sm);
+  color: var(--color-provisional);
+  font-size: var(--font-size-sm);
+}
+
+/* 注記（AlmanacNotes）：030 の AccuracyNote と同じ見え方 */
+.notes {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

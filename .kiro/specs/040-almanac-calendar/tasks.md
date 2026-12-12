@@ -144,7 +144,7 @@
   - _Depends: 4.2_
   - _Requirements: 3.3, 3.4, 4.4, 6.3, 6.5, 7.4, 7.5, 7.7_
 
-- [ ] 4.4 日の詳細の暦の要約と注記の部品を作る
+- [x] 4.4 日の詳細の暦の要約と注記の部品を作る
   - 暦の要約を、六曜、旧暦、月齢（相の日は印と名前、それ以外は月の形）、七十二候（「名前（n日目）」）を毎日、二十四節気・雑節・祝日（予定の印）を値のある日だけ出す定義の一覧で作る
   - 照合した範囲の外の注記と、2033 年問題の注記を、表示する日に応じて出す部品を作る
   - 完了状態：部品のテストで、毎日の項目、値のない項目が見出しごと出ないこと、七十二候の形、月の形、2 つの注記の出し分けが日英で確かめられる
@@ -217,3 +217,4 @@
 - 4.1: `features/almanac-calendar/load.ts` は `LoadResult` を 030 から import せずに同じ形で書き出す（030 の load.ts は next/headers を読むため）。止めた要求も `error.fetch` を返すので、4.5 の MonthCalendar は `signal.aborted` を見て結果を捨てる
 - 4.2: `month.ts` は `todayInTokyo` を `../astronomy-events/dates` から、`day-text.ts` は `eventTitle`・`eventTone` を `../astronomy-events/event-text` から直接 import する（030 の入口は next/headers を読むため。4.5・4.6 の Client の部品も同じく直接 import する）。`shiftMonth`・`canMove` は `parseMonth` を通した月を前提にする
 - 4.3: `DayCell` の props は `{ day, events, today, variant? }`（`full`／`compact`）。印は中で `marksOf` から求めるので、現象の取得に失敗したら `events=[]` を渡す。`dayDetailHref(date)` を書き出す。`aria-current="date"` はマスに付けていないので、4.5 で td に付ける。`MoonIcon`・`CalendarLegend` は `DayCell.module.css` を使う
+- 4.4: `AlmanacNotes` の props は応答の形 `{ accuracy: { verified }, days: { lunar: { ambiguous } }[] }`（4.5 は月の全日、5.2 は 1 日を渡す）。`AlmanacSummary`・`AlmanacNotes` は `'use client'` で useT を使い、注記の CSS は `AlmanacSummary.module.css`。要約に天文現象は入れない（5.2 で 030 の `DayEventsSection` を並べる）
