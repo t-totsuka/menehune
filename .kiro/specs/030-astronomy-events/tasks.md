@@ -137,7 +137,7 @@
   - _Depends: 3.2_
   - _Requirements: 11.1, 11.2, 11.3_
 
-- [ ] 4.3 現象の行、種類のアイコン、その日の現象、注記と警告の部品を作る
+- [x] 4.3 現象の行、種類のアイコン、その日の現象、注記と警告の部品を作る
   - 現象の 1 行（日時、過去の印、今日からの日数、種類のアイコンと名前、現象の名前）を、モック集の一覧の行と同じ構造と見た目（トークンだけの CSS。行の CSS はこのタスクが持ち、一覧の枠の CSS は 4.5 が持つ）で作る。過去は文字の印と破線で示し、日数を出さない
   - 8 種類のアイコンを作る（7 種類はモック集の形、留は新しい形。装飾として読み上げない）
   - その日の天文現象（日数と過去の印なし、0 件なら何も描かない）、照合で確かめた範囲の外の注記、取得の失敗の警告（読み上げられる警告）を作る
@@ -225,3 +225,4 @@
 - 3.2：astro-core の 1 年の速さのテストは、温めのあとでも並列の実行で 13 回中 2 回 1 秒を超えた（1146〜1185 ms）。3 回測って最も短い時間を比べ、時間切れを 15 秒にした（10 回続けて通過）
 - 4.1：Web の `validatePeriod` は API の規則を書き写したもの（API の検証と 514,089 組で一致を確かめた）。片方を変えたらもう片方も直す。`'invalid-date'`（`<input type="date">` を空にしたときなど）に当たるキーは design にないので、4.5 は既存の `error.required`（{field} に開始日・終了日の欄の名前）で案内し、新しいキーは足さない。`from-after-to` は `event-list.period-invalid`、`longer-than-year` は `event-list.period-too-long`
 - 4.2：`loadEvents`／`loadRiseSet` は緯度経度を小数 6 桁に丸めて送る（API の `decimalDegrees` は指数の表記を受け付けないため）。`kinds: []` を渡すと `kinds=` になって 400（`error.validation`）。今の設計では空の配列が渡る経路はないが、4.5／4.6 で種類を全部外した場合は送らずに空の表示にする
+- 4.3：EventItem、AccuracyNote、LoadError は Client と Server の両方から使うので `'use client'`（useT／useFormatDate）。DayEvents の `ol` の `.items`、AccuracyNote の `.note`、LoadError の `.error` は EventItem.module.css にある。4.5 の EventList は `.items` を使い回すか、自分の CSS に書くかを決める
