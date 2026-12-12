@@ -57,10 +57,12 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
 | 型 | `docker compose run --rm -w /workspace api pnpm typecheck` | `pnpm typecheck` |
 | ESLint（依存の向きを含む） | `docker compose run --rm -w /workspace api pnpm lint` | `pnpm lint` |
 | 単体テスト | `docker compose run --rm -w /workspace api pnpm test` | `pnpm test` |
+| 性能のテストだけ（要件 8.5。基準は `PERF_BUDGET_MS`、既定 1000ms） | `docker compose run --rm -w /workspace api pnpm test:perf` | `pnpm test:perf` |
 | 結合テスト（DB が要る） | `docker compose run --rm -w /workspace api pnpm test:integration` | `pnpm test:integration` |
 | 静的な検査（辞書、トークン、コントラスト） | `docker compose run --rm -w /workspace api pnpm check` | `pnpm check` |
 | E2E（Playwright） | `docker compose --profile e2e run --rm e2e` | `pnpm test:e2e`（中身は左と同じ） |
 
+- **カバレッジ**：`pnpm test:coverage` は計測で遅くなるので、性能のテスト（名前に `perf 8.5` を含むもの）を飛ばします（`PERF_SKIP=1`）。CI は続けて `pnpm test:perf` を計測なしで動かし、要件の 3 秒（`PERF_BUDGET_MS=3000`）を確かめます。
 - **E2E**：
   - Web が healthy になるのを待ってから、Compose の中のブラウザで `http://web:3000` を開きます。
   - `e2e` のあとに書いた引数は `playwright test` に渡ります（例：`docker compose --profile e2e run --rm e2e e2e/layout.spec.ts -g "7.9"`）。

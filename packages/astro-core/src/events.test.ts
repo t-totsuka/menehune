@@ -1,6 +1,6 @@
 // 現象をまとめて並べる探索（design.md「EventFinder」）の単体テスト (1.1, 2.1, 3.1, 8.5)。
 // 全種類の 1 年の結果が時刻の昇順（同じ時刻は ASTRO_EVENT_KINDS の順）に並ぶこと、種類を絞るとその種類だけに
-// なること、窓の前後を 1 日ずつ広げて探すこと、全種類の 1 年が 1 秒未満で終わることを確かめる
+// なること、窓の前後を 1 日ずつ広げて探すこと、全種類の 1 年が基準の時間（既定 1 秒）未満で終わることを確かめる
 import { describe, expect, it } from 'vitest';
 import { ASTRO_EVENT_KINDS, type AstroEvent, type AstroEventKind, type UtcWindow } from './contract';
 import { compareEvents, findEvents } from './events';
@@ -22,20 +22,14 @@ function isOrdered(a: AstroEvent, b: AstroEvent): boolean {
   return ASTRO_EVENT_KINDS.indexOf(a.kind) <= ASTRO_EVENT_KINDS.indexOf(b.kind);
 }
 
-describe('findEvents', () => {
-  it('returns every kind for a year, in ascending time order, in under a second (8.5)', () => {
-    // 最初の呼び出しの準備（JIT や計算ライブラリの表）を測る時間から外すため、短い窓で一度温めてから測る。
-    // 全体のテストは並列に走り、ほかのワーカーの負荷で 1 回の測定がぶれるので、3 回測って最も短い時間を比べる
-    events({ start: YEAR_2027.start, end: new Date(YEAR_2027.start.getTime() + 7 * DAY_MS) }, ALL_KINDS);
-    let all: readonly AstroEvent[] = [];
-    let elapsedMs = Number.POSITIVE_INFINITY;
-    for (let run = 0; run < 3; run += 1) {
-      const startedAt = performance.now();
-      all = events(YEAR_2027, ALL_KINDS);
-      elapsedMs = Math.min(elapsedMs, performance.now() - startedAt);
-    }
+// 性能の検査（8.5）の切り替え。カバレッジを測る実行（PERF_SKIP=1）では計測が遅くなるので飛ばす。
+// 基準は既定で 1 秒（手元で要件の 3 秒に余裕があることを見る）。CI の test:perf は PERF_BUDGET_MS=3000（要件そのもの）
+const PERF_SKIP = process.env['PERF_SKIP'] === '1';
+const PERF_BUDGET_MS = Number(process.env['PERF_BUDGET_MS'] ?? '1000');
 
-    expect(elapsedMs).toBeLessThan(1000);
+describe('findEvents', () => {
+  it('returns every kind for a year, in ascending time order (8.5)', () => {
+    const all = events(YEAR_2027, ALL_KINDS);
     expect(new Set(all.map((event) => event.kind))).toEqual(ALL_KINDS);
     for (let i = 1; i < all.length; i += 1) {
       const previous = all[i - 1];
@@ -45,8 +39,21 @@ describe('findEvents', () => {
     }
     // 1 年に朔弦望は 49〜50 件ほど（広げた 2 日を含む）
     expect(all.filter((event) => event.kind === 'moon-phase').length).toBeGreaterThanOrEqual(48);
-    // 3 回の測定と温めで、並列の負荷の下では既定の 5 秒に近づくので、時間切れを延ばす
   }, 15_000);
+
+  it.skipIf(PERF_SKIP)('computes every kind for a year within the budget (perf 8.5)', () => {
+    // 最初の呼び出しの準備（JIT や計算ライブラリの表）を測る時間から外すため、短い窓で一度温めてから測る。
+    // 全体のテストは並列に走り、ほかのワーカーの負荷で 1 回の測定がぶれるので、3 回測って最も短い時間を比べる
+    events({ start: YEAR_2027.start, end: new Date(YEAR_2027.start.getTime() + 7 * DAY_MS) }, ALL_KINDS);
+    let elapsedMs = Number.POSITIVE_INFINITY;
+    for (let run = 0; run < 3; run += 1) {
+      const startedAt = performance.now();
+      events(YEAR_2027, ALL_KINDS);
+      elapsedMs = Math.min(elapsedMs, performance.now() - startedAt);
+    }
+    expect(elapsedMs).toBeLessThan(PERF_BUDGET_MS);
+    // 3 回の測定と温めで、並列の負荷の下では既定の 5 秒に近づくので、時間切れを延ばす
+  }, 30_000);
 
   it('returns only the selected kinds', () => {
     const phases = events(YEAR_2027, new Set<AstroEventKind>(['moon-phase']));

@@ -601,7 +601,7 @@ interface RiseSetResponse {
 ```
 
 - 入力の検証（`astronomy-schemas.ts`、zod）：日付は `isCalendarDate`、`from ≤ to`、`to` は「`from` の 1 年後の前日」以前、`kinds` は既知の値だけで重複可、`lat` は −90〜90、`lon` は −180〜180、`tz` は `Intl` が受け付ける名前。誤りは `validationHook` で `bad_request`（`fields` に項目名）（8.3）
-- 性能（8.5）：1 年の全種類の計算を結合なしの単体テストで測り、1 秒未満を確かめる（3 秒の要件に余裕を持たせる）
+- 性能（8.5）：1 年の全種類の計算を結合なしの単体テストで測り、基準の時間未満を確かめる（`PERF_BUDGET_MS`、既定 1 秒）。カバレッジを測る `pnpm test:coverage` は計測で遅くなるので性能のテストを飛ばし（`PERF_SKIP=1`）、CI は計測なしの `pnpm test:perf` で要件そのものの 3 秒（`PERF_BUDGET_MS=3000`）を確かめる。手元の既定の 1 秒は、3 秒の要件に余裕があることを見るため
 
 **Implementation Notes**
 - `app.ts` のチェーンに `.route('/astronomy', astronomyEventsRoute({ logger: deps.logger }))` を足す。ルートは DB を使わないので DB は受け取らず、`logger` だけを受け取る（計算できなかったときの warn のログ。Monitoring）
@@ -769,7 +769,7 @@ export function DayEventsSection(props: { readonly date: string }): Promise<JSX.
 - 1 か月の期間で 200、`at` の昇順、`at` が分に丸められ `date` が日本時間（8.1, 9.4）
 - 期間の向き、366 日、未知の種類、不正な緯度とタイムゾーンで 400 と `fields`（8.3）
 - 範囲の外の年で `accuracy.verified: false`（9.2）。計算できない日付の `bad_request`（9.3）
-- 認証なしで 200（8.4）。1 年の全種類が 1 秒未満（8.5）
+- 認証なしで 200（8.4）。1 年の全種類が基準の時間（既定 1 秒、CI は 3 秒）未満（8.5）
 
 ### Component Tests（`*.test.tsx`、jsdom）
 - EventList：全種類の初期の選択、期間の誤りの案内と `aria-invalid`、種類を外すと件数が変わる、取得の失敗・429・400 の文言、空の表示（6.3–6.7, 11.1–11.3）
@@ -790,6 +790,6 @@ export function DayEventsSection(props: { readonly date: string }): Promise<JSX.
 - 個人の情報を扱わない。地点の値はログに出さない（要求のログは経路だけで、クエリを含めない 020 の形のまま）
 
 ## Performance & Scalability
-- 目標：1 年の全種類の計算が API の中で 1 秒未満（要件 8.5 の 3 秒）。実測は findEvents が約 0.46〜0.54 秒、動いている API で約 0.46〜0.49 秒（astro-core の README）
+- 目標：1 年の全種類の計算が API の中で 1 秒未満（要件 8.5 の 3 秒。CI のマシンは遅いので、CI では 3 秒を確かめる）。実測は findEvents が約 0.46〜0.54 秒、動いている API で約 0.46〜0.49 秒（astro-core の README）
 - 保存しない。同じ期間の要求が多いときの負荷は、利用回数の制限で抑える。必要になったら、計算の結果をメモリに置くことを、改訂として検討する
 - Web の Client の束に計算ライブラリを入れない（contract のサブパスだけを読む）

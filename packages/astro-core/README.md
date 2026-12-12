@@ -47,7 +47,7 @@ astronomy-engine の標準の関数と国立天文台の定義が違う所は、
 
 ## 性能（要件 8.5）
 
-全種類の 1 年の `findEvents` は約 0.5 秒かかる（design.md の見積もり 200ms 程度より大きい。接近の走査が約 0.38 秒）。要件 8.5 は API の応答で 3 秒以内、テストは 1 秒未満を確かめる（`src/events.test.ts`、API の `astronomy-events.test.ts`）。
+全種類の 1 年の `findEvents` は約 0.5 秒かかる（design.md の見積もり 200ms 程度より大きい。接近の走査が約 0.38 秒）。要件 8.5 は API の応答で 3 秒以内、テストは基準の時間未満を確かめる（`src/events.test.ts`、API の `astronomy-events.test.ts`。名前に `perf 8.5` を含む 2 件）（`PERF_BUDGET_MS`、既定 1 秒）。カバレッジを測る `pnpm test:coverage` は計測で遅くなるので性能のテストを飛ばし（`PERF_SKIP=1`）、CI は計測なしの `pnpm test:perf` で要件そのものの 3 秒（`PERF_BUDGET_MS=3000`）を確かめる。
 
 2026-12-12 に、開発中の Compose の API（`tsx watch`）へ `GET /api/astronomy/events?from=YYYY-01-01&to=YYYY-12-31`（全種類、約 180 件）を curl で送った応答の時間（`time_total`）は 0.46〜0.49 秒（2027 年に 5 回、2026 年と 2028 年に 1 回ずつ）。保存はせず、要求ごとに計算する。
 
