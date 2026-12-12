@@ -137,7 +137,7 @@
   - _Depends: 1.4, 1.5, 4.1_
   - _Requirements: 3.3, 7.2, 7.3, 7.5, 7.9, 7.10, 10.4_
 
-- [ ] 4.3 1 日のマス、凡例、月の形の部品を作る
+- [x] 4.3 1 日のマス、凡例、月の形の部品を作る
   - 1 日のマスを、PC の形（日付のリンク、曜日、今日、祝日の名前と「予定」、六曜、旧暦、相の印と名前、月齢、印の一覧）と、狭い幅の形（日付、「祝」、相の印、印の記号と読み上げの文）で作る。土日と祝日は属性を付け、色だけによらない
   - 凡例（祝日、予定の祝日、4 種類の印、4 つの相）と、相の印と月齢から描く月の形（装飾）を作る。構造とクラスの意味はモック集に合わせ、値はトークンだけ
   - 完了状態：部品のテストで、2 つの形の内容、予定の印、土日・祝日の属性と文字、印の順、日の詳細へのリンク、月の形が読み上げから外れていることが確かめられる
@@ -216,3 +216,4 @@
 - 3.1: `test:perf` は `-t "perf [0-9]"`（perf 8.5 の 2 件と perf 9.4）。`docs/development.md` の 60・65 行目はまだ perf 8.5 だけの記述なので 5.5 で直す。今日の差し替えは `almanacRoute({ logger, now })` の `now`（app.ts は logger だけを渡す）
 - 4.1: `features/almanac-calendar/load.ts` は `LoadResult` を 030 から import せずに同じ形で書き出す（030 の load.ts は next/headers を読むため）。止めた要求も `error.fetch` を返すので、4.5 の MonthCalendar は `signal.aborted` を見て結果を捨てる
 - 4.2: `month.ts` は `todayInTokyo` を `../astronomy-events/dates` から、`day-text.ts` は `eventTitle`・`eventTone` を `../astronomy-events/event-text` から直接 import する（030 の入口は next/headers を読むため。4.5・4.6 の Client の部品も同じく直接 import する）。`shiftMonth`・`canMove` は `parseMonth` を通した月を前提にする
+- 4.3: `DayCell` の props は `{ day, events, today, variant? }`（`full`／`compact`）。印は中で `marksOf` から求めるので、現象の取得に失敗したら `events=[]` を渡す。`dayDetailHref(date)` を書き出す。`aria-current="date"` はマスに付けていないので、4.5 で td に付ける。`MoonIcon`・`CalendarLegend` は `DayCell.module.css` を使う
