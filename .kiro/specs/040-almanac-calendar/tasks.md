@@ -124,7 +124,7 @@
   - _Requirements: 6.3, 8.7, 9.1, 9.2, 9.3, 9.4, 9.5, 10.1_
 
 - [ ] 4. Web の部品
-- [ ] 4.1 暦と月の天文現象の読み込みを作る
+- [x] 4.1 暦と月の天文現象の読み込みを作る
   - Server と Client のどちらのクライアントでも使える、期間の暦と期間の天文現象の読み込みを作る。止める信号を受け取り、失敗は API の誤りの文言のキー、例外は通信の失敗のキーにする
   - 完了状態：単体テストで、成功、400、429（利用回数の制限のキー）、例外、止めた要求が、それぞれ期待どおりの結果になる
   - _Depends: 3.1_
@@ -214,3 +214,4 @@
 - 2.7: 入口は `computeAlmanacYear`、`findAlmanacDays`（期間の長さは確かめない。1 年以内の検証は API の 3.1）、`isInAlmanacRange`。祝日の「予定」の印は API が付ける。1 年の計算は約 20ms。1900〜2100 年の全年が not-computable にならないことは手元で確かめただけで、テストには入っていない（約 3.5 秒）
 - 2.8: 照合は `src/naoj.test.ts`（253 件）。正午月齢は、暦要項の朔がちょうど 12:00（分の丸め）の日だけ前後どちらの朔からの値も認める（2016-06-05 の 1 日だけ）。1900〜2100 年の全年が not-computable にならないテストは `almanac.test.ts` にある（約 3.5 秒）
 - 3.1: `test:perf` は `-t "perf [0-9]"`（perf 8.5 の 2 件と perf 9.4）。`docs/development.md` の 60・65 行目はまだ perf 8.5 だけの記述なので 5.5 で直す。今日の差し替えは `almanacRoute({ logger, now })` の `now`（app.ts は logger だけを渡す）
+- 4.1: `features/almanac-calendar/load.ts` は `LoadResult` を 030 から import せずに同じ形で書き出す（030 の load.ts は next/headers を読むため）。止めた要求も `error.fetch` を返すので、4.5 の MonthCalendar は `signal.aborted` を見て結果を捨てる
