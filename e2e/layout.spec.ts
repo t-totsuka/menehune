@@ -105,7 +105,6 @@ test.describe('共通レイアウト（広い幅）', () => {
   const PENDING: [string, string][] = [
     ['/', 'screen.top.title'],
     ['/calendar', 'screen.calendar-month.title'],
-    ['/astro-events', 'screen.astro-events.title'],
     ['/star-chart', 'screen.star-chart.title'],
     ['/my-posts', 'screen.my-posts.title'],
     ['/settings', 'screen.settings.title'],
@@ -124,7 +123,7 @@ test.describe('共通レイアウト（広い幅）', () => {
     });
   }
 
-  test('ヘッダーのリンクをたどると準備中のページが開く (7.11)', async ({ page }) => {
+  test('ヘッダーのリンクをたどるとそのページが開く (7.11)', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('navigation', { name: msg('nav.main') }).getByRole('link', { name: msg('nav.astro-events') }).click();
     await expect(page).toHaveURL(/\/astro-events$/);

@@ -10,6 +10,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@menehune/astro-core": "workspace:*",
     "@menehune/design-tokens": "workspace:*",
     "@menehune/i18n": "workspace:*",
     "@menehune/shared": "workspace:*",

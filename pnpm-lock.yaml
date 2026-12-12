@@ -218,6 +218,9 @@ importers:
       '@hono/zod-validator':
         specifier: 0.9.1
         version: 0.9.1(hono@4.13.24)(zod@4.6.7)
+      '@menehune/astro-core':
+        specifier: workspace:*
+        version: link:../../packages/astro-core
       '@menehune/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -243,6 +246,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@menehune/astro-core':
+        specifier: workspace:*
+        version: link:../../packages/astro-core
       '@menehune/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
@@ -286,6 +292,12 @@ importers:
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
+
+  packages/astro-core:
+    dependencies:
+      astronomy-engine:
+        specifier: 2.1.19
+        version: 2.1.19
 
   packages/db:
     dependencies:
@@ -1487,6 +1499,9 @@ packages:
 
   ast-v8-to-istanbul@1.0.8:
     resolution: {integrity: sha512-lPdpagk13ANXV+HClJEpCZM7kUsl5XcvgqKzZhaj6Ve1ZFICcY2sGhAN1n1vT0tML6EclT7bfVgTxqL57Gkpow==}
+
+  astronomy-engine@2.1.19:
+    resolution: {integrity: sha512-8yWKNf7UeNbH458h3sAJ6ZgAjE5jTXp/mNNRFoC20j2SHwZIjAQeEsBB2Q3uCFRaTCCJRv33K2XhkhZQMXoX6w==}
 
   balanced-match@4.0.4:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
@@ -3147,6 +3162,8 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       estree-walker: 3.0.3
       js-tokens: 10.0.2
+
+  astronomy-engine@2.1.19: {}
 
   balanced-match@4.0.4: {}
 

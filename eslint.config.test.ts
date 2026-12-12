@@ -27,6 +27,22 @@ describe('dependency direction', () => {
     // A package that no rule names yet (e.g. packages/astro-core from a later spec) is still guarded.
     ['packages/new-pkg/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
     ['packages/new-pkg/src/x.ts', "import { x } from '../../../apps/api/src/app';"],
+    // astro-core depends on astronomy-engine only: no workspace package, no apps/* (030 design.md "Allowed Dependencies").
+    ['packages/astro-core/src/x.ts', "import type { ErrorCode } from '@menehune/shared';"],
+    ['packages/astro-core/src/x.ts', "import { x } from '@menehune/i18n';"],
+    ['packages/astro-core/scripts/x.ts', "import { x } from '@menehune/shared';"],
+    ['packages/astro-core/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
+    ['packages/astro-core/src/x.ts', "import { x } from '../../../apps/web/src/env';"],
+    // Its src/ runs the same on the server and in the browser (5.3): no Node built-in modules.
+    ['packages/astro-core/src/x.ts', "import { readFileSync } from 'node:fs';"],
+    ['packages/astro-core/src/x.ts', "import { readFileSync } from 'fs';"],
+    ['packages/astro-core/src/x.ts', "import { join } from 'path';"],
+    ['packages/astro-core/src/x.ts', "export { x } from 'node:path';"],
+    // The web app reads the contract subpath only; the computing entry stays on the API.
+    ['apps/web/src/x.ts', "import { findEvents } from '@menehune/astro-core';"],
+    ['apps/web/src/x.ts', "import type { AstroResult } from '@menehune/astro-core';"],
+    ['apps/web/src/x.ts', "import { attempt } from '../../../packages/astro-core/src/result';"],
+    ['apps/web/src/x.ts', "import { attempt } from '@menehune/astro-core/src/result';"],
   ])('rejects %s importing: %s', async (filePath, code) => {
     expect(await ruleIds(`${code}\nexport {};\n`, filePath)).toContain(VIOLATION);
   });
@@ -39,6 +55,16 @@ describe('dependency direction', () => {
     ['apps/web/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
     // An external package with "web" in its path is not mistaken for apps/web.
     ['apps/api/src/x.ts', "import { x } from 'some-lib/web/client';"],
+    ['packages/astro-core/src/x.ts', "import { Body } from 'astronomy-engine';"],
+    ['packages/astro-core/src/x.ts', "import { attempt } from './result';"],
+    // scripts/ (manual fixture import) is not shipped and may use Node.
+    ['packages/astro-core/scripts/x.ts', "import { readFileSync } from 'node:fs';"],
+    // Its tests run only under Vitest on Node and may read files (e.g. contract.test.ts).
+    ['packages/astro-core/src/x.test.ts', "import { readFileSync } from 'node:fs';"],
+    ['apps/web/src/x.ts', "import { TOKYO_OBSERVER } from '@menehune/astro-core/contract';"],
+    ['apps/web/src/x.ts', "import type { AstroEvent } from '@menehune/astro-core/contract';"],
+    ['apps/api/src/x.ts', "import { findEvents } from '@menehune/astro-core';"],
+    ['apps/api/src/x.ts', "import type { AstroEvent } from '@menehune/astro-core/contract';"],
   ])('allows %s importing: %s', async (filePath, code) => {
     expect(await ruleIds(`${code}\nexport {};\n`, filePath)).not.toContain(VIOLATION);
   });
@@ -46,6 +72,19 @@ describe('dependency direction', () => {
   it('only allows a type-only import of the API from the web app', async () => {
     const ids = await ruleIds("import { createApp } from '@menehune/api/app';\nexport {};\n", 'apps/web/src/x.ts');
     expect(ids).toContain('@typescript-eslint/no-restricted-imports');
+  });
+
+  it.each(['process.env.TZ', "Buffer.from('x')", 'global.x'])(
+    'rejects the Node global in astro-core src/: %s',
+    async (expr) => {
+      const ids = await ruleIds(`export const x = ${expr};\n`, 'packages/astro-core/src/x.ts');
+      expect(ids).toContain('no-restricted-globals');
+    },
+  );
+
+  it('allows Node globals in astro-core scripts/', async () => {
+    const ids = await ruleIds('export const x = process.argv;\n', 'packages/astro-core/scripts/x.ts');
+    expect(ids).not.toContain('no-restricted-globals');
   });
 
   it('does not lint the mockups', async () => {

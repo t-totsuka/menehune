@@ -1,0 +1,128 @@
+/*
+ * 天文現象の 1 行と、行の部品の見た目（design.md「EventItem」「EventKindIcon」「DayEvents」「AccuracyNote」「LoadError」）。
+ * モック集の components.css の mk-event、mk-event__icon、mk-event-list__error を移した。値はトークンだけを使う。
+ * 一覧の枠（絞り込み、件数、空の表示）は EventList.module.css が持つ
+ */
+
+/* 行の並び（DayEvents の ol。モック集の mk-event-list__items） */
+.items {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 1 行：狭い幅では 1 列、600px（--bp-sm）から日時・種類・現象の名前の 3 列。左の太い線が色の区分 */
+.event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2xs) var(--space-md);
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-event-planet);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.event[data-tone="moon"] {
+  border-inline-start-color: var(--color-event-moon);
+}
+
+@media (min-width: 600px) {
+  .event {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
+    align-items: baseline;
+  }
+}
+
+.at {
+  font-variant-numeric: tabular-nums;
+}
+
+.kind {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.title {
+  font-weight: var(--font-weight-medium);
+}
+
+/* 過去の行（6.5）：日時の前の文字の印に加えて、破線と淡い文字にする（色だけに頼らない） */
+.event[data-past] {
+  border-inline-start-style: dashed;
+}
+
+.event[data-past] .at,
+.event[data-past] .title {
+  color: var(--color-text-muted);
+}
+
+.past {
+  display: inline-block;
+  padding-inline: var(--space-xs);
+  border: var(--border-default);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+/* 今日からの日数（6.6）：日時の後ろの文字。過去の行でも本文の色で、「5日後」の途中で折り返さない */
+.relative {
+  display: inline-block;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+/* 種類のアイコン：線と塗りは currentColor で、行の色の区分（moon／planet）の色 */
+.icon {
+  display: inline-block;
+  inline-size: var(--font-size-md);
+  block-size: var(--font-size-md);
+  margin-inline-end: var(--space-xs);
+  vertical-align: middle;
+  color: var(--color-event-planet);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.event[data-tone="moon"] .icon {
+  color: var(--color-event-moon);
+}
+
+.icon .iconFill {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* 置くための部品（RiseSetSection、DayEventsSection）：注記と本体を縦に並べる */
+.section {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+/* 照合で確かめた範囲の外の注記（9.2）。RiseSetSection の東京を基準にする注記（7.4）も同じ見た目 */
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* 取得の失敗の警告（11.1） */
+.error {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+}

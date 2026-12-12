@@ -62,7 +62,7 @@
 ## Specs (dependency order)
 - [x] 010-ui-mockups -- 主要画面の静的モック（SVG/HTML）・デザイントークン・日英表記の確定。Dependencies: none
 - [x] 020-platform-foundation -- pnpm モノレポ、Docker Compose（Next.js / API / PostgreSQL+PostGIS）、i18n 基盤、共通レイアウト、出典表示ページ。Dependencies: 010-ui-mockups
-- [ ] 030-astronomy-events -- astro-core 共有パッケージと、惑星現象・月の朔望/上下弦/最北最南/近地点遠地点・日月出没の計算 API と表示。Dependencies: 020-platform-foundation
+- [x] 030-astronomy-events -- astro-core 共有パッケージと、惑星現象・月の朔望/上下弦/最北最南/近地点遠地点・日月出没の計算 API と表示。Dependencies: 020-platform-foundation
 - [ ] 040-almanac-calendar -- 六曜・旧暦・月齢・二十四節気・七十二候・雑節・祝日の計算とカレンダー画面。Dependencies: 020-platform-foundation, 030-astronomy-events
 - [ ] 050-star-chart -- 指定日時・地点の全天星図（自作 d3-geo/Canvas、BSC 恒星、星座線、惑星・月）。Dependencies: 030-astronomy-events
 - [ ] 060-auth-users -- Google OAuth2（Better Auth、最小スコープ）、セッション、ユーザ設定（既定の公開範囲、返信のお知らせの受け取り）、管理者ロール。Dependencies: 020-platform-foundation

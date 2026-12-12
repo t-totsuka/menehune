@@ -57,10 +57,12 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
 | 型 | `docker compose run --rm -w /workspace api pnpm typecheck` | `pnpm typecheck` |
 | ESLint（依存の向きを含む） | `docker compose run --rm -w /workspace api pnpm lint` | `pnpm lint` |
 | 単体テスト | `docker compose run --rm -w /workspace api pnpm test` | `pnpm test` |
+| 性能のテストだけ（要件 8.5。基準は `PERF_BUDGET_MS`、既定 1000ms） | `docker compose run --rm -w /workspace api pnpm test:perf` | `pnpm test:perf` |
 | 結合テスト（DB が要る） | `docker compose run --rm -w /workspace api pnpm test:integration` | `pnpm test:integration` |
 | 静的な検査（辞書、トークン、コントラスト） | `docker compose run --rm -w /workspace api pnpm check` | `pnpm check` |
 | E2E（Playwright） | `docker compose --profile e2e run --rm e2e` | `pnpm test:e2e`（中身は左と同じ） |
 
+- **カバレッジ**：`pnpm test:coverage` は計測で遅くなるので、性能のテスト（名前に `perf 8.5` を含むもの）を飛ばします（`PERF_SKIP=1`）。CI は続けて `pnpm test:perf` を計測なしで動かし、要件の 3 秒（`PERF_BUDGET_MS=3000`）を確かめます。
 - **E2E**：
   - Web が healthy になるのを待ってから、Compose の中のブラウザで `http://web:3000` を開きます。
   - `e2e` のあとに書いた引数は `playwright test` に渡ります（例：`docker compose --profile e2e run --rm e2e e2e/layout.spec.ts -g "7.9"`）。
@@ -132,6 +134,19 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
    - `shared` はどこにも依存しません。
 4. 使う側の `package.json` に `"@menehune/{name}": "workspace:*"` を足し、依存を入れ直します（次の「依存を足す」）。
 
+#### 天文計算（`packages/astro-core`）
+
+天文現象と日月の出没を、国立天文台 暦計算室と同じ定義で求めるパッケージです。説明は `packages/astro-core/README.md` にあります。
+
+- **依存**：astronomy-engine（版を固定）だけに依存し、ほかの `@menehune/*` には依存しません。`src/` は Node 固有のモジュールとグローバルを使いません（ブラウザでも動かすため。ESLint が検査します）。
+- **入口**：
+  - `@menehune/astro-core`：計算の関数。API（`apps/api`）が使います。
+  - `@menehune/astro-core/contract`：型と定数だけ（astronomy-engine を読みません）。Web（`apps/web`）はこの入口だけを使い、計算の結果は API から受け取ります。Web から本体を import すると ESLint が落とします（計算ライブラリを Client の束に入れないため）。
+- **国立天文台との照合**：`src/naoj.test.ts` が `fixtures/naoj/{year}.json` と照らし合わせます（`pnpm test` に入ります）。
+  - fixture を取り込み直す、または年を足す手順は `packages/astro-core/fixtures/naoj/README.md` にあります。年を足したら `src/contract.ts` の `VERIFIED_YEAR_RANGE.to` を広げます。
+  - `VERIFIED_YEAR_RANGE.to` が「今年（日本時間）の翌年」より前になると、`pnpm check` が取り込みを促す警告を出します（警告だけで、検査は落ちません）。
+  - astronomy-engine の版を変えるときの手順は、README の「計算ライブラリの版を変えるとき」です（次の「依存を足す」も参照）。
+
 ### 依存を足す
 
 コンテナの中の pnpm で足します（ホストの pnpm で足すと、動いているサービスが落ちます。「ホストの pnpm の注意」を参照）。
@@ -143,6 +158,7 @@ docker compose run --rm --no-deps deps pnpm add <パッケージ>@<版> --filter
 - 版は固定します（`^` を付けない）。
 - 公開されたばかりの版（目安は 1 日以内）は使いません。
 - `@playwright/test` の版を変えるときは、`compose.yaml` の `e2e` のイメージ（`mcr.microsoft.com/playwright:v{版}-noble`）も同じ版にします。違うとブラウザが見つかりません。
+- `astronomy-engine`（`@menehune/astro-core`）の版を変えるときは、国立天文台の資料との照合のテスト（`packages/astro-core/src/naoj.test.ts`）を含む `pnpm test` が通ることを確かめます。手順は `packages/astro-core/README.md` の「計算ライブラリの版を変えるとき」。
 
 ## 4. 規約
 

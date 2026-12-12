@@ -1,0 +1,1013 @@
+{
+  "year": 2020,
+  "sources": [
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2020/rekiyou203.html",
+      "fetchedAt": "2026-12-11T16:49:36.250Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2020/rekiyou202.html",
+      "fetchedAt": "2026-12-11T16:49:38.363Z"
+    },
+    {
+      "section": "phenomena",
+      "url": "https://eco.mtk.nao.ac.jp/cgi-bin/koyomi/cande/phenomena_f.cgi?year=2020",
+      "fetchedAt": "2026-12-11T16:49:38.363Z"
+    }
+  ],
+  "moonPhases": [
+    {
+      "type": "first-quarter",
+      "jst": "2020-01-03T13:45"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-01-11T04:21"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-01-17T21:58"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-01-25T06:42"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-02-02T10:42"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-02-09T16:33"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-02-16T07:17"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-02-24T00:32"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-03-03T04:57"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-03-10T02:48"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-03-16T18:34"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-03-24T18:28"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-04-01T19:21"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-04-08T11:35"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-04-15T07:56"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-04-23T11:26"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-05-01T05:38"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-05-07T19:45"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-05-14T23:03"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-05-23T02:39"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-05-30T12:30"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-06-06T04:12"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-06-13T15:24"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-06-21T15:41"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-06-28T17:16"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-07-05T13:44"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-07-13T08:29"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-07-21T02:33"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-07-27T21:33"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-08-04T00:59"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-08-12T01:45"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-08-19T11:42"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-08-26T02:58"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-09-02T14:22"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-09-10T18:26"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-09-17T20:00"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-09-24T10:55"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-10-02T06:05"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-10-10T09:40"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-10-17T04:31"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-10-23T22:23"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-10-31T23:49"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-11-08T22:46"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-11-15T14:07"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-11-22T13:45"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-11-30T18:30"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2020-12-08T09:37"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2020-12-15T01:17"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2020-12-22T08:41"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2020-12-30T12:28"
+    }
+  ],
+  "solsticesEquinoxes": [
+    {
+      "longitude": 0,
+      "jst": "2020-03-20T12:50"
+    },
+    {
+      "longitude": 90,
+      "jst": "2020-06-21T06:44"
+    },
+    {
+      "longitude": 180,
+      "jst": "2020-09-22T22:31"
+    },
+    {
+      "longitude": 270,
+      "jst": "2020-12-21T19:02"
+    }
+  ],
+  "phenomena": [
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-01-02T10:30",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-01-10T15:03",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-01-11T00:19",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2020-01-11T16:22",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "saturn"
+      ],
+      "jst": "2020-01-14T00:15",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-01-14T05:21",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-01-23T12:34",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-01-30T06:27",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-02-07T01:09",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-02-10T23:00",
+      "precision": "hour"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-02-11T05:28",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-02-16T19:15",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-02-19T17:54",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-02-26T10:45",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-02-26T20:34",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-03-05T10:34",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "neptune"
+      ],
+      "jst": "2020-03-08T21:23",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-03-09T17:05",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-03-10T15:30",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-03-17T23:01",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-03-24T11:00",
+      "precision": "hour"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-03-25T00:23",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2020-03-25T07:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-04-01T18:13",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-04-08T03:09",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-04-14T06:00",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-04-21T04:00",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "uranus"
+      ],
+      "jst": "2020-04-26T18:01",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-04-29T00:22",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-05-05T06:41",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-05-06T12:03",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-05-11T15:14",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2020-05-11T18:27",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2020-05-13T19:16",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2020-05-15T03:28",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-05-18T16:45",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-05-26T06:13",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-06-03T12:38",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2020-06-04T02:44",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-06-04T22:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-06-08T01:23",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-06-15T09:57",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-06-18T04:31",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-06-22T12:55",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2020-06-24T03:24",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2020-06-25T03:08",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-06-30T11:13",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-07-01T11:53",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-07-05T10:35",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-07-12T15:56",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-07-13T04:27",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2020-07-14T16:58",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-07-19T20:51",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2020-07-21T07:28",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-07-23T00:00",
+      "precision": "hour"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-07-25T14:02",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-08-01T17:44",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-08-09T22:50",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2020-08-13T09:00",
+      "precision": "hour"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2020-08-16T01:54",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-08-16T05:39",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-08-18T00:07",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-08-21T19:57",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-08-28T23:04",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-09-06T15:29",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mars"
+      ],
+      "jst": "2020-09-10T02:47",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2020-09-12T05:26",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-09-12T14:23",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2020-09-13T08:55",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-09-18T22:48",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-09-25T04:11",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2020-09-29T11:51",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-10-02T01:00",
+      "precision": "hour"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-10-04T02:22",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-10-09T22:05",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "mars"
+      ],
+      "jst": "2020-10-14T08:26",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-10-14T13:31",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-10-17T08:46",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-10-22T11:04",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-10-26T03:23",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-10-31T03:45",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2020-11-01T00:53",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-11-03T17:21",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-11-06T04:30",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-11-11T02:00",
+      "precision": "hour"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-11-14T20:43",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mars"
+      ],
+      "jst": "2020-11-16T04:23",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-11-18T20:33",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-11-27T09:29",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2020-11-29T18:05",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-12-03T10:23",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-12-13T05:42",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-12-16T07:25",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2020-12-20T12:26",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-12-25T01:31",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2020-12-30T16:54",
+      "precision": "minute"
+    }
+  ]
+}

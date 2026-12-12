@@ -25,7 +25,7 @@ function headingsOf(level: number) {
 }
 
 describe('章立てのデータ (9.1, 9.2)', () => {
-  it('出典表示はモック集と同じ 6 章で、本 spec では項目が空', () => {
+  it('出典表示はモック集と同じ 6 章で、天文の章のほかは項目が空', () => {
     expect(ATTRIBUTION_SECTIONS.map((s) => [s.id, s.headingKey])).toEqual([
       ['almanac', 'screen.attribution.almanac'],
       ['astronomy', 'screen.attribution.astronomy'],
@@ -34,7 +34,27 @@ describe('章立てのデータ (9.1, 9.2)', () => {
       ['map', 'screen.attribution.map'],
       ['weather', 'screen.attribution.weather'],
     ]);
-    expect(ATTRIBUTION_SECTIONS.every((s) => s.entries.length === 0)).toBe(true);
+    const others = ATTRIBUTION_SECTIONS.filter((s) => s.id !== 'astronomy');
+    expect(others.every((s) => s.entries.length === 0 && s.noteKey === undefined)).toBe(true);
+  });
+
+  it('天文の章は astronomy-engine と国立天文台 暦計算室の 2 件と、時刻の精度の注記を持つ (030 の 9.5)', () => {
+    const astronomy = ATTRIBUTION_SECTIONS.find((s) => s.id === 'astronomy');
+    expect(astronomy?.entries).toEqual([
+      {
+        nameKey: 'attribution.astronomy.engine.name',
+        providerKey: 'attribution.astronomy.engine.provider',
+        license: 'MIT',
+        url: 'https://github.com/cosinekitty/astronomy',
+      },
+      {
+        nameKey: 'attribution.astronomy.naoj.name',
+        providerKey: 'attribution.astronomy.naoj.provider',
+        license: '(C) 国立天文台',
+        url: 'https://eco.mtk.nao.ac.jp/koyomi/',
+      },
+    ]);
+    expect(astronomy?.noteKey).toBe('attribution.astronomy.accuracy');
   });
 
   it('プライバシーポリシーはモック集と同じ 7 章で、本 spec では文面がない', () => {
@@ -52,15 +72,30 @@ describe('章立てのデータ (9.1, 9.2)', () => {
 });
 
 describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
-  it('題名と 6 章の見出しを出し、すべての章に準備中の表示を出す', async () => {
+  it('題名と 6 章の見出しを出し、天文の章に 2 件と精度の注記を、ほかの章に準備中の表示を出す (030 の 9.5)', async () => {
     const { default: Page } = await import('../../app/attribution/page');
     renderWithI18n(<Page />);
     expect(headingsOf(1)).toEqual([ja['screen.attribution.title']]);
     expect(headingsOf(2)).toEqual(ATTRIBUTION_SECTIONS.map((s) => ja[s.headingKey]));
-    for (const region of screen.getAllByRole('region')) {
+    expect(screen.getAllByRole('region')).toHaveLength(6);
+    const astronomy = screen.getByRole('region', { name: ja['screen.attribution.astronomy'] });
+    const defs = within(astronomy).getAllByRole('definition').map((d) => d.textContent);
+    expect(defs).toEqual([
+      ja['attribution.astronomy.engine.name'],
+      ja['attribution.astronomy.engine.provider'],
+      'MIT',
+      'https://github.com/cosinekitty/astronomy',
+      ja['attribution.astronomy.naoj.name'],
+      ja['attribution.astronomy.naoj.provider'],
+      '(C) 国立天文台',
+      'https://eco.mtk.nao.ac.jp/koyomi/',
+    ]);
+    expect(within(astronomy).getByText(ja['attribution.astronomy.accuracy'])).toBeTruthy();
+    expect(within(astronomy).queryByText(PENDING_SECTION)).toBeNull();
+    for (const section of ATTRIBUTION_SECTIONS.filter((s) => s.id !== 'astronomy')) {
+      const region = screen.getByRole('region', { name: ja[section.headingKey] });
       expect(within(region).getByText(PENDING_SECTION)).toBeTruthy();
     }
-    expect(screen.getAllByRole('region')).toHaveLength(6);
   });
 
   it('項目が 1 つある章は、名前、提供元、ライセンス、リンクを出し、準備中の表示を出さない', () => {
@@ -106,7 +141,33 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
     const { default: Page } = await import('../../app/attribution/page');
     renderWithI18n(<Page />, { locale: 'en' });
     expect(headingsOf(1)).toEqual([en['screen.attribution.title']]);
-    expect(screen.getAllByText(en['pending.section'])).toHaveLength(6);
+    expect(screen.getAllByText(en['pending.section'])).toHaveLength(5);
+    expect(screen.getByText(en['attribution.astronomy.accuracy'])).toBeTruthy();
+  });
+
+  it('注記のある章は章の末尾に注記を出し、注記のない章は出さない (030 の 9.5)', () => {
+    const entry = {
+      nameKey: 'attribution.astronomy.engine.name',
+      providerKey: 'attribution.astronomy.engine.provider',
+      license: 'MIT',
+      url: 'https://example.com/engine',
+    } as const;
+    const sections: AttributionSection[] = [
+      {
+        id: 'astronomy',
+        headingKey: 'screen.attribution.astronomy',
+        entries: [entry],
+        noteKey: 'attribution.astronomy.accuracy',
+      },
+      { id: 'weather', headingKey: 'screen.attribution.weather', entries: [entry] },
+    ];
+    renderWithI18n(<AttributionView sections={sections} />);
+    const note = ja['attribution.astronomy.accuracy'];
+    const astronomy = screen.getByRole('region', { name: ja['screen.attribution.astronomy'] });
+    expect(astronomy.lastElementChild?.textContent).toBe(note);
+    const weather = screen.getByRole('region', { name: ja['screen.attribution.weather'] });
+    expect(within(weather).queryByText(note)).toBeNull();
+    expect(weather.lastElementChild?.tagName).toBe('DL');
   });
 });
 

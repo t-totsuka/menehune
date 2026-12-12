@@ -1,0 +1,1014 @@
+{
+  "year": 2022,
+  "sources": [
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2022/rekiyou223.html",
+      "fetchedAt": "2026-12-11T16:50:19.686Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2022/rekiyou222.html",
+      "fetchedAt": "2026-12-11T16:50:20.701Z"
+    },
+    {
+      "section": "phenomena",
+      "url": "https://eco.mtk.nao.ac.jp/cgi-bin/koyomi/cande/phenomena_f.cgi?year=2022",
+      "fetchedAt": "2026-12-11T16:50:20.701Z"
+    }
+  ],
+  "moonPhases": [
+    {
+      "type": "new-moon",
+      "jst": "2022-01-03T03:33"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-01-10T03:11"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-01-18T08:48"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-01-25T22:41"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-02-01T14:46"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-02-08T22:50"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-02-17T01:57"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-02-24T07:32"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-03-03T02:35"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-03-10T19:45"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-03-18T16:18"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-03-25T14:37"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-04-01T15:24"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-04-09T15:48"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-04-17T03:55"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-04-23T20:56"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-05-01T05:28"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-05-09T09:21"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-05-16T13:14"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-05-23T03:43"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-05-30T20:30"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-06-07T23:48"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-06-14T20:52"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-06-21T12:11"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-06-29T11:52"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-07-07T11:14"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-07-14T03:38"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-07-20T23:19"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-07-29T02:55"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-08-05T20:07"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-08-12T10:36"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-08-19T13:36"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-08-27T17:17"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-09-04T03:08"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-09-10T18:59"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-09-18T06:52"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-09-26T06:55"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-10-03T09:14"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-10-10T05:55"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-10-18T02:15"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-10-25T19:49"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-11-01T15:37"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-11-08T20:02"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-11-16T22:27"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-11-24T07:57"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-11-30T23:37"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2022-12-08T13:08"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2022-12-16T17:56"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2022-12-23T19:17"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2022-12-30T10:21"
+    }
+  ],
+  "solsticesEquinoxes": [
+    {
+      "longitude": 0,
+      "jst": "2022-03-21T00:33"
+    },
+    {
+      "longitude": 90,
+      "jst": "2022-06-21T18:14"
+    },
+    {
+      "longitude": 180,
+      "jst": "2022-09-23T10:04"
+    },
+    {
+      "longitude": 270,
+      "jst": "2022-12-22T06:48"
+    }
+  ],
+  "phenomena": [
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-01-02T07:56",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-01-02T22:35",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-01-07T20:00",
+      "precision": "hour"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2022-01-09T09:48",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-01-14T10:03",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-01-14T18:26",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-01-16T19:18",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2022-01-19T04:52",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-01-23T19:28",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2022-01-29T16:59",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-01-30T08:23",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-01-30T16:11",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-02-04T07:17",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "saturn"
+      ],
+      "jst": "2022-02-05T04:05",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-02-11T11:37",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-02-13T01:46",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-02-17T06:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-02-26T15:32",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-02-27T07:25",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "jupiter"
+      ],
+      "jst": "2022-03-05T23:06",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-03-11T08:04",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-03-12T09:14",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "neptune"
+      ],
+      "jst": "2022-03-13T20:43",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2022-03-20T18:00",
+      "precision": "hour"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-03-24T08:37",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-03-25T20:53",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-04-03T08:11",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-04-08T04:11",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-04-08T17:14",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-04-20T00:13",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-04-22T02:38",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-04-29T17:00",
+      "precision": "hour"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "uranus"
+      ],
+      "jst": "2022-05-05T16:22",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-05-05T21:46",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-05-06T00:54",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-05-11T07:37",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-05-18T00:27",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-05-19T10:23",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-05-22T04:18",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-06-02T07:30",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-06-02T10:13",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-06-03T09:27",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2022-06-05T23:01",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-06-15T08:23",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-06-15T20:02",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-06-17T00:00",
+      "precision": "hour"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2022-06-29T08:05",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-06-29T13:04",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-06-29T15:08",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-07-13T06:18",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-07-13T18:06",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-07-17T04:38",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-07-26T18:18",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-07-26T19:22",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2022-07-29T20:47",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-08-09T15:34",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-08-11T02:09",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2022-08-15T02:11",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-08-23T00:08",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-08-23T06:52",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2022-08-25T00:13",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-08-28T01:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-09-05T22:52",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-09-08T03:19",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-09-10T04:48",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2022-09-17T07:21",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-09-19T07:11",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-09-19T23:43",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-09-23T15:50",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2022-09-27T04:33",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-10-01T23:50",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-10-03T04:29",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-10-05T01:34",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-10-09T06:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-10-16T15:14",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-10-17T19:20",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2022-10-23T06:17",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2022-10-23T17:32",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-10-29T23:36",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-10-30T10:05",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mars"
+      ],
+      "jst": "2022-10-30T19:54",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-11-09T01:42",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2022-11-09T17:26",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-11-12T23:21",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-11-14T15:40",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2022-11-24T21:42",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-11-26T10:31",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-11-26T17:33",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2022-12-04T19:02",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "mars"
+      ],
+      "jst": "2022-12-08T14:42",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-12-10T06:26",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-12-12T09:28",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-12-22T00:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-12-24T03:22",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2022-12-24T17:27",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2022-12-29T11:54",
+      "precision": "minute"
+    }
+  ]
+}

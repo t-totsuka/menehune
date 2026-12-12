@@ -1,0 +1,963 @@
+{
+  "year": 2019,
+  "sources": [
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2019/rekiyou193.html",
+      "fetchedAt": "2026-12-11T16:49:31.238Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2019/rekiyou192.html",
+      "fetchedAt": "2026-12-11T16:49:32.374Z"
+    },
+    {
+      "section": "phenomena",
+      "url": "https://eco.mtk.nao.ac.jp/cgi-bin/koyomi/cande/phenomena_f.cgi?year=2019",
+      "fetchedAt": "2026-12-11T16:49:33.401Z"
+    }
+  ],
+  "moonPhases": [
+    {
+      "type": "new-moon",
+      "jst": "2019-01-06T10:28"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-01-14T15:46"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-01-21T14:16"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-01-28T06:10"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-02-05T06:04"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-02-13T07:26"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-02-20T00:54"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-02-26T20:28"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-03-07T01:04"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-03-14T19:27"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-03-21T10:43"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-03-28T13:10"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-04-05T17:50"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-04-13T04:06"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-04-19T20:12"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-04-27T07:18"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-05-05T07:45"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-05-12T10:12"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-05-19T06:11"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-05-27T01:34"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-06-03T19:02"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-06-10T14:59"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-06-17T17:31"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-06-25T18:46"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-07-03T04:16"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-07-09T19:55"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-07-17T06:38"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-07-25T10:18"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-08-01T12:12"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-08-08T02:31"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-08-15T21:29"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-08-23T23:56"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-08-30T19:37"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-09-06T12:10"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-09-14T13:33"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-09-22T11:41"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-09-29T03:26"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-10-06T01:47"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-10-14T06:08"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-10-21T21:39"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-10-28T12:38"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-11-04T19:23"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-11-12T22:34"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-11-20T06:11"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-11-27T00:06"
+    },
+    {
+      "type": "first-quarter",
+      "jst": "2019-12-04T15:58"
+    },
+    {
+      "type": "full-moon",
+      "jst": "2019-12-12T14:12"
+    },
+    {
+      "type": "last-quarter",
+      "jst": "2019-12-19T13:57"
+    },
+    {
+      "type": "new-moon",
+      "jst": "2019-12-26T14:13"
+    }
+  ],
+  "solsticesEquinoxes": [
+    {
+      "longitude": 0,
+      "jst": "2019-03-21T06:58"
+    },
+    {
+      "longitude": 90,
+      "jst": "2019-06-22T00:54"
+    },
+    {
+      "longitude": 180,
+      "jst": "2019-09-23T16:50"
+    },
+    {
+      "longitude": 270,
+      "jst": "2019-12-22T13:19"
+    }
+  ],
+  "phenomena": [
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "saturn"
+      ],
+      "jst": "2019-01-02T14:50",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-01-06T03:42",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2019-01-06T14:00",
+      "precision": "hour"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2019-01-07T11:25",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-01-09T13:29",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-01-20T08:19",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-01-22T04:59",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-01-30T11:52",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-02-02T09:46",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-02-05T18:29",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-02-16T18:56",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-02-19T18:03",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-02-27T10:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-03-01T15:18",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-03-04T20:26",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-03-05T14:27",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "neptune"
+      ],
+      "jst": "2019-03-07T10:00",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-03-15T10:48",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-03-16T03:02",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-03-20T04:48",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-03-27T20:43",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-03-28T21:55",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-04-01T09:14",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2019-04-11T02:03",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-04-12T05:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-04-12T09:01",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-04-17T07:05",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "uranus"
+      ],
+      "jst": "2019-04-23T08:07",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-04-25T06:18",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-04-29T03:20",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2019-04-30T11:28",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-05-09T14:46",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-05-14T06:53",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-05-21T22:07",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-05-22T15:38",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-05-26T22:27",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-06-05T21:59",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-06-08T08:15",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2019-06-11T00:28",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-06-19T00:28",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2019-06-22T13:00",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-06-23T16:50",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-06-24T08:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-07-03T07:04",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-07-05T14:00",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-07-07T13:25",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2019-07-10T02:07",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-07-16T07:43",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-07-21T08:59",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-07-21T21:34",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-07-30T17:10",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-08-01T03:50",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-08-02T16:11",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-08-10T08:00",
+      "precision": "hour"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "jupiter"
+      ],
+      "jst": "2019-08-12T01:27",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-08-12T13:23",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2019-08-12T14:32",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "venus"
+      ],
+      "jst": "2019-08-14T15:07",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-08-17T19:49",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-08-27T02:49",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-08-31T00:53",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "mars"
+      ],
+      "jst": "2019-09-02T19:42",
+      "precision": "minute"
+    },
+    {
+      "type": "superior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-09-04T10:40",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-09-08T18:36",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2019-09-10T16:24",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-09-13T22:32",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "saturn"
+      ],
+      "jst": "2019-09-18T15:14",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-09-23T10:51",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-09-28T11:24",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-10-06T01:01",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-10-11T03:29",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-east",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-10-20T13:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-10-20T17:07",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-10-26T19:39",
+      "precision": "minute"
+    },
+    {
+      "type": "opposition",
+      "bodies": [
+        "uranus"
+      ],
+      "jst": "2019-10-28T17:15",
+      "precision": "minute"
+    },
+    {
+      "type": "station-retrograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-11-01T05:32",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-11-02T09:33",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-11-07T17:36",
+      "precision": "minute"
+    },
+    {
+      "type": "inferior-conjunction",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-11-12T00:22",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-11-16T22:54",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-11-20T23:30",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-11-23T16:41",
+      "precision": "minute"
+    },
+    {
+      "type": "station-prograde",
+      "bodies": [
+        "neptune"
+      ],
+      "jst": "2019-11-28T05:15",
+      "precision": "minute"
+    },
+    {
+      "type": "greatest-elongation-west",
+      "bodies": [
+        "mercury"
+      ],
+      "jst": "2019-11-28T19:00",
+      "precision": "hour"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-11-29T19:34",
+      "precision": "minute"
+    },
+    {
+      "type": "apogee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-12-05T13:08",
+      "precision": "minute"
+    },
+    {
+      "type": "max-north",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-12-14T05:58",
+      "precision": "minute"
+    },
+    {
+      "type": "perigee",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-12-19T05:25",
+      "precision": "minute"
+    },
+    {
+      "type": "max-south",
+      "bodies": [
+        "moon"
+      ],
+      "jst": "2019-12-27T05:08",
+      "precision": "minute"
+    },
+    {
+      "type": "conjunction",
+      "bodies": [
+        "sun",
+        "jupiter"
+      ],
+      "jst": "2019-12-28T03:25",
+      "precision": "minute"
+    }
+  ]
+}
