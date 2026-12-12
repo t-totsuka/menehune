@@ -1,0 +1,72 @@
+/*
+ * 月のカレンダー（design.md「MonthCalendar」）。モック集の components.css の mk-calendar__nav、
+ * mk-calendar__note、mk-calendar__grid を移した。値はトークンだけを使う。
+ * 土日は曜日の見出しの文字（と data-weekday の色）で、今日は td の aria-current の枠とマスの「今日」の文字で示す。
+ * 狭い幅（600px 未満）の格子への切り替えは 4.6 で足す
+ */
+
+.calendar {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+/* 月の移動（前の月、今月、次の月） */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* 不正な月の案内（7.9） */
+.notice {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* 警告、注記、表、凡例 */
+.body {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+/* PC の表：7 列の固定の幅 */
+.grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.grid th {
+  padding: var(--space-xs);
+  border-block-end: var(--border-width-thick) solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+.grid th[data-weekday="sun"] {
+  color: var(--color-sunday);
+}
+
+.grid th[data-weekday="sat"] {
+  color: var(--color-saturday);
+}
+
+.grid td {
+  padding: var(--space-xs);
+  border: var(--border-default);
+  vertical-align: top;
+}
+
+.grid td.blank {
+  background-color: var(--color-surface-muted);
+}
+
+.grid td[aria-current="date"] {
+  outline: var(--border-width-thick) solid var(--color-accent);
+  outline-offset: calc(-1 * var(--border-width-thick));
+}

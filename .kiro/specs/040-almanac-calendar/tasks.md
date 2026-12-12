@@ -151,7 +151,7 @@
   - _Depends: 4.3_
   - _Requirements: 3.3, 3.4, 4.5, 8.2, 8.3, 10.1, 10.2_
 
-- [ ] 4.5 月のカレンダーの部品の、月の移動と読み込みと PC の表を作る
+- [x] 4.5 月のカレンダーの部品の、月の移動と読み込みと PC の表を作る
   - 初めの月の暦と現象を受け取り、PC の表（月曜始まり、見えない表題、曜日の見出し）を 1 日のマスで描き、照合の範囲の外と 2033 年問題の注記と凡例を出す
   - 「前の月」「今月」「次の月」で、前の要求を止め、URL の月を書き換え（ほかのパラメータは残す）、暦と現象を並行して取り直して描き直し、表示中の月を読み上げる。範囲の端では移動を選べなくする。初めの表示では URL を書き換えない
   - 暦の取得の失敗では前の月の格子を残して 030 の警告の部品を出し、URL を書き換えない。現象だけの失敗では暦を描いて印を出せなかったことを出す。不正な月の案内を出す
@@ -218,3 +218,4 @@
 - 4.2: `month.ts` は `todayInTokyo` を `../astronomy-events/dates` から、`day-text.ts` は `eventTitle`・`eventTone` を `../astronomy-events/event-text` から直接 import する（030 の入口は next/headers を読むため。4.5・4.6 の Client の部品も同じく直接 import する）。`shiftMonth`・`canMove` は `parseMonth` を通した月を前提にする
 - 4.3: `DayCell` の props は `{ day, events, today, variant? }`（`full`／`compact`）。印は中で `marksOf` から求めるので、現象の取得に失敗したら `events=[]` を渡す。`dayDetailHref(date)` を書き出す。`aria-current="date"` はマスに付けていないので、4.5 で td に付ける。`MoonIcon`・`CalendarLegend` は `DayCell.module.css` を使う
 - 4.4: `AlmanacNotes` の props は応答の形 `{ accuracy: { verified }, days: { lunar: { ambiguous } }[] }`（4.5 は月の全日、5.2 は 1 日を渡す）。`AlmanacSummary`・`AlmanacNotes` は `'use client'` で useT を使い、注記の CSS は `AlmanacSummary.module.css`。要約に天文現象は入れない（5.2 で 030 の `DayEventsSection` を並べる）
+- 4.5: 表示中の年月の h2 は `MonthCalendar` の中で描く（Client の移動に追わせるため）。5.1 のページは h1 だけにし、h2 を重ねない。URL は暦の取得の成功の後に `history.replaceState(null, '', url)` で書く（失敗した月を書かないため。sequence 図の順とは違う）。PC の表は `FullGrid` に分けてあり、4.6 はその横に狭い幅の格子を足す
