@@ -381,3 +381,219 @@ describe('MonthCalendar（取得の失敗と案内）(7.9, 12.1, 12.2, 12.3)', (
     await waitFor(() => expect(caption()).toBe(monthYear('2027-04', 'en')));
   });
 });
+
+// ---- 狭い幅の格子と選んだ日の要約（7.7、7.8） ----
+// 600px 未満への切り替えは CSS（jsdom は media query を評価しない）なので、ここでは DOM の構造と操作を確かめる
+
+const gridLabel = (month: string, locale: Locale = 'ja'): string => raw(locale, 'calendar.grid-label').replace('{month}', monthYear(month, locale));
+const compactGrid = (month = '2027-03', locale: Locale = 'ja'): HTMLElement => screen.getByRole('grid', { name: gridLabel(month, locale) });
+const dayButton = (date: string): HTMLButtonElement => {
+  const button = document.querySelector<HTMLButtonElement>(`[role="grid"] button[data-date="${date}"]`);
+  if (button === null) throw new Error(`no day button ${date}`);
+  return button;
+};
+/** 選ばれている日（aria-selected="true" の td の中のボタンの日付） */
+const selectedDates = (): string[] =>
+  Array.from(document.querySelectorAll('[role="grid"] td[aria-selected="true"] button')).map((button) => button.getAttribute('data-date') ?? '');
+const summary = (locale: Locale = 'ja'): HTMLElement => screen.getByRole('region', { name: raw(locale, 'calendar.summary-label') });
+const press = (date: string, key: string): boolean => fireEvent.keyDown(dayButton(date), { key });
+
+describe('MonthCalendar（狭い幅の格子）(7.8)', () => {
+  it.each<Locale>(['ja', 'en'])('小さなマスの grid を、表示中の年月の名前と月曜始まりの曜日の見出しで出す（%s）', (locale) => {
+    renderCalendar({}, locale);
+    const grid = compactGrid('2027-03', locale);
+    expect(grid.tagName).toBe('TABLE');
+    expect(grid.closest('[data-layout="compact"]')).not.toBeNull();
+    const headers = Array.from(grid.querySelectorAll('thead th'));
+    expect(headers.map((th) => th.getAttribute('data-weekday'))).toEqual(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
+    const expected = Array.from({ length: 7 }, (_, i) => formatDate(`2024-01-0${i + 1}`, 'weekday', { locale }));
+    expect(headers.map((th) => th.textContent)).toEqual(expected);
+  });
+
+  it('各日は小さなマス（compact）を中に持つボタンで、月の外は空のマス。今日の td に aria-current="date"', () => {
+    renderCalendar();
+    const grid = compactGrid();
+    const rows = Array.from(grid.querySelectorAll('tbody tr'));
+    expect(rows).toHaveLength(5);
+    const cells = rows.flatMap((row) => Array.from(row.querySelectorAll('td')));
+    expect(cells).toHaveLength(35);
+    const buttons = Array.from(grid.querySelectorAll('button'));
+    expect(buttons).toHaveLength(31);
+    expect(buttons.every((button) => button.getAttribute('type') === 'button')).toBe(true);
+    expect(buttons.every((button) => button.querySelector('[data-day-cell][data-compact][role="img"]') !== null)).toBe(true);
+    expect(cells.slice(31).every((td) => td.querySelector('button') === null && !td.hasAttribute('aria-selected'))).toBe(true);
+    const current = cells.filter((td) => td.getAttribute('aria-current') === 'date');
+    expect(current).toEqual([cells[14]]);
+    // ボタンの名前は小さなマスの読み上げの文（日付の長い形を含む）
+    expect(dayButton('2027-03-10').querySelector('[role="img"]')?.getAttribute('aria-label')).toContain(
+      formatDate('2027-03-10', 'date-long', { locale: 'ja' }),
+    );
+    // 天文現象の印は小さなマスにも出す
+    expect(dayButton('2027-03-10').querySelector('[data-mark="event"]')).not.toBeNull();
+  });
+
+  it('最初に選ぶ日は、今日がその月にあれば今日。選んだ日のボタンだけが Tab で入れる（roving tabindex）', () => {
+    renderCalendar();
+    expect(selectedDates()).toEqual(['2027-03-15']);
+    const grid = compactGrid();
+    const tds = Array.from(grid.querySelectorAll('td')).filter((td) => td.querySelector('button') !== null);
+    expect(tds.filter((td) => td.getAttribute('aria-selected') === 'false')).toHaveLength(30);
+    const focusable = Array.from(grid.querySelectorAll('button')).filter((button) => button.tabIndex === 0);
+    expect(focusable).toEqual([dayButton('2027-03-15')]);
+    expect(Array.from(grid.querySelectorAll('button')).filter((button) => button.getAttribute('tabindex') === '-1')).toHaveLength(30);
+  });
+
+  it('今日がその月になければ、最初に選ぶ日は 1 日', () => {
+    renderCalendar({ initialMonth: '2027-05', initialAlmanac: ok(almanacOf('2027-05')), initialEvents: ok(eventsOf('2027-05')) });
+    expect(selectedDates()).toEqual(['2027-05-01']);
+    expect(dayButton('2027-05-01').tabIndex).toBe(0);
+  });
+
+  it('矢印キーで ±1 日、±7 日、Home／End で週の始まりと終わりの日を選び、選んだ日にフォーカスを移す', () => {
+    renderCalendar();
+    // 2027-03-15 は月曜日
+    const steps: [string, string, string][] = [
+      ['2027-03-15', 'ArrowRight', '2027-03-16'],
+      ['2027-03-16', 'ArrowDown', '2027-03-23'],
+      ['2027-03-23', 'ArrowLeft', '2027-03-22'],
+      ['2027-03-22', 'ArrowUp', '2027-03-15'],
+      ['2027-03-15', 'End', '2027-03-21'],
+      ['2027-03-21', 'Home', '2027-03-15'],
+    ];
+    for (const [from, key, to] of steps) {
+      dayButton(from).focus();
+      const notPrevented = press(from, key);
+      expect(notPrevented).toBe(false);
+      expect(selectedDates()).toEqual([to]);
+      expect(document.activeElement).toBe(dayButton(to));
+      expect(dayButton(to).tabIndex).toBe(0);
+      expect(dayButton(from).tabIndex).toBe(-1);
+    }
+  });
+
+  it('月の端では、月の外へ出ずに 1 日か月末で止まる', () => {
+    // 2027-05-01 は土曜日、31 日は月曜日
+    renderCalendar({ initialMonth: '2027-05', initialAlmanac: ok(almanacOf('2027-05')), initialEvents: ok(eventsOf('2027-05')) });
+    for (const key of ['ArrowLeft', 'ArrowUp', 'Home']) {
+      press('2027-05-01', key);
+      expect(selectedDates()).toEqual(['2027-05-01']);
+    }
+    press('2027-05-03', 'ArrowUp');
+    expect(selectedDates()).toEqual(['2027-05-01']);
+    press('2027-05-28', 'ArrowDown');
+    expect(selectedDates()).toEqual(['2027-05-31']);
+    for (const key of ['ArrowRight', 'ArrowDown', 'End']) {
+      press('2027-05-31', key);
+      expect(selectedDates()).toEqual(['2027-05-31']);
+    }
+    // 31 日は月曜日（週の始まり）なので、Home では動かない。上の End は週の終わり（6 月 6 日）が月の外なので月末で止まる
+    press('2027-05-31', 'Home');
+    expect(selectedDates()).toEqual(['2027-05-31']);
+    // 週の始まり（月曜）が月の前なら、1 日で止まる（1 日は土曜日）
+    press('2027-05-02', 'Home');
+    expect(selectedDates()).toEqual(['2027-05-01']);
+    press('2027-05-26', 'End');
+    expect(selectedDates()).toEqual(['2027-05-30']);
+  });
+
+  it('ほかのキーは扱わない（既定の動作を止めない）', () => {
+    renderCalendar();
+    expect(press('2027-03-15', 'Enter')).toBe(true);
+    expect(press('2027-03-15', 'a')).toBe(true);
+    expect(selectedDates()).toEqual(['2027-03-15']);
+  });
+
+  it('日のボタンを押すと、その日を選ぶ', () => {
+    renderCalendar();
+    fireEvent.click(dayButton('2027-03-03'));
+    expect(selectedDates()).toEqual(['2027-03-03']);
+    expect(dayButton('2027-03-03').tabIndex).toBe(0);
+    expect(document.activeElement).toBe(dayButton('2027-03-03'));
+  });
+});
+
+describe('MonthCalendar（選んだ日の要約）(7.7, 7.8)', () => {
+  it.each<Locale>(['ja', 'en'])('格子の下に、選んだ日の日付の見出し、1 日のマス（PC の形）、日の詳細へのリンクを出す（%s）', (locale) => {
+    renderCalendar({}, locale);
+    const panel = summary(locale);
+    expect(panel.getAttribute('aria-live')).toBe('polite');
+    expect(within(panel).getByRole('heading', { level: 3 }).textContent).toBe(formatDate('2027-03-15', 'date-long', { locale }));
+    const cell = panel.querySelector('[data-day-cell]');
+    expect(cell).not.toBeNull();
+    expect(cell?.hasAttribute('data-compact')).toBe(false);
+    expect(within(panel).getByText(raw(locale, 'calendar.today'))).toBeTruthy();
+    const link = within(panel).getByRole('link', { name: raw(locale, 'calendar.open-day-detail') });
+    expect(link.getAttribute('href')).toBe('/calendar/2027-03-15');
+    // 要約は格子のあと
+    expect(compactGrid('2027-03', locale).compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('選ぶ日を変えると、要約もその日にする', () => {
+    renderCalendar();
+    press('2027-03-15', 'ArrowLeft');
+    press('2027-03-14', 'ArrowUp');
+    const panel = summary();
+    expect(within(panel).getByRole('heading', { level: 3 }).textContent).toBe(formatDate('2027-03-07', 'date-long', { locale: 'ja' }));
+    expect(within(panel).getByRole('link', { name: raw('ja', 'calendar.open-day-detail') }).getAttribute('href')).toBe('/calendar/2027-03-07');
+    expect(within(panel).queryByText(raw('ja', 'calendar.today'))).toBeNull();
+    fireEvent.click(dayButton('2027-03-10'));
+    expect(within(summary()).getByRole('heading', { level: 3 }).textContent).toBe(formatDate('2027-03-10', 'date-long', { locale: 'ja' }));
+    // 選んだ日の天文現象の印も出す
+    expect(summary().querySelector('[data-mark="event"]')).not.toBeNull();
+  });
+
+  it('月を移ったら選ぶ日を決め直す（今日のない月は 1 日、今日の月は今日）', async () => {
+    renderCalendar();
+    fireEvent.click(dayButton('2027-03-20'));
+    fireEvent.click(navButton(NEXT));
+    await waitFor(() => expect(caption()).toBe(monthYear('2027-04')));
+    expect(compactGrid('2027-04')).toBeTruthy();
+    expect(selectedDates()).toEqual(['2027-04-01']);
+    expect(within(summary()).getByRole('link', { name: raw('ja', 'calendar.open-day-detail') }).getAttribute('href')).toBe('/calendar/2027-04-01');
+    fireEvent.click(dayButton('2027-04-09'));
+    fireEvent.click(navButton(THIS));
+    await waitFor(() => expect(caption()).toBe(monthYear('2027-03')));
+    expect(selectedDates()).toEqual(['2027-03-15']);
+    expect(within(summary()).getByRole('heading', { level: 3 }).textContent).toBe(formatDate('2027-03-15', 'date-long', { locale: 'ja' }));
+  });
+
+  it('選んだ月に戻っても、前にその月で選んだ日ではなく、最初に選ぶ日にする', async () => {
+    renderCalendar();
+    fireEvent.click(dayButton('2027-03-20'));
+    fireEvent.click(navButton(NEXT));
+    await waitFor(() => expect(caption()).toBe(monthYear('2027-04')));
+    expect(selectedDates()).toEqual(['2027-04-01']);
+    fireEvent.click(navButton(THIS));
+    await waitFor(() => expect(caption()).toBe(monthYear('2027-03')));
+    expect(selectedDates()).toEqual(['2027-03-15']);
+  });
+
+  it('選んでいる日を押してから月を移って戻っても、移動のボタンのフォーカスを奪わない', async () => {
+    renderCalendar();
+    fireEvent.click(dayButton('2027-03-15'));
+    fireEvent.click(navButton(NEXT));
+    await waitFor(() => expect(caption()).toBe(monthYear('2027-04')));
+    const thisMonth = navButton(THIS);
+    thisMonth.focus();
+    fireEvent.click(thisMonth);
+    await waitFor(() => expect(caption()).toBe(monthYear('2027-03')));
+    expect(selectedDates()).toEqual(['2027-03-15']);
+    expect(document.activeElement).toBe(navButton(THIS));
+  });
+
+  it('暦の取得に失敗して前の月が残るときは、選んだ日もそのまま', async () => {
+    almanacResponder = () => json(errorBody('internal', 'error.server'), 500);
+    renderCalendar();
+    fireEvent.click(dayButton('2027-03-20'));
+    fireEvent.click(navButton(NEXT));
+    await screen.findByRole('alert');
+    expect(selectedDates()).toEqual(['2027-03-20']);
+    expect(within(summary()).getByRole('heading', { level: 3 }).textContent).toBe(formatDate('2027-03-20', 'date-long', { locale: 'ja' }));
+  });
+
+  it('初めの暦の取得が失敗していたら、格子も要約も出さない', () => {
+    renderCalendar({ initialAlmanac: { ok: false, messageKey: 'error.server' } });
+    expect(screen.queryByRole('grid')).toBeNull();
+    expect(screen.queryByRole('region', { name: raw('ja', 'calendar.summary-label') })).toBeNull();
+  });
+});

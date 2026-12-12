@@ -10,17 +10,21 @@
 // - 不正な月（7.9）：notice があれば calendar.month-invalid を出す（移動に成功したら消す）
 // 構造とクラスの意味はモック集の mk-month-calendar（mockups/assets/js/components/almanac.js）と
 // screens/calendar-month.html（h2 は表示中の年月、表の caption は見えなくする）に合わせる。
-// 狭い幅の格子と選んだ日の要約（7.8）は 4.6 で、表（FullGrid）と並べて足す。
+// - 狭い幅（7.7、7.8）：表（FullGrid）と並べて、小さなマスの table[role=grid]（CompactGrid）と選んだ日の要約
+//   （DaySummary）を描き、600px 未満で CSS が切り替える。日はボタンで、選んだ日だけを Tab で入れる（roving tabindex）。
+//   矢印キー（±1 日、±7 日）と Home／End（週の始まりと終わり）で選び、月の外へは出ない（1 日か月末で止まる）。
+//   最初に選ぶ日は、今日がその月にあれば今日、なければ 1 日。月を移ったら決め直す（暦の失敗で月が残るときはそのまま）
 // Client の部品なので、030 は入口 index.ts（Server の DayEventsSection の先で next/headers を読む）ではなく、
 // 部品のファイルを直接読む
 import type { MessageKey } from '@menehune/i18n';
-import { useEffect, useId, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { getBrowserApiClient } from '../../platform/api-client';
 import { useFormatDate, useT } from '../../platform/i18n-client';
 import { LoadError } from '../astronomy-events/LoadError';
 import { AlmanacNotes } from './AlmanacNotes';
 import { CalendarLegend } from './CalendarLegend';
-import { DayCell } from './DayCell';
+import { DayCell, dayDetailHref } from './DayCell';
 import type { AlmanacDayDto, EventDto } from './day-text';
 import { loadAlmanac, loadMonthEvents, type AlmanacData, type LoadResult, type MonthEventsData } from './load';
 import { canMove, monthDays, monthGrid, shiftMonth } from './month';
@@ -77,13 +81,7 @@ function FullGrid({ month, days, events, today }: FullGridProps) {
     <table className={styles.grid} data-layout="full">
       <caption className="visually-hidden">{formatDate(`${month}-01`, 'month-year')}</caption>
       <thead>
-        <tr>
-          {WEEK_COLUMNS.map(([weekday, date]) => (
-            <th key={weekday} scope="col" data-weekday={weekday}>
-              {formatDate(date, 'weekday')}
-            </th>
-          ))}
-        </tr>
+        <WeekHeader />
       </thead>
       <tbody>
         {monthGrid(month).map((week, row) => (
@@ -104,6 +102,139 @@ function FullGrid({ month, days, events, today }: FullGridProps) {
   );
 }
 
+/** 曜日の見出しの行（月曜始まり。PC の表と狭い幅の格子で同じ） */
+function WeekHeader() {
+  const formatDate = useFormatDate();
+  return (
+    <tr>
+      {WEEK_COLUMNS.map(([weekday, date]) => (
+        <th key={weekday} scope="col" data-weekday={weekday}>
+          {formatDate(date, 'weekday')}
+        </th>
+      ))}
+    </tr>
+  );
+}
+
+/** 最初に選ぶ日：今日がその月にあれば今日、なければ 1 日 (7.8) */
+const firstSelection = (month: string, today: string): string => (today.startsWith(`${month}-`) ? today : `${month}-01`);
+
+/** 狭い幅の格子のキー操作：日の増減（Home／End は週の端なので別に数える） */
+const KEY_OFFSETS: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+
+interface CompactGridProps extends FullGridProps {
+  /** 選んでいる日 YYYY-MM-DD（表示中の月の日） */
+  readonly selected: string;
+  readonly onSelect: (date: string) => void;
+}
+
+/**
+ * 狭い幅の格子（7.8）。小さなマスのボタンを並べた table[role=grid]。選んだ日の td に aria-selected="true"、
+ * ボタンに tabindex="0"（ほかは -1）。今日の td に aria-current="date"
+ */
+function CompactGrid({ month, days, events, today, selected, onSelect }: CompactGridProps) {
+  const t = useT();
+  const formatDate = useFormatDate();
+  const gridRef = useRef<HTMLTableElement>(null);
+  // キー操作とクリックで選んだ日。描き直したあと、その日のボタンにフォーカスを移す
+  const focusRef = useRef<string | null>(null);
+  const weeks = monthGrid(month);
+  const firstColumn = weeks[0]?.indexOf(`${month}-01`) ?? 0;
+  const lastDay = Number(monthDays(month).to.slice(8, 10));
+
+  useEffect(() => {
+    // 頼んだフォーカスは、描き直しごとに取り出して消す（古い頼みで移動のボタンのフォーカスを奪わない）
+    const target = focusRef.current;
+    focusRef.current = null;
+    if (target !== selected) return;
+    gridRef.current?.querySelector<HTMLButtonElement>(`button[data-date="${selected}"]`)?.focus();
+  }, [selected]);
+
+  const select = (date: string): void => {
+    // 選んでいる日を押したときは描き直さない（ボタンはクリックでフォーカスを得る）ので、フォーカスを頼まない
+    if (date === selected) return;
+    focusRef.current = date;
+    onSelect(date);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTableElement>): void => {
+    const current = event.target instanceof HTMLElement ? event.target.closest('button[data-date]')?.getAttribute('data-date') : null;
+    if (current === null || current === undefined) return;
+    const day = Number(current.slice(8, 10));
+    const column = (firstColumn + day - 1) % 7;
+    let next = day;
+    const offset = KEY_OFFSETS[event.key];
+    if (offset !== undefined) next += offset;
+    else if (event.key === 'Home') next -= column;
+    else if (event.key === 'End') next += 6 - column;
+    else return;
+    event.preventDefault();
+    next = Math.min(Math.max(next, 1), lastDay);
+    const date = `${month}-${String(next).padStart(2, '0')}`;
+    // 同じ日（月の端）でもフォーカスはそのボタンに残す
+    if (date !== current) select(date);
+  };
+
+  return (
+    <table
+      ref={gridRef}
+      className={`${styles.grid} ${styles.compactGrid}`}
+      role="grid"
+      aria-label={t('calendar.grid-label', { month: formatDate(`${month}-01`, 'month-year') })}
+      onKeyDown={onKeyDown}
+    >
+      <thead>
+        <WeekHeader />
+      </thead>
+      <tbody>
+        {weeks.map((week, row) => (
+          <tr key={row}>
+            {week.map((date, column) => {
+              const day = date === null ? undefined : days.get(date);
+              if (day === undefined) return <td key={column} className={styles.blank} />;
+              const isSelected = day.date === selected;
+              return (
+                <td key={column} aria-selected={isSelected} aria-current={day.date === today ? 'date' : undefined}>
+                  <button
+                    type="button"
+                    className={styles.day}
+                    tabIndex={isSelected ? 0 : -1}
+                    data-date={day.date}
+                    onClick={() => select(day.date)}
+                  >
+                    <DayCell day={day} events={events} today={today} variant="compact" />
+                  </button>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+interface DaySummaryProps {
+  readonly day: AlmanacDayDto;
+  readonly events: readonly EventDto[];
+  readonly today: string;
+}
+
+/** 選んだ日の要約（7.7、7.8）。日付の見出し、1 日のマス（PC の形）、日の詳細へのリンク。選び直すと読み上げる */
+function DaySummary({ day, events, today }: DaySummaryProps) {
+  const t = useT();
+  const formatDate = useFormatDate();
+  return (
+    <section className={styles.summary} aria-label={t('calendar.summary-label')} aria-live="polite">
+      <h3 className={styles.summaryTitle}>{formatDate(day.date, 'date-long')}</h3>
+      <DayCell day={day} events={events} today={today} />
+      <Link className={styles.detailLink} href={dayDetailHref(day.date)}>
+        {t('calendar.open-day-detail')}
+      </Link>
+    </section>
+  );
+}
+
 export function MonthCalendar({ initialMonth, initialAlmanac, initialEvents, today, notice: initialNotice }: MonthCalendarProps) {
   const t = useT();
   const formatDate = useFormatDate();
@@ -118,6 +249,8 @@ export function MonthCalendar({ initialMonth, initialAlmanac, initialEvents, tod
   // 読み上げる月（移動に成功したときだけ。初めは空）
   const [announced, setAnnounced] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // 狭い幅の格子で選んだ日（選んだときの月と組にする）。null か表示中の月と違えば最初に選ぶ日 (7.8)
+  const [selection, setSelection] = useState<{ readonly month: string; readonly date: string } | null>(null);
   // 送っている要求を止めるための AbortController（最後の要求だけを使う）
   const requestRef = useRef<AbortController | null>(null);
 
@@ -146,6 +279,8 @@ export function MonthCalendar({ initialMonth, initialAlmanac, initialEvents, tod
         }
         writeMonthToUrl(target);
         setView({ month: target, almanac: almanac.data, events: events.ok ? events.data.events : null });
+        // 新しく出す月では選ぶ日を決め直す（前にその月で選んだ日は使わない）。失敗したときは残す (7.8)
+        setSelection(null);
         setAlmanacError(null);
         setNotice(null);
         setAnnounced(target);
@@ -172,6 +307,8 @@ export function MonthCalendar({ initialMonth, initialAlmanac, initialEvents, tod
 
   const { month, almanac, events } = view;
   const days = new Map((almanac?.days ?? []).map((day) => [day.date, day] as const));
+  const selected = selection !== null && selection.month === month ? selection.date : firstSelection(month, today);
+  const selectedDay = days.get(selected);
 
   return (
     <section className={styles.calendar} aria-labelledby={headingId}>
@@ -193,6 +330,17 @@ export function MonthCalendar({ initialMonth, initialAlmanac, initialEvents, tod
             {events === null && <LoadError messageKey="calendar.events-unavailable" />}
             <AlmanacNotes accuracy={almanac.accuracy} days={almanac.days} />
             <FullGrid month={month} days={days} events={events ?? []} today={today} />
+            <div className={styles.compact} data-layout="compact">
+              <CompactGrid
+                month={month}
+                days={days}
+                events={events ?? []}
+                today={today}
+                selected={selected}
+                onSelect={(date) => setSelection({ month, date })}
+              />
+              {selectedDay !== undefined && <DaySummary day={selectedDay} events={events ?? []} today={today} />}
+            </div>
             <CalendarLegend />
           </>
         )}

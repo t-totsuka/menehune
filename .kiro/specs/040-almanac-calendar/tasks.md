@@ -159,7 +159,7 @@
   - _Depends: 4.1, 4.4_
   - _Requirements: 7.3, 7.4, 7.5, 7.6, 7.7, 7.9, 7.10, 10.1, 10.2, 12.1, 12.2, 12.3_
 
-- [ ] 4.6 月のカレンダーの部品の、狭い幅の格子と選んだ日の要約を作る
+- [x] 4.6 月のカレンダーの部品の、狭い幅の格子と選んだ日の要約を作る
   - 600px 未満で小さなマスの格子に切り替え、矢印キー（±1 日、±7 日）と Home／End で日を選べるようにする。最初に選ぶ日は、今日がその月にあれば今日、なければ 1 日
   - 選んだ日の暦の情報（1 日のマスの PC の形）と日の詳細へのリンクを格子の下に出す。月を移ったら選ぶ日を決め直す
   - 完了状態：部品のテストで、キー操作での選択の移動と月の端の扱い、選んだ日の要約と日の詳細へのリンク、月を移ったときの選び直しが確かめられる
@@ -219,3 +219,4 @@
 - 4.3: `DayCell` の props は `{ day, events, today, variant? }`（`full`／`compact`）。印は中で `marksOf` から求めるので、現象の取得に失敗したら `events=[]` を渡す。`dayDetailHref(date)` を書き出す。`aria-current="date"` はマスに付けていないので、4.5 で td に付ける。`MoonIcon`・`CalendarLegend` は `DayCell.module.css` を使う
 - 4.4: `AlmanacNotes` の props は応答の形 `{ accuracy: { verified }, days: { lunar: { ambiguous } }[] }`（4.5 は月の全日、5.2 は 1 日を渡す）。`AlmanacSummary`・`AlmanacNotes` は `'use client'` で useT を使い、注記の CSS は `AlmanacSummary.module.css`。要約に天文現象は入れない（5.2 で 030 の `DayEventsSection` を並べる）
 - 4.5: 表示中の年月の h2 は `MonthCalendar` の中で描く（Client の移動に追わせるため）。5.1 のページは h1 だけにし、h2 を重ねない。URL は暦の取得の成功の後に `history.replaceState(null, '', url)` で書く（失敗した月を書かないため。sequence 図の順とは違う）。PC の表は `FullGrid` に分けてあり、4.6 はその横に狭い幅の格子を足す
+- 4.6: 狭い幅は `table[role=grid]`（roving tabindex、選んだ td に aria-selected）。PC の表と `.compact` は `@media (width < 600px)` の display:none で切り替えるので、jsdom では両方が DOM にある（切り替えは 5.4 の E2E で確かめる）。月の移動に成功したら選んだ日を決め直し、失敗したら残す。狭い幅の今日の塗りは `[data-compact] > :first-child` で DayCell の子の並びに頼っている。凡例は両方の幅で 1 つ
