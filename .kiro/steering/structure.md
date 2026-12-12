@@ -5,7 +5,7 @@
 仕様（spec）ごとに作り、仕様はデータの持ち主の境界で分ける（users、posts と comments、post_locations と weather、reports と appeals、likes）。暦（日単位の暦注）と天文（時刻付きの現象）は、同じ計算ライブラリを使うが、使う人と出力の形が違うので別の仕様にする。星図は描画の責務として独立させる。
 
 複数の仕様が関わる継ぎ目は、1 か所に集める。
-- **暦と天文の計算**: 共有パッケージ（`packages/astro-core`、仮）の API の契約（入力は日時・タイムゾーン・緯度経度）
+- **暦と天文の計算**: 共有パッケージ `packages/astro-core` の契約（`@menehune/astro-core/contract` の型と定数。入力は日時・タイムゾーン・緯度経度、時刻は UTC の ISO 8601）。暦（almanac-calendar）は二十四節気と朔をここから求める
 - **API のエラーの形**: `@menehune/shared` がエラーのコードと応答の形を持ち、API と Web の両方が参照する
 - **投稿の可視性**: 判定を 1 つの関数かクエリの層に集める。moderation-reports はフラグを提供するだけにする
 - **管理者ロール**: auth-users が定義し、ほかの仕様は参照するだけにする
@@ -44,7 +44,7 @@ Web（`apps/web/src/`）の置き場所:
 
 ### 共有パッケージ（`packages/`）
 **Location**: `packages/{name}/`（パッケージ名は `@menehune/{name}`。ビルドせず、`exports` で `src/*.ts` を直接公開する）
-**Purpose**: アプリが共有するコードとデータ。`shared`（環境変数の検証、エラーの形）、`i18n`（辞書と `t`、日付の書式、言語の決定）、`design-tokens`（`tokens.css` と検査）、`db`（接続、スキーマ、構造の変更）。暦と天文の計算なども、ここに `packages/{name}/` を足す
+**Purpose**: アプリが共有するコードとデータ。`shared`（環境変数の検証、エラーの形）、`i18n`（辞書と `t`、日付の書式、言語の決定）、`design-tokens`（`tokens.css` と検査）、`db`（接続、スキーマ、構造の変更）、`astro-core`（天文現象と日月の出没の計算。入口は本体 `.` と型と定数だけの `./contract`。国立天文台の照合の資料は `fixtures/naoj/{year}.json`）。ほかの共有の計算なども、ここに `packages/{name}/` を足す
 **Example**: 機能の仕様は、テーブルを `packages/db/src/schema/{spec}.ts` に書いて `schema/index.ts` から書き出す（PostgreSQL の schema は `public`。`platform` は platform-foundation だけが使う）。文言は `packages/i18n/messages/{ja,en}.json` の両方に足す。パッケージの検査のスクリプトは `scripts/` に置き、`check` から呼ぶ
 
 ### E2E（`e2e/`）
@@ -74,9 +74,10 @@ Web（`apps/web/src/`）の置き場所:
 
 ### ワークスペースの依存の向き（ESLint の `no-restricted-imports` で検査する）
 - `packages/shared` はどこにも依存しない。`i18n`、`design-tokens`、`db` は `shared` にだけ依存する
+- `packages/astro-core` は astronomy-engine だけに依存し、`@menehune/*` には依存しない。`src/` は Node 固有のモジュールとグローバルを使わない
 - `packages/*` は `apps/*` に依存しない
-- `apps/api` は `shared`、`db`、`i18n`（型だけ）に依存する。`design-tokens` と `apps/web` には依存しない
-- `apps/web` は `shared`、`i18n`、`design-tokens` に依存し、API はアプリの型を `import type` するだけにする。`db` には依存しない
+- `apps/api` は `shared`、`db`、`i18n`（型だけ）、`astro-core`（本体）に依存する。`design-tokens` と `apps/web` には依存しない
+- `apps/web` は `shared`、`i18n`、`design-tokens`、`astro-core/contract`（型と定数だけ）に依存し、API はアプリの型を `import type` するだけにする。`db` と `astro-core` の本体には依存しない（計算の結果は API から受け取る）
 
 ### 正本を 1 つにする
 - 画面の一覧と各画面のレビュー状態は、画面の登録（モック集では `data/screens.js`）が正本
@@ -92,3 +93,4 @@ _updated_at: 2026-11-21（初版。roadmap.md の境界の方針と、ui-mockups
 _updated_at: 2026-12-10（仕様のフォルダに作業の順の番号を付ける規約を足し、既存の 10 個の仕様の名前を変えた）_
 _updated_at: 2026-12-10（platform-foundation の 3.3 までの実装に合わせた。apps と packages のパターン、ワークスペースの依存の向き、テストとパッケージの名前、文言とトークンの正本の移動）_
 _updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web の置き場所（app、components、platform、content、styles）、E2E の置き場所、手順書、部品のファイル名）_
+_updated_at: 2026-12-12（astronomy-events の完了に合わせた。`packages/astro-core` の置き場所と入口、ワークスペースの依存の向き）_

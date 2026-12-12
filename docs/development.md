@@ -132,6 +132,19 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
    - `shared` はどこにも依存しません。
 4. 使う側の `package.json` に `"@menehune/{name}": "workspace:*"` を足し、依存を入れ直します（次の「依存を足す」）。
 
+#### 天文計算（`packages/astro-core`）
+
+天文現象と日月の出没を、国立天文台 暦計算室と同じ定義で求めるパッケージです。説明は `packages/astro-core/README.md` にあります。
+
+- **依存**：astronomy-engine（版を固定）だけに依存し、ほかの `@menehune/*` には依存しません。`src/` は Node 固有のモジュールとグローバルを使いません（ブラウザでも動かすため。ESLint が検査します）。
+- **入口**：
+  - `@menehune/astro-core`：計算の関数。API（`apps/api`）が使います。
+  - `@menehune/astro-core/contract`：型と定数だけ（astronomy-engine を読みません）。Web（`apps/web`）はこの入口だけを使い、計算の結果は API から受け取ります。Web から本体を import すると ESLint が落とします（計算ライブラリを Client の束に入れないため）。
+- **国立天文台との照合**：`src/naoj.test.ts` が `fixtures/naoj/{year}.json` と照らし合わせます（`pnpm test` に入ります）。
+  - fixture を取り込み直す、または年を足す手順は `packages/astro-core/fixtures/naoj/README.md` にあります。年を足したら `src/contract.ts` の `VERIFIED_YEAR_RANGE.to` を広げます。
+  - `VERIFIED_YEAR_RANGE.to` が「今年（日本時間）の翌年」より前になると、`pnpm check` が取り込みを促す警告を出します（警告だけで、検査は落ちません）。
+  - astronomy-engine の版を変えるときの手順は、README の「計算ライブラリの版を変えるとき」です（次の「依存を足す」も参照）。
+
 ### 依存を足す
 
 コンテナの中の pnpm で足します（ホストの pnpm で足すと、動いているサービスが落ちます。「ホストの pnpm の注意」を参照）。

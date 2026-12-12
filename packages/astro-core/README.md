@@ -45,6 +45,12 @@ astronomy-engine の標準の関数と国立天文台の定義が違う所は、
 
 国立天文台の東京の地点は `TOKYO_OBSERVER`（北緯 35.6581°、東経 139.7414°、標高 0 m）。
 
+## 性能（要件 8.5）
+
+全種類の 1 年の `findEvents` は約 0.5 秒かかる（design.md の見積もり 200ms 程度より大きい。接近の走査が約 0.38 秒）。要件 8.5 は API の応答で 3 秒以内、テストは 1 秒未満を確かめる（`src/events.test.ts`、API の `astronomy-events.test.ts`）。
+
+2026-12-12 に、開発中の Compose の API（`tsx watch`）へ `GET /api/astronomy/events?from=YYYY-01-01&to=YYYY-12-31`（全種類、約 180 件）を curl で送った応答の時間（`time_total`）は 0.46〜0.49 秒（2027 年に 5 回、2026 年と 2028 年に 1 回ずつ）。保存はせず、要求ごとに計算する。
+
 ## 照合と fixture
 
 国立天文台の値は `fixtures/naoj/{year}.json` に置き、照合のテストはこの fixture だけを読む（ネットワークに出ない）。出典、利用条件、取り込みの手順は [fixtures/naoj/README.md](fixtures/naoj/README.md)。照合で精度を確かめた年は `VERIFIED_YEAR_RANGE`（初めは 2019〜2027 年）で、fixture を足したら広げる。
@@ -67,7 +73,7 @@ astronomy-engine の版を変えるとき（または `src/` の計算を変え�
 
 1. 版を固定して足し直す：`docker compose run --rm --no-deps deps pnpm add astronomy-engine@<版> --filter @menehune/astro-core --store-dir /pnpm-store`
 2. 照合のテストを含む `pnpm test` が通ること：`docker compose run --rm -w /workspace api pnpm test`（astro-core だけなら `pnpm test packages/astro-core`）。照合が落ちたら、誤差の許容を広げず、定義（research.md）との違いを調べる
-3. 版を書いた所（この README の冒頭、出典表示の文言など）を新しい版に直す
+3. 版を書いた所（この README の冒頭、出典表示の文言、`.kiro/steering/tech.md` など）を新しい版に直す
 
 ### 照合の範囲を広げるとき
 

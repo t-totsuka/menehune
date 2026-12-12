@@ -6,7 +6,7 @@ TypeScript だけで書くモノレポ（pnpm のワークスペース）にす�
 
 Web は API のソースを読まず、API のアプリの型（`AppType`）を `import type` して、型付きのクライアントで呼ぶ。API のエラーの応答は共通の形（`@menehune/shared` の `ApiErrorBody`。コードと文言のキー）にそろえ、画面がキーを文言に直す。
 
-platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
+platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
 
 ## Core Technologies
 
@@ -20,7 +20,7 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 
 ## Key Libraries
 
-- **astronomy-engine**（MIT）: 暦と天文の計算の基盤。バージョンを固定する
+- **astronomy-engine 2.1.19**（MIT）: 暦と天文の計算の基盤。版を固定し、`@menehune/astro-core` だけが依存する。国立天文台 暦計算室と定義が違う所（出没の高度、合・衝、留、月の最北・最南など）は、ライブラリの位置の関数と汎用の探索で自前に求める。版を変えるときは、国立天文台の資料との照合のテスト（`packages/astro-core/src/naoj.test.ts`）が通ることを確かめる。例外を Error ではなく文字列で投げるので、astro-core が `AstroResult` に包む
 - **Better Auth**: Google OAuth2（スコープは `openid email profile` 以内）とセッション
 - **d3-geo / d3-geo-projection または Canvas**: 星図を自作する。恒星は Yale Bright Star Catalogue、星座線は BSD の GeoJSON
 - **Leaflet 1.9.x**: 地図（クライアントだけ）。タイルは地理院タイル（出典を表示する）
@@ -28,6 +28,7 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 ## Key Technical Decisions
 
 - **TypeScript で統一する**: astronomy-engine がサーバとブラウザの両方で動き、暦・天文・星図で計算を共有できる。Python と TS の 2 言語構成は、計算ロジックが分散するので採らなかった
+- **天文計算は API が行い、Web の束に入れない**: Web は `@menehune/astro-core/contract`（型と定数だけ）を読み、計算の結果は API から受け取る（ESLint で検査し、本番の build の Client の束に astronomy-engine がないことを確かめた）。astro-core の `src/` は Node に依存しないので、星図などブラウザで計算が要る仕様は本体をそのまま使える。精度は国立天文台の資料（fixture）と照合し、照合した年の範囲（`VERIFIED_YEAR_RANGE`）の外は画面に注記する
 - **採らなかったもの**: Lucia（非推奨）、Auth.js（保守モード）、d3-celestial（d3 v3 依存で SSR に非対応）、tile.openstreetmap.org（公開サービスに不向き）、Nominatim などの外部の逆ジオコーディング
 - **逆ジオコーディングはオフラインで行う**: 国土数値情報 N03（行政区域）を PostGIS に取り込んで判定する
 - **天気は Open-Meteo**: 無料枠は非商用で CC BY 4.0 なので、サーバ側でキャッシュする。商用化するときは有料プランかセルフホストに切り替える
@@ -79,7 +80,7 @@ docker compose run --rm -w /workspace api pnpm typecheck  # ルートと各パ�
 docker compose run --rm -w /workspace api pnpm lint       # ESLint（依存の向きの検査を含む）
 docker compose run --rm -w /workspace api pnpm test       # Vitest の単体テスト（部品の jsdom を含む）
 docker compose run --rm -w /workspace api pnpm test:integration  # Vitest の結合テスト（Compose の DB）
-docker compose run --rm -w /workspace api pnpm check      # 各パッケージの検査（辞書、トークン、コントラスト）
+docker compose run --rm -w /workspace api pnpm check      # 各パッケージの検査（辞書、トークン、コントラスト、照合の年の範囲の警告）
 docker compose --profile e2e run --rm e2e                 # Playwright の E2E（ホストの pnpm test:e2e も同じ）
 docker compose run --rm -w /workspace api pnpm db:generate  # Drizzle のスキーマから構造の変更の SQL を作る
 docker compose run --rm migrate                           # 構造の変更を適用する
@@ -111,3 +112,4 @@ _updated_at: 2026-12-09（開発環境を WSL に移したので、Development E
 _updated_at: 2026-12-10（Development Standards に Code Comments を足した。コードのコメントは日本語で書く）_
 _updated_at: 2026-12-10（platform-foundation の 3.3 までの実装に合わせた。API は Hono、i18n は自前のパッケージ、Vitest の単体と結合、Compose の起動の順、DB の変更の適用の仕組み。Web と E2E は platform-foundation の 5.5 で見直す）_
 _updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web（Next.js 16、React 19、Cookie での言語とテーマ、型付きのクライアント）、版、Vitest の 3 つのプロジェクト、Compose での E2E、検査をコンテナの中で実行するコマンド、ホストの pnpm の注意、手順書 docs/development.md）_
+_updated_at: 2026-12-12（astronomy-events の完了に合わせた。astronomy-engine 2.1.19 と `@menehune/astro-core`、天文計算を Web の束に入れない方針、国立天文台との照合）_
