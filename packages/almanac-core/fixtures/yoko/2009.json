@@ -1,0 +1,321 @@
+{
+  "year": 2009,
+  "sources": [
+    {
+      "section": "yoko-holidays",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2009/rekiyou091.html",
+      "fetchedAt": "2026-12-12T10:05:15.987Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2009/rekiyou092.html",
+      "fetchedAt": "2026-12-12T10:05:17.541Z"
+    },
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2009/rekiyou093.html",
+      "fetchedAt": "2026-12-12T10:05:19.000Z"
+    }
+  ],
+  "sekki": [
+    {
+      "id": "shokan",
+      "longitude": 285,
+      "jst": "2009-01-05T14:14"
+    },
+    {
+      "id": "daikan",
+      "longitude": 300,
+      "jst": "2009-01-20T07:40"
+    },
+    {
+      "id": "risshun",
+      "longitude": 315,
+      "jst": "2009-02-04T01:50"
+    },
+    {
+      "id": "usui",
+      "longitude": 330,
+      "jst": "2009-02-18T21:46"
+    },
+    {
+      "id": "keichitsu",
+      "longitude": 345,
+      "jst": "2009-03-05T19:48"
+    },
+    {
+      "id": "shunbun",
+      "longitude": 0,
+      "jst": "2009-03-20T20:44"
+    },
+    {
+      "id": "seimei",
+      "longitude": 15,
+      "jst": "2009-04-05T00:34"
+    },
+    {
+      "id": "kokuu",
+      "longitude": 30,
+      "jst": "2009-04-20T07:44"
+    },
+    {
+      "id": "rikka",
+      "longitude": 45,
+      "jst": "2009-05-05T17:51"
+    },
+    {
+      "id": "shoman",
+      "longitude": 60,
+      "jst": "2009-05-21T06:51"
+    },
+    {
+      "id": "boshu",
+      "longitude": 75,
+      "jst": "2009-06-05T21:59"
+    },
+    {
+      "id": "geshi",
+      "longitude": 90,
+      "jst": "2009-06-21T14:46"
+    },
+    {
+      "id": "shousho",
+      "longitude": 105,
+      "jst": "2009-07-07T08:13"
+    },
+    {
+      "id": "taisho",
+      "longitude": 120,
+      "jst": "2009-07-23T01:36"
+    },
+    {
+      "id": "risshu",
+      "longitude": 135,
+      "jst": "2009-08-07T18:01"
+    },
+    {
+      "id": "shosho",
+      "longitude": 150,
+      "jst": "2009-08-23T08:39"
+    },
+    {
+      "id": "hakuro",
+      "longitude": 165,
+      "jst": "2009-09-07T20:58"
+    },
+    {
+      "id": "shubun",
+      "longitude": 180,
+      "jst": "2009-09-23T06:19"
+    },
+    {
+      "id": "kanro",
+      "longitude": 195,
+      "jst": "2009-10-08T12:40"
+    },
+    {
+      "id": "soko",
+      "longitude": 210,
+      "jst": "2009-10-23T15:43"
+    },
+    {
+      "id": "ritto",
+      "longitude": 225,
+      "jst": "2009-11-07T15:56"
+    },
+    {
+      "id": "shosetsu",
+      "longitude": 240,
+      "jst": "2009-11-22T13:23"
+    },
+    {
+      "id": "taisetsu",
+      "longitude": 255,
+      "jst": "2009-12-07T08:52"
+    },
+    {
+      "id": "toji",
+      "longitude": 270,
+      "jst": "2009-12-22T02:47"
+    }
+  ],
+  "zassetsu": [
+    {
+      "id": "doyo-winter",
+      "date": "2009-01-17",
+      "jst": "2009-01-17T08:57"
+    },
+    {
+      "id": "setsubun",
+      "date": "2009-02-03",
+      "jst": null
+    },
+    {
+      "id": "higan-spring",
+      "date": "2009-03-17",
+      "jst": null
+    },
+    {
+      "id": "doyo-spring",
+      "date": "2009-04-17",
+      "jst": "2009-04-17T06:04"
+    },
+    {
+      "id": "hachijuhachiya",
+      "date": "2009-05-02",
+      "jst": null
+    },
+    {
+      "id": "nyubai",
+      "date": "2009-06-11",
+      "jst": "2009-06-11T03:28"
+    },
+    {
+      "id": "hangesho",
+      "date": "2009-07-02",
+      "jst": "2009-07-02T02:20"
+    },
+    {
+      "id": "doyo-summer",
+      "date": "2009-07-19",
+      "jst": "2009-07-19T22:12"
+    },
+    {
+      "id": "nihyakutoka",
+      "date": "2009-09-01",
+      "jst": null
+    },
+    {
+      "id": "higan-autumn",
+      "date": "2009-09-20",
+      "jst": null
+    },
+    {
+      "id": "doyo-autumn",
+      "date": "2009-10-20",
+      "jst": "2009-10-20T15:22"
+    }
+  ],
+  "newMoons": [
+    {
+      "jst": "2009-01-26T16:55"
+    },
+    {
+      "jst": "2009-02-25T10:35"
+    },
+    {
+      "jst": "2009-03-27T01:06"
+    },
+    {
+      "jst": "2009-04-25T12:23"
+    },
+    {
+      "jst": "2009-05-24T21:11"
+    },
+    {
+      "jst": "2009-06-23T04:35"
+    },
+    {
+      "jst": "2009-07-22T11:35"
+    },
+    {
+      "jst": "2009-08-20T19:02"
+    },
+    {
+      "jst": "2009-09-19T03:44"
+    },
+    {
+      "jst": "2009-10-18T14:33"
+    },
+    {
+      "jst": "2009-11-17T04:14"
+    },
+    {
+      "jst": "2009-12-16T21:02"
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2009-01-01",
+      "name": "元日",
+      "id": "ganjitsu"
+    },
+    {
+      "date": "2009-01-12",
+      "name": "成人の日",
+      "id": "seijin-no-hi"
+    },
+    {
+      "date": "2009-02-11",
+      "name": "建国記念の日",
+      "id": "kenkoku-kinen-no-hi"
+    },
+    {
+      "date": "2009-03-20",
+      "name": "春分の日",
+      "id": "shunbun-no-hi"
+    },
+    {
+      "date": "2009-04-29",
+      "name": "昭和の日",
+      "id": "showa-no-hi"
+    },
+    {
+      "date": "2009-05-03",
+      "name": "憲法記念日",
+      "id": "kenpo-kinenbi"
+    },
+    {
+      "date": "2009-05-04",
+      "name": "みどりの日",
+      "id": "midori-no-hi"
+    },
+    {
+      "date": "2009-05-05",
+      "name": "こどもの日",
+      "id": "kodomo-no-hi"
+    },
+    {
+      "date": "2009-07-20",
+      "name": "海の日",
+      "id": "umi-no-hi"
+    },
+    {
+      "date": "2009-09-21",
+      "name": "敬老の日",
+      "id": "keiro-no-hi"
+    },
+    {
+      "date": "2009-09-23",
+      "name": "秋分の日",
+      "id": "shubun-no-hi"
+    },
+    {
+      "date": "2009-10-12",
+      "name": "体育の日",
+      "id": "taiiku-no-hi"
+    },
+    {
+      "date": "2009-11-03",
+      "name": "文化の日",
+      "id": "bunka-no-hi"
+    },
+    {
+      "date": "2009-11-23",
+      "name": "勤労感謝の日",
+      "id": "kinro-kansha-no-hi"
+    },
+    {
+      "date": "2009-12-23",
+      "name": "天皇誕生日",
+      "id": "tenno-tanjobi"
+    }
+  ],
+  "notedHolidays": [
+    "2009-05-06",
+    "2009-09-22"
+  ],
+  "holidayNotes": [
+    "5月6日、 9月22日は休日になる。"
+  ]
+}

@@ -43,6 +43,20 @@ describe('dependency direction', () => {
     ['apps/web/src/x.ts', "import type { AstroResult } from '@menehune/astro-core';"],
     ['apps/web/src/x.ts', "import { attempt } from '../../../packages/astro-core/src/result';"],
     ['apps/web/src/x.ts', "import { attempt } from '@menehune/astro-core/src/result';"],
+    // almanac-core depends on astro-core only: no other workspace package, no apps/* (040 design.md "Allowed Dependencies").
+    ['packages/almanac-core/src/x.ts', "import type { ErrorCode } from '@menehune/shared';"],
+    ['packages/almanac-core/src/x.ts', "import { x } from '@menehune/i18n';"],
+    ['packages/almanac-core/scripts/x.ts', "import { x } from '@menehune/db';"],
+    ['packages/almanac-core/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
+    ['packages/almanac-core/src/x.ts', "import { x } from '../../../apps/web/src/env';"],
+    // Its src/ runs the same on the server and in the browser: no Node built-in modules.
+    ['packages/almanac-core/src/x.ts', "import { readFileSync } from 'node:fs';"],
+    ['packages/almanac-core/src/x.ts', "import { join } from 'path';"],
+    // The web app reads the almanac contract subpath only; the almanac comes from the API.
+    ['apps/web/src/x.ts', "import { findAlmanacDays } from '@menehune/almanac-core';"],
+    ['apps/web/src/x.ts', "import type { AlmanacDay } from '@menehune/almanac-core';"],
+    ['apps/web/src/x.ts', "import { x } from '@menehune/almanac-core/src/lunar';"],
+    ['apps/web/src/x.ts', "import { x } from '../../../packages/almanac-core/src/lunar';"],
   ])('rejects %s importing: %s', async (filePath, code) => {
     expect(await ruleIds(`${code}\nexport {};\n`, filePath)).toContain(VIOLATION);
   });
@@ -65,6 +79,14 @@ describe('dependency direction', () => {
     ['apps/web/src/x.ts', "import type { AstroEvent } from '@menehune/astro-core/contract';"],
     ['apps/api/src/x.ts', "import { findEvents } from '@menehune/astro-core';"],
     ['apps/api/src/x.ts', "import type { AstroEvent } from '@menehune/astro-core/contract';"],
+    ['packages/almanac-core/src/x.ts', "import { findSunLongitudeTimes } from '@menehune/astro-core';"],
+    ['packages/almanac-core/src/x.ts', "import type { AstroEvent } from '@menehune/astro-core/contract';"],
+    ['packages/almanac-core/src/x.ts', "import { ROKUYO_IDS } from './contract';"],
+    ['packages/almanac-core/scripts/x.ts', "import { readFileSync } from 'node:fs';"],
+    ['packages/almanac-core/src/x.test.ts', "import { readFileSync } from 'node:fs';"],
+    ['apps/web/src/x.ts', "import { ROKUYO_IDS } from '@menehune/almanac-core/contract';"],
+    ['apps/web/src/x.ts', "import type { AlmanacDay } from '@menehune/almanac-core/contract';"],
+    ['apps/api/src/x.ts', "import { findAlmanacDays } from '@menehune/almanac-core';"],
   ])('allows %s importing: %s', async (filePath, code) => {
     expect(await ruleIds(`${code}\nexport {};\n`, filePath)).not.toContain(VIOLATION);
   });
@@ -74,16 +96,16 @@ describe('dependency direction', () => {
     expect(ids).toContain('@typescript-eslint/no-restricted-imports');
   });
 
-  it.each(['process.env.TZ', "Buffer.from('x')", 'global.x'])(
-    'rejects the Node global in astro-core src/: %s',
-    async (expr) => {
-      const ids = await ruleIds(`export const x = ${expr};\n`, 'packages/astro-core/src/x.ts');
+  it.each(['astro-core', 'almanac-core'].flatMap((pkg) => ['process.env.TZ', "Buffer.from('x')", 'global.x'].map((expr) => [pkg, expr])))(
+    'rejects the Node global in %s src/: %s',
+    async (pkg, expr) => {
+      const ids = await ruleIds(`export const x = ${expr};\n`, `packages/${pkg}/src/x.ts`);
       expect(ids).toContain('no-restricted-globals');
     },
   );
 
-  it('allows Node globals in astro-core scripts/', async () => {
-    const ids = await ruleIds('export const x = process.argv;\n', 'packages/astro-core/scripts/x.ts');
+  it.each(['astro-core', 'almanac-core'])('allows Node globals in %s scripts/', async (pkg) => {
+    const ids = await ruleIds('export const x = process.argv;\n', `packages/${pkg}/scripts/x.ts`);
     expect(ids).not.toContain('no-restricted-globals');
   });
 

@@ -1,0 +1,328 @@
+{
+  "year": 2016,
+  "sources": [
+    {
+      "section": "yoko-holidays",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2016/rekiyou161.html",
+      "fetchedAt": "2026-12-12T10:05:48.269Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2016/rekiyou162.html",
+      "fetchedAt": "2026-12-12T10:05:48.972Z"
+    },
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2016/rekiyou163.html",
+      "fetchedAt": "2026-12-12T10:05:51.043Z"
+    }
+  ],
+  "sekki": [
+    {
+      "id": "shokan",
+      "longitude": 285,
+      "jst": "2016-01-06T07:08"
+    },
+    {
+      "id": "daikan",
+      "longitude": 300,
+      "jst": "2016-01-21T00:27"
+    },
+    {
+      "id": "risshun",
+      "longitude": 315,
+      "jst": "2016-02-04T18:46"
+    },
+    {
+      "id": "usui",
+      "longitude": 330,
+      "jst": "2016-02-19T14:34"
+    },
+    {
+      "id": "keichitsu",
+      "longitude": 345,
+      "jst": "2016-03-05T12:44"
+    },
+    {
+      "id": "shunbun",
+      "longitude": 0,
+      "jst": "2016-03-20T13:30"
+    },
+    {
+      "id": "seimei",
+      "longitude": 15,
+      "jst": "2016-04-04T17:28"
+    },
+    {
+      "id": "kokuu",
+      "longitude": 30,
+      "jst": "2016-04-20T00:29"
+    },
+    {
+      "id": "rikka",
+      "longitude": 45,
+      "jst": "2016-05-05T10:42"
+    },
+    {
+      "id": "shoman",
+      "longitude": 60,
+      "jst": "2016-05-20T23:36"
+    },
+    {
+      "id": "boshu",
+      "longitude": 75,
+      "jst": "2016-06-05T14:49"
+    },
+    {
+      "id": "geshi",
+      "longitude": 90,
+      "jst": "2016-06-21T07:34"
+    },
+    {
+      "id": "shousho",
+      "longitude": 105,
+      "jst": "2016-07-07T01:03"
+    },
+    {
+      "id": "taisho",
+      "longitude": 120,
+      "jst": "2016-07-22T18:30"
+    },
+    {
+      "id": "risshu",
+      "longitude": 135,
+      "jst": "2016-08-07T10:53"
+    },
+    {
+      "id": "shosho",
+      "longitude": 150,
+      "jst": "2016-08-23T01:38"
+    },
+    {
+      "id": "hakuro",
+      "longitude": 165,
+      "jst": "2016-09-07T13:51"
+    },
+    {
+      "id": "shubun",
+      "longitude": 180,
+      "jst": "2016-09-22T23:21"
+    },
+    {
+      "id": "kanro",
+      "longitude": 195,
+      "jst": "2016-10-08T05:33"
+    },
+    {
+      "id": "soko",
+      "longitude": 210,
+      "jst": "2016-10-23T08:46"
+    },
+    {
+      "id": "ritto",
+      "longitude": 225,
+      "jst": "2016-11-07T08:48"
+    },
+    {
+      "id": "shosetsu",
+      "longitude": 240,
+      "jst": "2016-11-22T06:22"
+    },
+    {
+      "id": "taisetsu",
+      "longitude": 255,
+      "jst": "2016-12-07T01:41"
+    },
+    {
+      "id": "toji",
+      "longitude": 270,
+      "jst": "2016-12-21T19:44"
+    }
+  ],
+  "zassetsu": [
+    {
+      "id": "doyo-winter",
+      "date": "2016-01-18",
+      "jst": "2016-01-18T01:43"
+    },
+    {
+      "id": "setsubun",
+      "date": "2016-02-03",
+      "jst": null
+    },
+    {
+      "id": "higan-spring",
+      "date": "2016-03-17",
+      "jst": null
+    },
+    {
+      "id": "doyo-spring",
+      "date": "2016-04-16",
+      "jst": "2016-04-16T22:48"
+    },
+    {
+      "id": "hachijuhachiya",
+      "date": "2016-05-01",
+      "jst": null
+    },
+    {
+      "id": "nyubai",
+      "date": "2016-06-10",
+      "jst": "2016-06-10T20:13"
+    },
+    {
+      "id": "hangesho",
+      "date": "2016-07-01",
+      "jst": "2016-07-01T19:14"
+    },
+    {
+      "id": "doyo-summer",
+      "date": "2016-07-19",
+      "jst": "2016-07-19T15:03"
+    },
+    {
+      "id": "nihyakutoka",
+      "date": "2016-08-31",
+      "jst": null
+    },
+    {
+      "id": "higan-autumn",
+      "date": "2016-09-19",
+      "jst": null
+    },
+    {
+      "id": "doyo-autumn",
+      "date": "2016-10-20",
+      "jst": "2016-10-20T08:23"
+    }
+  ],
+  "newMoons": [
+    {
+      "jst": "2016-01-10T10:31"
+    },
+    {
+      "jst": "2016-02-08T23:39"
+    },
+    {
+      "jst": "2016-03-09T10:54"
+    },
+    {
+      "jst": "2016-04-07T20:24"
+    },
+    {
+      "jst": "2016-05-07T04:30"
+    },
+    {
+      "jst": "2016-06-05T12:00"
+    },
+    {
+      "jst": "2016-07-04T20:01"
+    },
+    {
+      "jst": "2016-08-03T05:45"
+    },
+    {
+      "jst": "2016-09-01T18:03"
+    },
+    {
+      "jst": "2016-10-01T09:11"
+    },
+    {
+      "jst": "2016-10-31T02:38"
+    },
+    {
+      "jst": "2016-11-29T21:18"
+    },
+    {
+      "jst": "2016-12-29T15:53"
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2016-01-01",
+      "name": "元日",
+      "id": "ganjitsu"
+    },
+    {
+      "date": "2016-01-11",
+      "name": "成人の日",
+      "id": "seijin-no-hi"
+    },
+    {
+      "date": "2016-02-11",
+      "name": "建国記念の日",
+      "id": "kenkoku-kinen-no-hi"
+    },
+    {
+      "date": "2016-03-20",
+      "name": "春分の日",
+      "id": "shunbun-no-hi"
+    },
+    {
+      "date": "2016-04-29",
+      "name": "昭和の日",
+      "id": "showa-no-hi"
+    },
+    {
+      "date": "2016-05-03",
+      "name": "憲法記念日",
+      "id": "kenpo-kinenbi"
+    },
+    {
+      "date": "2016-05-04",
+      "name": "みどりの日",
+      "id": "midori-no-hi"
+    },
+    {
+      "date": "2016-05-05",
+      "name": "こどもの日",
+      "id": "kodomo-no-hi"
+    },
+    {
+      "date": "2016-07-18",
+      "name": "海の日",
+      "id": "umi-no-hi"
+    },
+    {
+      "date": "2016-08-11",
+      "name": "山の日",
+      "id": "yama-no-hi"
+    },
+    {
+      "date": "2016-09-19",
+      "name": "敬老の日",
+      "id": "keiro-no-hi"
+    },
+    {
+      "date": "2016-09-22",
+      "name": "秋分の日",
+      "id": "shubun-no-hi"
+    },
+    {
+      "date": "2016-10-10",
+      "name": "体育の日",
+      "id": "taiiku-no-hi"
+    },
+    {
+      "date": "2016-11-03",
+      "name": "文化の日",
+      "id": "bunka-no-hi"
+    },
+    {
+      "date": "2016-11-23",
+      "name": "勤労感謝の日",
+      "id": "kinro-kansha-no-hi"
+    },
+    {
+      "date": "2016-12-23",
+      "name": "天皇誕生日",
+      "id": "tenno-tanjobi"
+    }
+  ],
+  "notedHolidays": [
+    "2016-03-21"
+  ],
+  "holidayNotes": [
+    "3月21日は休日になる。"
+  ]
+}

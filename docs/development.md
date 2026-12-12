@@ -57,12 +57,12 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
 | 型 | `docker compose run --rm -w /workspace api pnpm typecheck` | `pnpm typecheck` |
 | ESLint（依存の向きを含む） | `docker compose run --rm -w /workspace api pnpm lint` | `pnpm lint` |
 | 単体テスト | `docker compose run --rm -w /workspace api pnpm test` | `pnpm test` |
-| 性能のテストだけ（要件 8.5。基準は `PERF_BUDGET_MS`、既定 1000ms） | `docker compose run --rm -w /workspace api pnpm test:perf` | `pnpm test:perf` |
+| 性能のテストだけ（名前に `perf 8.5` か `perf 9.4` を含むもの。基準は `PERF_BUDGET_MS`、既定 1000ms） | `docker compose run --rm -w /workspace api pnpm test:perf` | `pnpm test:perf` |
 | 結合テスト（DB が要る） | `docker compose run --rm -w /workspace api pnpm test:integration` | `pnpm test:integration` |
 | 静的な検査（辞書、トークン、コントラスト） | `docker compose run --rm -w /workspace api pnpm check` | `pnpm check` |
 | E2E（Playwright） | `docker compose --profile e2e run --rm e2e` | `pnpm test:e2e`（中身は左と同じ） |
 
-- **カバレッジ**：`pnpm test:coverage` は計測で遅くなるので、性能のテスト（名前に `perf 8.5` を含むもの）を飛ばします（`PERF_SKIP=1`）。CI は続けて `pnpm test:perf` を計測なしで動かし、要件の 3 秒（`PERF_BUDGET_MS=3000`）を確かめます。
+- **カバレッジ**：`pnpm test:coverage` は計測で遅くなるので、性能のテスト（名前に `perf` と要件の番号を含むもの。天文現象の `perf 8.5` と暦の窓口の `perf 9.4`）を飛ばします（`PERF_SKIP=1`）。`pnpm test:perf` は `-t "perf [0-9]"` でこれらだけを選びます。性能のテストを足すときは、名前に `perf {要件の番号}` を入れ、`PERF_SKIP` と `PERF_BUDGET_MS` を読みます。CI は続けて `pnpm test:perf` を計測なしで動かし、要件の 3 秒（`PERF_BUDGET_MS=3000`）を確かめます。
 - **E2E**：
   - Web が healthy になるのを待ってから、Compose の中のブラウザで `http://web:3000` を開きます。
   - `e2e` のあとに書いた引数は `playwright test` に渡ります（例：`docker compose --profile e2e run --rm e2e e2e/layout.spec.ts -g "7.9"`）。
@@ -146,6 +146,17 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
   - fixture を取り込み直す、または年を足す手順は `packages/astro-core/fixtures/naoj/README.md` にあります。年を足したら `src/contract.ts` の `VERIFIED_YEAR_RANGE.to` を広げます。
   - `VERIFIED_YEAR_RANGE.to` が「今年（日本時間）の翌年」より前になると、`pnpm check` が取り込みを促す警告を出します（警告だけで、検査は落ちません）。
   - astronomy-engine の版を変えるときの手順は、README の「計算ライブラリの版を変えるとき」です（次の「依存を足す」も参照）。
+
+#### 暦の計算（`packages/almanac-core`）
+
+日付ごとの暦の情報（六曜、旧暦、正午月齢と月の相、二十四節気、七十二候、雑節、祝日）を、1900〜2100 年について求めるパッケージです。説明は `packages/almanac-core/README.md` にあります。
+
+- **依存**：`@menehune/astro-core`（太陽黄経、朔、月の相）だけに依存し、ほかの `@menehune/*` と `apps/*` には依存しません。`src/` は Node 固有のモジュールとグローバルを使いません（ESLint が検査します。`scripts/` とテストは対象外）。
+- **依存の向き**：本体（`src/index.ts`）は自分の契約（`src/contract.ts`。何も import しない）と astro-core を読みます。API（`apps/api`）は本体を使い、`/api/almanac/days` で暦を返します。Web（`apps/web`）は `@menehune/almanac-core/contract`（型と定数だけ）だけを使い、暦は API から受け取ります。Web から本体を import すると ESLint が落とします（暦と天文の計算を Client の束に入れないため）。
+- **国立天文台と内閣府との照合**：`src/naoj.test.ts` が `fixtures/` の暦要項（`yoko/{year}.json`）、内閣府の祝日の表（`cao-holidays.json`）、暦象年表の正午月齢（`moon-age-samples.json`）、旧暦 2033 年問題の案（`lunar-2033.json`）と照らし合わせます（`pnpm test` に入ります。ネットワークには出ません）。
+  - 暦の計算、祝日の規則の表、一度きりの祝日を変えたら、照合のテストを含む `pnpm test` が通ることを確かめます（要件 11.8）。照合が落ちたときは、fixture や期待値を計算に合わせて書き換えず、計算か表を直します。手順は README の「変えたときの手順」と「法律が変わったときの手順」です。
+  - fixture を取り込み直す、または年を足すときは、`docker compose run --rm -w /workspace api node packages/almanac-core/scripts/fetch-fixtures.ts`（年を指定するときは末尾に `2028`、内閣府の CSV だけなら `cao`）を実行し、`pnpm test` を通して差分を確かめてから commit します。詳しくは `packages/almanac-core/fixtures/README.md` の「取り込みのやり直し」にあります。
+  - 国立天文台が翌年の暦要項を公開したら（例年 2 月ごろ）、その年を取り込み、`src/contract.ts` の `ALMANAC_VERIFIED_YEAR_RANGE.to` を広げます。fixture の年とこの範囲がそろわないと照合のテストが落ちます。範囲を直接書いている `src/contract.test.ts` の期待も合わせて直します。
 
 ### 依存を足す
 

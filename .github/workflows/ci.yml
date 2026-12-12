@@ -36,7 +36,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test:coverage
-      # カバレッジの計測中は性能のテストを飛ばす（PERF_SKIP=1）。計測なしで、要件 8.5 の 3 秒を確かめる
+      # カバレッジの計測中は性能のテストを飛ばす（PERF_SKIP=1）。計測なしで、030 の要件 8.5 と 040 の要件 9.4 の 3 秒を確かめる
       - run: pnpm test:perf
         env:
           PERF_BUDGET_MS: '3000'

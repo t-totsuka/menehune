@@ -1,0 +1,316 @@
+{
+  "year": 2006,
+  "sources": [
+    {
+      "section": "yoko-holidays",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2006/rekiyou061.html",
+      "fetchedAt": "2026-12-12T10:05:02.417Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2006/rekiyou062.html",
+      "fetchedAt": "2026-12-12T10:05:04.077Z"
+    },
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2006/rekiyou063.html",
+      "fetchedAt": "2026-12-12T10:05:05.508Z"
+    }
+  ],
+  "sekki": [
+    {
+      "id": "shokan",
+      "longitude": 285,
+      "jst": "2006-01-05T20:47"
+    },
+    {
+      "id": "daikan",
+      "longitude": 300,
+      "jst": "2006-01-20T14:15"
+    },
+    {
+      "id": "risshun",
+      "longitude": 315,
+      "jst": "2006-02-04T08:27"
+    },
+    {
+      "id": "usui",
+      "longitude": 330,
+      "jst": "2006-02-19T04:26"
+    },
+    {
+      "id": "keichitsu",
+      "longitude": 345,
+      "jst": "2006-03-06T02:29"
+    },
+    {
+      "id": "shunbun",
+      "longitude": 0,
+      "jst": "2006-03-21T03:26"
+    },
+    {
+      "id": "seimei",
+      "longitude": 15,
+      "jst": "2006-04-05T07:15"
+    },
+    {
+      "id": "kokuu",
+      "longitude": 30,
+      "jst": "2006-04-20T14:26"
+    },
+    {
+      "id": "rikka",
+      "longitude": 45,
+      "jst": "2006-05-06T00:31"
+    },
+    {
+      "id": "shoman",
+      "longitude": 60,
+      "jst": "2006-05-21T13:32"
+    },
+    {
+      "id": "boshu",
+      "longitude": 75,
+      "jst": "2006-06-06T04:37"
+    },
+    {
+      "id": "geshi",
+      "longitude": 90,
+      "jst": "2006-06-21T21:26"
+    },
+    {
+      "id": "shousho",
+      "longitude": 105,
+      "jst": "2006-07-07T14:51"
+    },
+    {
+      "id": "taisho",
+      "longitude": 120,
+      "jst": "2006-07-23T08:18"
+    },
+    {
+      "id": "risshu",
+      "longitude": 135,
+      "jst": "2006-08-08T00:41"
+    },
+    {
+      "id": "shosho",
+      "longitude": 150,
+      "jst": "2006-08-23T15:23"
+    },
+    {
+      "id": "hakuro",
+      "longitude": 165,
+      "jst": "2006-09-08T03:39"
+    },
+    {
+      "id": "shubun",
+      "longitude": 180,
+      "jst": "2006-09-23T13:03"
+    },
+    {
+      "id": "kanro",
+      "longitude": 195,
+      "jst": "2006-10-08T19:21"
+    },
+    {
+      "id": "soko",
+      "longitude": 210,
+      "jst": "2006-10-23T22:26"
+    },
+    {
+      "id": "ritto",
+      "longitude": 225,
+      "jst": "2006-11-07T22:35"
+    },
+    {
+      "id": "shosetsu",
+      "longitude": 240,
+      "jst": "2006-11-22T20:02"
+    },
+    {
+      "id": "taisetsu",
+      "longitude": 255,
+      "jst": "2006-12-07T15:27"
+    },
+    {
+      "id": "toji",
+      "longitude": 270,
+      "jst": "2006-12-22T09:22"
+    }
+  ],
+  "zassetsu": [
+    {
+      "id": "doyo-winter",
+      "date": "2006-01-17",
+      "jst": "2006-01-17T15:31"
+    },
+    {
+      "id": "setsubun",
+      "date": "2006-02-03",
+      "jst": null
+    },
+    {
+      "id": "higan-spring",
+      "date": "2006-03-18",
+      "jst": null
+    },
+    {
+      "id": "doyo-spring",
+      "date": "2006-04-17",
+      "jst": "2006-04-17T12:45"
+    },
+    {
+      "id": "hachijuhachiya",
+      "date": "2006-05-02",
+      "jst": null
+    },
+    {
+      "id": "nyubai",
+      "date": "2006-06-11",
+      "jst": "2006-06-11T10:06"
+    },
+    {
+      "id": "hangesho",
+      "date": "2006-07-02",
+      "jst": "2006-07-02T08:59"
+    },
+    {
+      "id": "doyo-summer",
+      "date": "2006-07-20",
+      "jst": "2006-07-20T04:53"
+    },
+    {
+      "id": "nihyakutoka",
+      "date": "2006-09-01",
+      "jst": null
+    },
+    {
+      "id": "higan-autumn",
+      "date": "2006-09-20",
+      "jst": null
+    },
+    {
+      "id": "doyo-autumn",
+      "date": "2006-10-20",
+      "jst": "2006-10-20T22:06"
+    }
+  ],
+  "newMoons": [
+    {
+      "jst": "2006-01-29T23:15"
+    },
+    {
+      "jst": "2006-02-28T09:31"
+    },
+    {
+      "jst": "2006-03-29T19:15"
+    },
+    {
+      "jst": "2006-04-28T04:44"
+    },
+    {
+      "jst": "2006-05-27T14:26"
+    },
+    {
+      "jst": "2006-06-26T01:05"
+    },
+    {
+      "jst": "2006-07-25T13:31"
+    },
+    {
+      "jst": "2006-08-24T04:10"
+    },
+    {
+      "jst": "2006-09-22T20:45"
+    },
+    {
+      "jst": "2006-10-22T14:14"
+    },
+    {
+      "jst": "2006-11-21T07:18"
+    },
+    {
+      "jst": "2006-12-20T23:01"
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2006-01-01",
+      "name": "元日",
+      "id": "ganjitsu"
+    },
+    {
+      "date": "2006-01-09",
+      "name": "成人の日",
+      "id": "seijin-no-hi"
+    },
+    {
+      "date": "2006-02-11",
+      "name": "建国記念の日",
+      "id": "kenkoku-kinen-no-hi"
+    },
+    {
+      "date": "2006-03-21",
+      "name": "春分の日",
+      "id": "shunbun-no-hi"
+    },
+    {
+      "date": "2006-04-29",
+      "name": "みどりの日",
+      "id": "midori-no-hi"
+    },
+    {
+      "date": "2006-05-03",
+      "name": "憲法記念日",
+      "id": "kenpo-kinenbi"
+    },
+    {
+      "date": "2006-05-05",
+      "name": "こどもの日",
+      "id": "kodomo-no-hi"
+    },
+    {
+      "date": "2006-07-17",
+      "name": "海の日",
+      "id": "umi-no-hi"
+    },
+    {
+      "date": "2006-09-18",
+      "name": "敬老の日",
+      "id": "keiro-no-hi"
+    },
+    {
+      "date": "2006-09-23",
+      "name": "秋分の日",
+      "id": "shubun-no-hi"
+    },
+    {
+      "date": "2006-10-09",
+      "name": "体育の日",
+      "id": "taiiku-no-hi"
+    },
+    {
+      "date": "2006-11-03",
+      "name": "文化の日",
+      "id": "bunka-no-hi"
+    },
+    {
+      "date": "2006-11-23",
+      "name": "勤労感謝の日",
+      "id": "kinro-kansha-no-hi"
+    },
+    {
+      "date": "2006-12-23",
+      "name": "天皇誕生日",
+      "id": "tenno-tanjobi"
+    }
+  ],
+  "notedHolidays": [
+    "2006-01-02",
+    "2006-05-04"
+  ],
+  "holidayNotes": [
+    "1月2日、 5月4日は休日になる。"
+  ]
+}

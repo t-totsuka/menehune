@@ -43,6 +43,7 @@
 - `apps/api` → `@menehune/almanac-core`（本体）を足す
 - `apps/web` → `@menehune/almanac-core/contract`（型と定数）だけ。本体は import しない
 - `apps/web/src/features/almanac-calendar` → `features/astronomy-events` の `index.ts` が書き出すもの（`DayEventsSection`、`RiseSetSection`、`eventTitle`、`LoadError`）だけ
+  - 例外（実装で確定）：030 の入口は Server の部品の先で `next/headers` を読むので、Client で使うものは 030 の純粋なファイルと部品のファイルから直接読む。`dates`（`todayInTokyo`）、`event-text`（`eventTitle`、`eventTone`）、`LoadError`。Server のページは入口から読む
 - 020 の共通部分：`createApp` のチェーン、`validationHook`、`ApiError`、利用回数の制限、`getServerApiClient`／`getBrowserApiClient`、`readApiErrorMessageKey`、`getT`／`useT`、`getFormatDate`／`useFormatDate`、`content/attribution.ts`、トークン、`notFound()`
 - 依存の向き：`almanac-core/contract` → `almanac-core` → `astro-core` → （なし）。`apps/api` → `almanac-core`。`apps/web` → API（型付きのクライアント）と `almanac-core/contract`。逆向きは禁止
 
@@ -131,7 +132,7 @@ packages/almanac-core/
 ├── src/
 │   ├── contract.ts                     # 型と定数（AlmanacDay、ID の一覧、ALMANAC_RANGE、ALMANAC_VERIFIED_YEAR_RANGE、LUNAR_2033_PERIOD）。何も import しない
 │   ├── index.ts                        # 書き出し：contract のすべて、computeAlmanacYear、findAlmanacDays、isInAlmanacRange
-│   ├── calendar-date.ts                # 日付の文字列の加減、曜日、日の干支、年の日の一覧、瞬間を含む日本時間の日付と時（純粋な関数）
+│   ├── calendar-date.ts                # 日付の文字列の加減、曜日、日の干支、年の日の一覧、瞬間を含む日本時間の日付と時、分に丸めた天文現象の日と時（純粋な関数）
 │   ├── solar-terms.ts                  # 二十四節気と七十二候、雑節の黄経の日付（findSunLongitudeTimes を使う）
 │   ├── lunar.ts                        # 朔と中気から旧暦の月を組み、日ごとの旧暦の日付を求める。LUNAR_2033_MONTHS の表
 │   ├── rokuyo.ts                       # 旧暦の月と日から六曜
@@ -255,8 +256,8 @@ graph TB
     Holidays --> Days
 ```
 
-- 1 年の計算の窓は、前の年の 11 月 1 日から次の年の 2 月 1 日まで（旧暦の月の始まりと番号、年をまたぐ候を決めるため）
-- どの瞬間も、日本時間の日付に直してから日に割り当てる（「ある瞬間を含む日」）
+- 1 年の計算の窓は、前の年の 11 月 1 日から次の年の 5 月 1 日まで（旧暦の月の始まりと番号、年をまたぐ候を決めるため。年末の月の番号は次の年の春分の月で決まるので、窓は次の年の春分の月の終わりまで要る。2.3 の実装で見つけて直した）
+- どの瞬間も、分に丸めてから日本時間の日付に直して日に割り当てる（「ある瞬間を含む日」）。030 の天文現象の窓口と同じ `roundToMinute` を使い、暦の相の日と 030 の現象の日をそろえる（レビューで見つけて直した）
 
 ## Requirements Traceability
 
@@ -412,7 +413,9 @@ export function weekdayOf(date: string): 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export function sexagenaryDayIndex(date: string): number; // 0〜59。0 が甲子。戊は index % 10 === 4
 export function datesOfYear(year: number): readonly string[];
 export function jstDateOf(iso: string): string;           // ある瞬間を含む日（日本時間）
-export function jstHourOf(iso: string): number;           // 社日の午前・午後
+export function jstHourOf(iso: string): number;           // ある瞬間の日本時間の時
+export function eventDateOf(iso: string): string;         // 天文現象の日（分に丸めてから jstDateOf）
+export function eventHourOf(iso: string): number;         // 天文現象の時（分に丸めてから。社日の午前・午後）
 
 // solar-terms.ts
 export interface TermTimes { readonly [longitudeDeg: number]: readonly string[] } // UTC の ISO の昇順
@@ -439,7 +442,7 @@ export function zassetsuOfYear(year: number, terms: TermTimes): ReadonlyMap<stri
 export function holidaysOfYear(year: number, equinoxDates: { spring: string; autumn: string }): ReadonlyMap<string, HolidayId>;
 ```
 - **二十四節気・七十二候**（4.1–4.3）：七十二候は 315° から 5° ごとの 72 の角度。そのうち 15° の倍数が二十四節気。各日の候は、その日以前で最も近い候の始まりの日で決め、日数は始まりの日を 1 日目に数える
-- **旧暦**（1.1–1.5）：朔の日付で月を区切る。中気（30° の倍数。雨水 330° が 1 月、春分 0° が 2 月、……、冬至 270° が 11 月、大寒 300° が 12 月）を含む月にその番号、含まない月は前の月の番号の閏月。2033 年問題の期間（`LUNAR_2033_PERIOD`）にかかる月は `LUNAR_2033_MONTHS` で決め、その日の `ambiguous` を true にする。それ以外で 1 つの月に中気が 2 つあるか、閏月が 2 つ続くと `not-computable`（対象期間では起こらないことをテストで確かめる）
+- **旧暦**（1.1–1.5）：朔の日付で月を区切る。中気（30° の倍数。雨水 330° が 1 月、春分 0° が 2 月、……、冬至 270° が 11 月、大寒 300° が 12 月）を含む月にその番号、含まない月は前の月の番号の閏月。二分二至を含む月を 2・5・8・11 月に固定し（1.4）、固定した 2 つの月の間の月の数で番号を付ける。間の月が要る番号の数より 1 つ多ければ、中気のない月がちょうど 1 つのときそれを閏月にする。1 つの月に中気が 2 つ入る月は 2033 年のほかに 1965、1984、2052 年にもあるが、この規則で解ける（国立天文台の朔・中気と暦Wiki「定気法の影響」の 1984〜85 年の表で照合した。1984 年は閏 10 月、2052 年は閏 8 月）。2033 年問題の期間（`LUNAR_2033_PERIOD`）にかかる月は `LUNAR_2033_MONTHS` で決め、その日の `ambiguous` を true にする。それ以外でこの規則でも番号が決まらないと `not-computable`（対象期間では起こらないことをテストで確かめる）
 - **六曜**（2.1–2.3）：`ROKUYO_IDS[(month + day + 4) % 6]`（先勝を 0 とした並びで、1 月 1 日が先勝になる式）。閏月は同じ番号で計算する
 - **正午月齢**（3.1）：日本時間の正午（UTC 03:00）と直前の朔の差を日の単位で求め、小数第 1 位に四捨五入する
 - **月の相の日**（3.2）：030 の `findEvents(window, {'moon-phase'})` の時刻を日本時間の日付に直す
@@ -473,7 +476,7 @@ export function holidaysOfYear(year: number, equinoxDates: { spring: string; aut
 **Implementation Notes**
 - どの関数も例外を投げず、astro-core の失敗は `AstroResult` のまま返す
 - 日付の比較と加減は文字列と UTC の `Date` だけで行い、実行環境のタイムゾーンに頼らない
-- 一時の時刻（朔、節気の瞬間）は astro-core の ISO（UTC）。日本時間の日付への変換は `jstDateOf` だけで行う
+- 一時の時刻（朔、節気の瞬間）は astro-core の ISO（UTC）。日本時間の日付への変換は `eventDateOf`（分に丸めてから `jstDateOf`）だけで行う
 
 #### AlmanacAssembler（`almanac.ts`）
 

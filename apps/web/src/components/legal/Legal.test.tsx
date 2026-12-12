@@ -18,14 +18,52 @@ const { AttributionView } = await import('./AttributionView');
 const { PrivacyView } = await import('./PrivacyView');
 
 const ja = loadMessages('ja');
+const en = loadMessages('en');
 const PENDING_SECTION = ja['pending.section'];
+
+// 中身のある章（030 の天文、040 の暦と祝日）。ほかの章は準備中
+const FILLED_IDS: readonly AttributionSection['id'][] = ['almanac', 'astronomy', 'holidays'];
+
+// 040 の暦の章（10.3）。暦要項と暦象年表は国立天文台 暦計算室の資料で、自由な利用と「(C) 国立天文台」の表示が条件
+const ALMANAC_ENTRIES = [
+  {
+    nameKey: 'attribution.almanac.yoko.name',
+    providerKey: 'attribution.almanac.yoko.provider',
+    license: '(C) 国立天文台',
+    url: 'https://eco.mtk.nao.ac.jp/koyomi/yoko/',
+  },
+  {
+    nameKey: 'attribution.almanac.nenpyo.name',
+    providerKey: 'attribution.almanac.nenpyo.provider',
+    license: '(C) 国立天文台',
+    url: 'https://eco.mtk.nao.ac.jp/koyomi/cande/',
+  },
+] as const;
+
+// 040 の祝日の章（10.3）。内閣府の表は公共データ利用規約 第1.0版
+const HOLIDAYS_ENTRIES = [
+  {
+    nameKey: 'attribution.holidays.cao.name',
+    providerKey: 'attribution.holidays.cao.provider',
+    license: '公共データ利用規約 第1.0版',
+    url: 'https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html',
+  },
+] as const;
+
+// 章の項目の dd の並び（名前、提供元、ライセンス、リンク）
+function definitionsOf(
+  messages: Record<string, string>,
+  entries: readonly { nameKey: string; providerKey: string; license: string; url: string }[],
+) {
+  return entries.flatMap((e) => [messages[e.nameKey], messages[e.providerKey], e.license, e.url]);
+}
 
 function headingsOf(level: number) {
   return screen.getAllByRole('heading', { level }).map((h) => h.textContent);
 }
 
 describe('章立てのデータ (9.1, 9.2)', () => {
-  it('出典表示はモック集と同じ 6 章で、天文の章のほかは項目が空', () => {
+  it('出典表示はモック集と同じ 6 章で、暦、天文、祝日の章のほかは項目が空', () => {
     expect(ATTRIBUTION_SECTIONS.map((s) => [s.id, s.headingKey])).toEqual([
       ['almanac', 'screen.attribution.almanac'],
       ['astronomy', 'screen.attribution.astronomy'],
@@ -34,7 +72,7 @@ describe('章立てのデータ (9.1, 9.2)', () => {
       ['map', 'screen.attribution.map'],
       ['weather', 'screen.attribution.weather'],
     ]);
-    const others = ATTRIBUTION_SECTIONS.filter((s) => s.id !== 'astronomy');
+    const others = ATTRIBUTION_SECTIONS.filter((s) => !FILLED_IDS.includes(s.id));
     expect(others.every((s) => s.entries.length === 0 && s.noteKey === undefined)).toBe(true);
   });
 
@@ -57,6 +95,18 @@ describe('章立てのデータ (9.1, 9.2)', () => {
     expect(astronomy?.noteKey).toBe('attribution.astronomy.accuracy');
   });
 
+  it('暦の章は暦要項と暦象年表の 2 件と、日本時間の基準と 2033 年問題の注記を持つ (040 の 10.3)', () => {
+    const almanac = ATTRIBUTION_SECTIONS.find((s) => s.id === 'almanac');
+    expect(almanac?.entries).toEqual(ALMANAC_ENTRIES);
+    expect(almanac?.noteKey).toBe('attribution.almanac.note');
+  });
+
+  it('祝日の章は内閣府の表の 1 件と、規則から求めて照らし合わせている注記を持つ (040 の 10.3)', () => {
+    const holidays = ATTRIBUTION_SECTIONS.find((s) => s.id === 'holidays');
+    expect(holidays?.entries).toEqual(HOLIDAYS_ENTRIES);
+    expect(holidays?.noteKey).toBe('attribution.holidays.note');
+  });
+
   it('プライバシーポリシーはモック集と同じ 7 章で、本 spec では文面がない', () => {
     expect(PRIVACY_SECTIONS.map((s) => [s.id, s.headingKey])).toEqual([
       ['collected', 'screen.privacy.collected'],
@@ -72,7 +122,7 @@ describe('章立てのデータ (9.1, 9.2)', () => {
 });
 
 describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
-  it('題名と 6 章の見出しを出し、天文の章に 2 件と精度の注記を、ほかの章に準備中の表示を出す (030 の 9.5)', async () => {
+  it('題名と 6 章の見出しを出し、天文の章に 2 件と精度の注記を、中身のない章に準備中の表示を出す (030 の 9.5)', async () => {
     const { default: Page } = await import('../../app/attribution/page');
     renderWithI18n(<Page />);
     expect(headingsOf(1)).toEqual([ja['screen.attribution.title']]);
@@ -92,7 +142,7 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
     ]);
     expect(within(astronomy).getByText(ja['attribution.astronomy.accuracy'])).toBeTruthy();
     expect(within(astronomy).queryByText(PENDING_SECTION)).toBeNull();
-    for (const section of ATTRIBUTION_SECTIONS.filter((s) => s.id !== 'astronomy')) {
+    for (const section of ATTRIBUTION_SECTIONS.filter((s) => !FILLED_IDS.includes(s.id))) {
       const region = screen.getByRole('region', { name: ja[section.headingKey] });
       expect(within(region).getByText(PENDING_SECTION)).toBeTruthy();
     }
@@ -136,13 +186,50 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
     expect(within(map).getByText(PENDING_SECTION)).toBeTruthy();
   });
 
-  it('英語なら英語の辞書で出す', async () => {
-    const en = loadMessages('en');
+  it('暦の章に暦要項と暦象年表を、祝日の章に内閣府の表を出し、それぞれ章の末尾に注記を出す (040 の 10.3)', async () => {
+    const { default: Page } = await import('../../app/attribution/page');
+    renderWithI18n(<Page />);
+    const almanac = screen.getByRole('region', { name: ja['screen.attribution.almanac'] });
+    expect(within(almanac).getAllByRole('definition').map((d) => d.textContent)).toEqual(
+      definitionsOf(ja, ALMANAC_ENTRIES),
+    );
+    expect(within(almanac).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(
+      ALMANAC_ENTRIES.map((e) => e.url),
+    );
+    // 注記は日本時間の基準と 2033 年問題の 2 文
+    expect(almanac.lastElementChild?.textContent).toBe(ja['attribution.almanac.note']);
+    expect(ja['attribution.almanac.note']).toContain('日本時間');
+    expect(ja['attribution.almanac.note']).toContain('2033');
+    expect(within(almanac).queryByText(PENDING_SECTION)).toBeNull();
+
+    const holidays = screen.getByRole('region', { name: ja['screen.attribution.holidays'] });
+    expect(within(holidays).getAllByRole('definition').map((d) => d.textContent)).toEqual(
+      definitionsOf(ja, HOLIDAYS_ENTRIES),
+    );
+    expect(holidays.lastElementChild?.textContent).toBe(ja['attribution.holidays.note']);
+    expect(within(holidays).queryByText(PENDING_SECTION)).toBeNull();
+  });
+
+  it('英語なら英語の辞書で出す (040 の 10.4)', async () => {
     const { default: Page } = await import('../../app/attribution/page');
     renderWithI18n(<Page />, { locale: 'en' });
     expect(headingsOf(1)).toEqual([en['screen.attribution.title']]);
-    expect(screen.getAllByText(en['pending.section'])).toHaveLength(5);
+    expect(screen.getAllByText(en['pending.section'])).toHaveLength(3);
     expect(screen.getByText(en['attribution.astronomy.accuracy'])).toBeTruthy();
+
+    const almanac = screen.getByRole('region', { name: en['screen.attribution.almanac'] });
+    expect(within(almanac).getAllByRole('definition').map((d) => d.textContent)).toEqual(
+      definitionsOf(en, ALMANAC_ENTRIES),
+    );
+    expect(almanac.lastElementChild?.textContent).toBe(en['attribution.almanac.note']);
+    expect(en['attribution.almanac.note']).toContain('Japan Standard Time');
+    expect(en['attribution.almanac.note']).toContain('2033');
+
+    const holidays = screen.getByRole('region', { name: en['screen.attribution.holidays'] });
+    expect(within(holidays).getAllByRole('definition').map((d) => d.textContent)).toEqual(
+      definitionsOf(en, HOLIDAYS_ENTRIES),
+    );
+    expect(holidays.lastElementChild?.textContent).toBe(en['attribution.holidays.note']);
   });
 
   it('注記のある章は章の末尾に注記を出し、注記のない章は出さない (030 の 9.5)', () => {

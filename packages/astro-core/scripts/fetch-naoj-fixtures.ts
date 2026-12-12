@@ -2,7 +2,7 @@
 // （design.md「NaojVerification」、要件 10.1〜10.5）。手で実行するだけで、テストからは呼ばない。
 //
 // 取り込むページ（年ごと）:
-// - 暦要項「朔弦望」     https://eco.mtk.nao.ac.jp/koyomi/yoko/{year}/rekiyou{yy}3.html（Shift_JIS。HTML は 2019 年以降）
+// - 暦要項「朔弦望」     https://eco.mtk.nao.ac.jp/koyomi/yoko/{year}/rekiyou{yy}3.html（Shift_JIS。HTML は 2004 年からあるが、この fixture は 2019 年から）
 // - 暦要項「二十四節気」 https://eco.mtk.nao.ac.jp/koyomi/yoko/{year}/rekiyou{yy}2.html（Shift_JIS）
 // - 暦象年表「天象」     https://eco.mtk.nao.ac.jp/cgi-bin/koyomi/cande/phenomena_f.cgi に POST（EUC-JP）。
 //   留の向きを決めるため、前後の年の天象も読む（fixture には書かない）
@@ -137,7 +137,7 @@ async function fetchYear(year: number): Promise<NaojFixtureYear> {
 async function main(argv: readonly string[]): Promise<void> {
   const years = argv.length > 0 ? argv.map(Number) : Array.from({ length: VERIFIED_YEAR_RANGE.to - VERIFIED_YEAR_RANGE.from + 1 }, (_, i) => VERIFIED_YEAR_RANGE.from + i);
   for (const year of years) {
-    if (!Number.isInteger(year) || year < 2019) throw new Error(`year must be 2019 or later (暦要項 HTML), got ${String(year)}`);
+    if (!Number.isInteger(year) || year < 2019) throw new Error(`year must be 2019 or later (fixture の範囲), got ${String(year)}`);
   }
   for (const year of years) {
     const fixture = await fetchYear(year);

@@ -69,8 +69,13 @@ afterEach(() => {
 });
 
 describe('入口（index.ts）', () => {
-  it('3 つの置くための部品だけを書き出す', () => {
-    expect(Object.keys(entry).sort()).toEqual(['DayEventsSection', 'RiseSetSection', 'UpcomingEvents']);
+  it('3 つの置くための部品と、eventTitle と LoadError だけを書き出す', () => {
+    expect(Object.keys(entry).sort()).toEqual(['DayEventsSection', 'LoadError', 'RiseSetSection', 'UpcomingEvents', 'eventTitle']);
+  });
+
+  it('入口の eventTitle と LoadError は、機能の中のものと同じ', async () => {
+    expect(entry.eventTitle).toBe((await import('./event-text')).eventTitle);
+    expect(entry.LoadError).toBe((await import('./LoadError')).LoadError);
   });
 });
 
@@ -191,5 +196,44 @@ describe('DayEventsSection (7.5, 7.6, 9.2, 11.1)', () => {
     seams.events = failed('error.server');
     await renderServer(DayEventsSection({ date: '2027-02-21' }));
     expect(screen.getByRole('alert').textContent).toBeTruthy();
+  });
+
+  it('heading を省くと見出しを出さない（これまでの使い方）', async () => {
+    seams.events = eventsOk([fullMoon]);
+    await renderServer(DayEventsSection({ date: '2027-02-21' }));
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+});
+
+describe('DayEventsSection の heading (8.3)', () => {
+  const heading = <h3>天文現象</h3>;
+  const follows = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  it('現象のある日は、見出しを一覧の前に出す', async () => {
+    seams.events = eventsOk([fullMoon, station]);
+    await renderServer(DayEventsSection({ date: '2027-02-21', heading }));
+    const h3 = screen.getByRole('heading', { level: 3, name: '天文現象' });
+    expect(follows(h3, screen.getByRole('list'))).toBe(true);
+  });
+
+  it('照合の範囲の外では、見出しを注記の前に出す (9.2)', async () => {
+    seams.events = eventsOk([fullMoon], false, '1800-02-21', '1800-02-21');
+    await renderServer(DayEventsSection({ date: '1800-02-21', heading }));
+    const h3 = screen.getByRole('heading', { level: 3, name: '天文現象' });
+    expect(follows(h3, screen.getByText(UNVERIFIED_TEXT))).toBe(true);
+  });
+
+  it('現象のない日は、見出しごと何も出さない (8.3)', async () => {
+    seams.events = eventsOk([]);
+    expect(await DayEventsSection({ date: '2027-02-21', heading })).toBeNull();
+    const { container } = await renderServer(DayEventsSection({ date: '2027-02-21', heading }));
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('読み込みに失敗したときも、見出しを警告の前に出す (11.1)', async () => {
+    seams.events = failed('error.server');
+    await renderServer(DayEventsSection({ date: '2027-02-21', heading }));
+    const h3 = screen.getByRole('heading', { level: 3, name: '天文現象' });
+    expect(follows(h3, screen.getByRole('alert'))).toBe(true);
   });
 });

@@ -104,7 +104,6 @@ test.describe('共通レイアウト（広い幅）', () => {
   // メニューとヘッダーのリンクの行き先（ログイン、設定、お知らせを含む。7.11）
   const PENDING: [string, string][] = [
     ['/', 'screen.top.title'],
-    ['/calendar', 'screen.calendar-month.title'],
     ['/star-chart', 'screen.star-chart.title'],
     ['/my-posts', 'screen.my-posts.title'],
     ['/settings', 'screen.settings.title'],

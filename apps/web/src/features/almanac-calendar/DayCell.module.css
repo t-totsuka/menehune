@@ -1,0 +1,244 @@
+/*
+ * 1 日のマス、印の凡例、相の印と月の形（design.md「表示の部品」の DayCell、CalendarLegend、MoonIcon）。
+ * モック集の components.css の mk-day-cell、mk-mark、mk-calendar__legend、mk-phase-icon、mk-moon-icon を移した。
+ * 値はトークンだけを使う。土日と祝日は data-weekday と data-holiday の色に加えて、曜日の文字と祝日の名前
+ * （狭い幅は「祝」）で示す
+ */
+
+/* マス（full）：上から日付の行、祝日、六曜、旧暦、月、印の一覧 */
+.cell {
+  display: grid;
+  gap: var(--space-2xs);
+  align-content: start;
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-xs);
+}
+
+.date {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.date:hover {
+  text-decoration: underline;
+}
+
+.num {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.weekday {
+  font-size: var(--font-size-xs);
+}
+
+.cell[data-weekday="sun"] .num,
+.cell[data-weekday="sun"] .weekday {
+  color: var(--color-sunday);
+}
+
+.cell[data-weekday="sat"] .num,
+.cell[data-weekday="sat"] .weekday {
+  color: var(--color-saturday);
+}
+
+.cell[data-holiday] .num,
+.cell[data-holiday] .weekday {
+  color: var(--color-holiday);
+}
+
+.today {
+  padding-inline: var(--space-xs);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.holiday {
+  color: var(--color-holiday);
+  font-weight: var(--font-weight-bold);
+}
+
+/* 予定の祝日（6.3）：文字の「予定」を破線の枠で囲む（色だけに頼らない） */
+.provisional {
+  display: inline-block;
+  padding-inline: var(--space-xs);
+  border: var(--border-width-thin) dashed currentColor;
+  border-radius: var(--radius-sm);
+  color: var(--color-provisional);
+  font-weight: var(--font-weight-bold);
+}
+
+.rokuyo {
+  color: var(--color-rokuyo-sensho);
+}
+
+.rokuyo[data-rokuyo="taian"] {
+  color: var(--color-rokuyo-taian);
+}
+
+.rokuyo[data-rokuyo="butsumetsu"] {
+  color: var(--color-rokuyo-butsumetsu);
+}
+
+.rokuyo[data-rokuyo="tomobiki"] {
+  color: var(--color-rokuyo-tomobiki);
+}
+
+.rokuyo[data-rokuyo="sakimake"] {
+  color: var(--color-rokuyo-senbu);
+}
+
+.rokuyo[data-rokuyo="shakko"] {
+  color: var(--color-rokuyo-shakku);
+}
+
+.lunar,
+.moon {
+  color: var(--color-text-muted);
+}
+
+/* 印の一覧（記号と名前） */
+.marks {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mark {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  color: var(--color-text);
+}
+
+.markSymbol {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.mark[data-tone="moon"],
+.markSymbol[data-tone="moon"] {
+  color: var(--color-event-moon);
+}
+
+.mark[data-tone="planet"],
+.markSymbol[data-tone="planet"] {
+  color: var(--color-event-planet);
+}
+
+.mark[data-tone] .markSymbol {
+  color: inherit;
+}
+
+/* マス（compact）：日付、「祝」、相の印、印の記号だけ */
+.cell[data-compact] {
+  justify-items: center;
+  text-align: center;
+}
+
+.cell[data-compact] .num {
+  font-size: var(--font-size-md);
+}
+
+.holidayMark {
+  padding-inline: var(--space-2xs);
+  border: var(--border-width-thin) solid currentColor;
+  border-radius: var(--radius-sm);
+  color: var(--color-holiday);
+  font-weight: var(--font-weight-bold);
+}
+
+.holidayMark[data-provisional] {
+  border-style: dashed;
+  color: var(--color-provisional);
+}
+
+.markSymbols {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2xs);
+}
+
+/* 相の印：記号の箱を残して透明にし、その上に月の形を重ねる（CSS がないときは記号が見える） */
+.phase {
+  position: relative;
+  color: var(--color-event-moon);
+}
+
+.phaseGlyph {
+  color: transparent;
+}
+
+.phaseIcon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: var(--font-size-md);
+  block-size: var(--font-size-md);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* 文字の隣に置く月の形（日の詳細の月齢など） */
+.moonIcon {
+  display: inline-block;
+  inline-size: var(--font-size-md);
+  block-size: var(--font-size-md);
+  margin-inline-end: var(--space-xs);
+  vertical-align: middle;
+}
+
+/* 月の形：暗い円盤（強い縁取り）と光る部分 */
+.moonDisc {
+  fill: var(--color-moon-shadow);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+
+.moonLit {
+  fill: var(--color-moon-lit);
+  stroke: none;
+}
+
+/* 凡例 */
+.legend {
+  display: grid;
+  gap: var(--space-xs);
+  font-size: var(--font-size-sm);
+}
+
+.legendTitle {
+  font-weight: var(--font-weight-bold);
+}
+
+.legendList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendList li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+}

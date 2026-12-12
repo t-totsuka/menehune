@@ -54,3 +54,26 @@ export async function readRiseSetWithoutLocation(client: ApiClient): Promise<voi
   // @ts-expect-error 緯度と経度は必須（東京を既定にしない）
   await client.api.astronomy['rise-set'].$get({ query: { date: '2027-01-10' } });
 }
+
+// 040 の 3.1：暦の窓口の 200 の応答の型が、AppType から推論できる (9.1, 6.3, 10.1)
+export async function readAlmanacDays(client: ApiClient): Promise<string> {
+  const res = await client.api.almanac.days.$get({ query: { from: '2027-01-01', to: '2027-01-31' } });
+  // エラーの応答は ApiError を投げて返すので型に現れない（Web は readApiErrorMessageKey で読む）
+  if (!res.ok) return 'failed';
+  const body = await res.json();
+  const verified: boolean = body.accuracy.verified;
+  const first = body.days[0];
+  if (first === undefined) return String(verified);
+  // 祝日のない日は null。祝日は ID と「予定」の印
+  const provisional: boolean | undefined = first.holiday?.provisional;
+  // @ts-expect-error 祝日は ID の文字列ではなく、ID と「予定」の印の組
+  const holiday: string | null = first.holiday;
+  const zassetsu: readonly string[] = first.zassetsu;
+  const moonAge: number = first.moonAge;
+  return `${first.date}/${String(first.weekday)}/${first.rokuyo}/${String(first.lunar.month)}/${first.kou.id}/${String(first.sekki)}/${zassetsu.join(',')}/${String(moonAge)}/${String(provisional)}/${String(holiday)}`;
+}
+
+export async function readAlmanacDaysWithoutTo(client: ApiClient): Promise<void> {
+  // @ts-expect-error 終了日は必須
+  await client.api.almanac.days.$get({ query: { from: '2027-01-01' } });
+}
