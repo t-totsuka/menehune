@@ -130,7 +130,7 @@
   - _Depends: 3.1_
   - _Requirements: 12.1, 12.2, 12.3_
 
-- [ ] 4.2 月の計算と暦の文言の純粋な関数を作る
+- [x] 4.2 月の計算と暦の文言の純粋な関数を作る
   - 月の文字列の検証（未指定、形の誤り、範囲の外）、日本時間の今月、前後の月、範囲の端での移動の可否、月の 1 日と月末、月曜始まりの週の格子を作る
   - 印の一覧（節気、候の始まり、雑節、天文現象の順。現象の名前は 030 の関数）、旧暦の日付、月齢の文、狭い幅のマスの読み上げの文を作る
   - 完了状態：単体テストで、`2027-13`・`1899-12`・`2101-01` の扱い、1900-01 と 2100-12 で移動できない向き、月曜始まりの格子（月の外は空）、印の順と文言が日英で期待どおりになる
@@ -215,3 +215,4 @@
 - 2.8: 照合は `src/naoj.test.ts`（253 件）。正午月齢は、暦要項の朔がちょうど 12:00（分の丸め）の日だけ前後どちらの朔からの値も認める（2016-06-05 の 1 日だけ）。1900〜2100 年の全年が not-computable にならないテストは `almanac.test.ts` にある（約 3.5 秒）
 - 3.1: `test:perf` は `-t "perf [0-9]"`（perf 8.5 の 2 件と perf 9.4）。`docs/development.md` の 60・65 行目はまだ perf 8.5 だけの記述なので 5.5 で直す。今日の差し替えは `almanacRoute({ logger, now })` の `now`（app.ts は logger だけを渡す）
 - 4.1: `features/almanac-calendar/load.ts` は `LoadResult` を 030 から import せずに同じ形で書き出す（030 の load.ts は next/headers を読むため）。止めた要求も `error.fetch` を返すので、4.5 の MonthCalendar は `signal.aborted` を見て結果を捨てる
+- 4.2: `month.ts` は `todayInTokyo` を `../astronomy-events/dates` から、`day-text.ts` は `eventTitle`・`eventTone` を `../astronomy-events/event-text` から直接 import する（030 の入口は next/headers を読むため。4.5・4.6 の Client の部品も同じく直接 import する）。`shiftMonth`・`canMove` は `parseMonth` を通した月を前提にする
