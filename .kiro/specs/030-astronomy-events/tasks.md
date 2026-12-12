@@ -155,7 +155,7 @@
   - _Depends: 1.5_
   - _Requirements: 7.2, 7.3, 9.4_
 
-- [ ] 4.5 天文現象の一覧と絞り込みの部品を作る
+- [x] 4.5 天文現象の一覧と絞り込みの部品を作る
   - サーバで読み込んだ最初の結果を表示し、期間（開始日と終了日）と種類（初めは全種類）の絞り込みを、モック集の一覧と同じ構造で作る。絞り込みは開いた形と閉じた形を選べる
   - 絞り込みを変えると、期間を検証してから、ページを読み込み直さずにブラウザから窓口を呼び、一覧と件数（読み上げられる状態）を更新する。重なった要求は最後のものだけを表示する
   - 期間の誤りは送らずに欄の下に案内を出す。当てはまる現象がなければその旨、取得の失敗・利用回数の制限・入力の誤りは表示中の言語の警告を出す。範囲の外の期間には注記を出す
@@ -227,3 +227,4 @@
 - 4.2：`loadEvents`／`loadRiseSet` は緯度経度を小数 6 桁に丸めて送る（API の `decimalDegrees` は指数の表記を受け付けないため）。`kinds: []` を渡すと `kinds=` になって 400（`error.validation`）。今の設計では空の配列が渡る経路はないが、4.5／4.6 で種類を全部外した場合は送らずに空の表示にする
 - 4.3：EventItem、AccuracyNote、LoadError は Client と Server の両方から使うので `'use client'`（useT／useFormatDate）。DayEvents の `ol` の `.items`、AccuracyNote の `.note`、LoadError の `.error` は EventItem.module.css にある。4.5 の EventList は `.items` を使い回すか、自分の CSS に書くかを決める
 - 4.4：図の区間は早いほうの出来事（出か入り）から日の始まりの状態を決め、両方ないときだけ `aboveHorizonAtStart` を使う。出と入りが同じ分の日と、翌日の 0 時に丸められた時刻（`minutesOfDay` が 0）の日は区間が誤る（極地方の境目だけで、東京ではほぼ起こらない）。読み上げの文は 4 つの時刻を並べるので、一日中上と一日中下は文では区別できない（design のキーのとおり）。`RiseSetChart.tsx` は `'use client'` なので、Server の部品から `aboveHorizonIntervals` などの値を import しない
+- 4.5：EventList の `today` は Server から props で受け取る（Client で todayInTokyo を呼ばない）。有効な要求を送っている間に期間を誤りにすると、その要求は止めずに返った結果で一覧を更新する（最後に有効だった絞り込みの結果）。4.6 の UpcomingEvents は `filters="collapsed"` と `today` を渡す

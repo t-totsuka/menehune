@@ -1,0 +1,95 @@
+/*
+ * 天文現象の一覧の枠（design.md「EventList」）：絞り込み、件数、結果の場所、空の表示。
+ * モック集の components.css の mk-event-list、mk-event-list__* を移した。値はトークンだけを使う。
+ * 行（mk-event）と行の並び（.items）、注記、警告は EventItem.module.css が持つ
+ */
+
+.list {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 期間と種類の 2 つの fieldset：960px（--bp-md）から横に並べる */
+.filters {
+  display: grid;
+  gap: var(--space-md);
+}
+
+@media (min-width: 960px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.period,
+.kinds {
+  min-width: 0;
+}
+
+/* filters="collapsed"（トップ、7.1）：はじめ閉じた控えめな開閉 */
+.filterToggle {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.filterSummary {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.date {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 期間の誤りの案内（6.4）：日付の欄の下 */
+.periodError {
+  margin: 0;
+  margin-block-start: var(--space-xs);
+}
+
+.kindOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.kindOption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-weight: var(--font-weight-regular);
+}
+
+/* 件数（6.3）：role="status" で読み上げる */
+.count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.results {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+/* 当てはまる現象がない（6.7） */
+.empty {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-width-thin) dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
