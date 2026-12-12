@@ -68,7 +68,7 @@
   - _Depends: 1.2_
   - _Requirements: 3.1, 3.2_
 
-- [ ] 2.3 旧暦を求める
+- [x] 2.3 旧暦を求める
   - 朔の日付で月を区切り、中気を含む月にその番号、含まない月を前の月の番号の閏月にする。二分二至を含む月の番号の規則を優先する
   - 2033 年問題の期間にかかる月は閏 11 月の案の表で決め、その期間の日に「定まらない」の印を付ける。それ以外で規則が矛盾すれば「計算できない」を返す
   - 各日の旧暦の日付（月、閏月か、日）を求める
@@ -208,3 +208,4 @@
 - 1.5: 030 の入口 `features/astronomy-events/index.ts` は Server の `DayEventsSection`（先で next/headers を読む）も書き出す。Client の部品（4.5、4.6）が `LoadError`・`eventTitle` をこの入口から import すると Client の束にサーバだけの module が入るおそれがあるので、`next build` で確かめる
 - 2.1: almanac-core の関数は例外を投げない（design の Implementation Notes）。`sekkiAndKouByDate` は計算できない日を Map から外すので、2.7 は全日が Map にあることを確かめ、欠けたら `not-computable` にする。1900〜2100 年の候の始まりの日付の差は 4〜6 日
 - 2.2: `noonMoonAge` は直前の朔がないと NaN を返す（例外は投げない）。2.7 は `Number.isNaN` で確かめ、`not-computable` にする。正午月齢は四捨五入（暦象年表の 39 件と一致）
+- 2.3: 1 つの月に中気が 2 つ入る月は 2033 年のほかに 1965、1984、2052 年にもあり、二分二至の月（2・5・8・11 月）を固定して解く（要件 1.4。国立天文台の朔・中気と暦Wiki「定気法の影響」の 1984〜85 年の表で照合済み）。年末の月の番号は次の年の春分の月で決まるので、2.7 の 1 年の窓は前の年の 11/1 から次の年の 5/1 まで。`lunarDateOf` は範囲の外で NaN を返す（2.7 は窓の最後の朔より前の日だけを渡し、NaN は `not-computable`）。契約にない書き出し `CHUKI_LONGITUDES`、`chukiDatesOf`
