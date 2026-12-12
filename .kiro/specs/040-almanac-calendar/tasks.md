@@ -189,7 +189,7 @@
   - _Depends: 1.4_
   - _Requirements: 10.3, 10.4_
 
-- [ ] 5.4 月のカレンダーと日の詳細の E2E を作る
+- [x] 5.4 月のカレンダーと日の詳細の E2E を作る
   - 今月の月曜始まりの表示と、次の月に移ると URL に月が付き読み込み直さないこと、春分の日のある月の祝日と二十四節気・雑節の印、範囲の外の月の案内、日付から日の詳細へ移って見出し・候の n 日目・出没の 4 行・戻るリンク、2033 年問題の注記と 2101 年の 404、狭い幅での選択と要約、英語の表示、月を移ったときのブラウザからの暦の要求を 429 と 500 に差し替えた警告を確かめる（初めの表示の Server の読み込みは差し替えられないので、差し替えは月の移動で行う）。「予定」の印は、今日の年より後の年の祝日（今日から求めた翌年の春分の日など）で確かめる
   - 完了状態：`docker compose --profile e2e run --rm e2e` で新しい E2E と既存の E2E（準備中の一覧、はみ出し、言語の設定を含む）がすべて通る
   - _Depends: 5.2, 5.3_
@@ -222,3 +222,4 @@
 - 4.6: 狭い幅は `table[role=grid]`（roving tabindex、選んだ td に aria-selected）。PC の表と `.compact` は `@media (width < 600px)` の display:none で切り替えるので、jsdom では両方が DOM にある（切り替えは 5.4 の E2E で確かめる）。月の移動に成功したら選んだ日を決め直し、失敗したら残す。狭い幅の今日の塗りは `[data-compact] > :first-child` で DayCell の子の並びに頼っている。凡例は両方の幅で 1 つ
 - 5.1: `/calendar` のページは `getServerApiClient()` を `loadAlmanac`・`loadMonthEvents` に渡して並行に読み、h1 だけを描く。題名は 030 と同じく `pendingMetadata` を使い回す。`month` が 2 つ以上あればはじめの値を読む。`Pages.test.tsx` の準備中の例は `/star-chart` にした。`e2e/overflow.spec.ts` は 6 ページ（5.2 で日の詳細を足す）
 - 5.2: design の `isCalendarDate`（astro-core の本体にしかない）は Web から import できないので、`month.ts` に同じ判定の `isAlmanacDate`（厳密な YYYY-MM-DD、実在の日、`ALMANAC_RANGE` の中）を足した。日の詳細は 030 の入口から `DayEventsSection`・`RiseSetSection`・`LoadError` を読む（Server の page）。`Pages.test.tsx` に async の Server の部品を先に解決する `resolveServerTree` がある。はみ出しの E2E は内容が出たことまでは待っていない
+- 5.4: `e2e/almanac-calendar.spec.ts` は日本時間の今日から月を求め、期待する暦の値を `/api/almanac/days` の応答と照らし合わせる。日の詳細の項目は窓口のその日の値から組み立てる（翌年の春分の日の 2 日後は 2036・2038 年などで春社日に当たる）。日付の文の組み立て（format-date の再現）と `watchReload` は spec の中に重ねて書いてある
