@@ -101,10 +101,9 @@ test.describe('共通レイアウト（広い幅）', () => {
     );
   });
 
-  // メニューとヘッダーのリンクの行き先（ログイン、設定、お知らせを含む。7.11）
+  // メニューとヘッダーのリンクの行き先（ログイン、設定、お知らせを含む。7.11）。星図は 050 で本物の画面にした
   const PENDING: [string, string][] = [
     ['/', 'screen.top.title'],
-    ['/star-chart', 'screen.star-chart.title'],
     ['/my-posts', 'screen.my-posts.title'],
     ['/settings', 'screen.settings.title'],
     ['/login', 'screen.login.title'],

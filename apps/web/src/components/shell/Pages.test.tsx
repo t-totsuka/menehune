@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate, loadMessages, type MessageKey } from '@menehune/i18n';
 import type { AlmanacData, MonthEventsData } from '../../features/almanac-calendar/load';
 import type { EventsData, LoadResult, RiseSetData } from '../../features/astronomy-events/load';
+import type { SkyData } from '../../features/star-chart/load';
+import type { StarChartInitial } from '../../features/star-chart/StarChart';
 
 const request = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({
@@ -30,6 +32,18 @@ vi.mock('../../features/almanac-calendar/load', () => ({
   loadMonthEvents: vi.fn(async () => almanac.events),
 }));
 
+// 星図のページの読み込み（サーバの API の呼び出し）と、受け取った初期の値を出すだけの星図の部品
+const starChart = vi.hoisted(() => ({ sky: null as LoadResult<SkyData> | null, initial: null as StarChartInitial | null }));
+vi.mock('../../features/star-chart/load', () => ({
+  loadSky: vi.fn(async () => starChart.sky),
+}));
+vi.mock('../../features/star-chart/StarChart', () => ({
+  StarChart: ({ initial }: { initial: StarChartInitial }) => {
+    starChart.initial = initial;
+    return <div data-testid="star-chart" />;
+  },
+}));
+
 const { renderWithI18n } = await import('../../test/render');
 const loadMessagesJa = () => loadMessages('ja');
 const { pendingMetadata } = await import('./pending-metadata');
@@ -43,10 +57,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// 準備中の 6 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)
+// 準備中の 5 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)。星図は 050 で本物の画面にした
 const PENDING_ROUTES: [string, () => Promise<{ default: ComponentType }>, MessageKey][] = [
   ['/', () => import('../../app/page'), 'screen.top.title'],
-  ['/star-chart', () => import('../../app/star-chart/page'), 'screen.star-chart.title'],
   ['/my-posts', () => import('../../app/my-posts/page'), 'screen.my-posts.title'],
   ['/settings', () => import('../../app/settings/page'), 'screen.settings.title'],
   ['/login', () => import('../../app/login/page'), 'screen.login.title'],
@@ -63,9 +76,9 @@ describe('準備中のページ (7.11)', () => {
   });
 
   it('英語なら英語の辞書で出す', async () => {
-    const { default: Page } = await import('../../app/star-chart/page');
+    const { default: Page } = await import('../../app/my-posts/page');
     renderWithI18n(<Page />, { locale: 'en' });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Star Chart');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My Posts');
   });
 
   it('ページの題名は、要求の言語の画面の題名', async () => {
@@ -451,6 +464,90 @@ describe('日の詳細のページ (8.1–8.7, 10.4, 12.2)', () => {
   it('ページの題名は、要求の言語の画面の題名', async () => {
     const { generateMetadata } = await import('../../app/calendar/[date]/page');
     expect(await generateMetadata()).toEqual({ title: '日の詳細' });
+  });
+});
+
+describe('星図のページ（050 の 1.1, 1.3, 1.4, 4.1, 4.2）', () => {
+  const sky = {
+    at: '2027-02-21T00:00:00Z',
+    bodies: [],
+    eqjToHor: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+    daytime: true,
+    observer: { latitude: 35.6895, longitude: 139.6917 },
+    accuracy: { verified: true },
+  } as unknown as SkyData;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 日本時間 2027-02-21 09:05:42
+    vi.setSystemTime(new Date('2027-02-21T00:05:42Z'));
+    starChart.sky = { ok: true, data: sky };
+    starChart.initial = null;
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    const { loadSky } = await import('../../features/star-chart/load');
+    vi.mocked(loadSky).mockClear();
+  });
+
+  async function renderStarChart(params: Record<string, string | string[]> = {}, locale: 'ja' | 'en' = 'ja') {
+    if (locale === 'en') request.headers.set('accept-language', 'en');
+    const { default: Page } = await import('../../app/star-chart/page');
+    return renderWithI18n(<>{await Page({ searchParams: Promise.resolve(params) })}</>, { locale });
+  }
+
+  it('URL がなければ、東京（都庁）と日本時間の今の分の条件で空を読み込み、部品に渡す。認証は見ない (1.1, 1.3)', async () => {
+    const { loadSky } = await import('../../features/star-chart/load');
+    await renderStarChart();
+    expect(vi.mocked(loadSky).mock.calls).toEqual([[{ at: '2027-02-21T09:05', latitude: 35.6895, longitude: 139.6917 }]]);
+    expect(starChart.initial).toEqual({
+      conditions: { at: '2027-02-21T09:05', latitude: 35.6895, longitude: 139.6917, place: { kind: 'preset', code: '13' }, limit: 5 },
+      sky: { ok: true, data: sky },
+      invalid: [],
+    });
+  });
+
+  it('URL の値で開いた条件を部品に渡す (4.1)', async () => {
+    const { loadSky } = await import('../../features/star-chart/load');
+    await renderStarChart({ at: '2026-11-16T20:00', lat: '43.0642', lon: '141.3469', mag: '6.5', name: '札幌の家' });
+    expect(vi.mocked(loadSky).mock.calls).toEqual([[{ at: '2026-11-16T20:00', latitude: 43.0642, longitude: 141.3469 }]]);
+    expect(starChart.initial?.conditions).toEqual({ at: '2026-11-16T20:00', latitude: 43.0642, longitude: 141.3469, place: { kind: 'named', name: '札幌の家' }, limit: 6.5 });
+  });
+
+  it('同じ名前のパラメータが 2 つ以上あれば、はじめの値を読む', async () => {
+    await renderStarChart({ at: ['2026-11-16T20:00', '2026-11-17T21:00'] });
+    expect(starChart.initial?.conditions.at).toBe('2026-11-16T20:00');
+  });
+
+  it('正しくない値は既定値に置き換え、その一覧を部品に渡す (4.2)', async () => {
+    await renderStarChart({ at: '2026-02-30T00:00', lat: '100', lon: '139', mag: '3' });
+    expect(starChart.initial?.invalid).toEqual(['at', 'lat', 'mag']);
+    expect(starChart.initial?.conditions).toMatchObject({ at: '2027-02-21T09:05', latitude: 35.6895, longitude: 139.6917, limit: 5 });
+  });
+
+  it('読み込みの失敗も、そのまま部品に渡す', async () => {
+    starChart.sky = { ok: false, messageKey: 'error.rate-limited' };
+    await renderStarChart();
+    expect(starChart.initial?.sky).toEqual({ ok: false, messageKey: 'error.rate-limited' });
+  });
+
+  it('見出しは画面の名前（h1）で、星図の部品を出し、準備中の文とモック集のサンプルの注記は出さない (1.1)', async () => {
+    await renderStarChart();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('星図');
+    expect(screen.getByTestId('star-chart')).toBeTruthy();
+    expect(screen.queryByText('このページは準備中です。公開まで、しばらくお待ちください。')).toBeNull();
+    expect(document.body.textContent).not.toContain('固定のサンプル');
+  });
+
+  it('英語なら英語の辞書で出す', async () => {
+    await renderStarChart({}, 'en');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Star Chart');
+  });
+
+  it('ページの題名は、要求の言語の画面の題名', async () => {
+    const { generateMetadata } = await import('../../app/star-chart/page');
+    expect(await generateMetadata()).toEqual({ title: '星図' });
   });
 });
 

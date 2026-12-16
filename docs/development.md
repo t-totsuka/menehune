@@ -146,6 +146,19 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
   - fixture を取り込み直す、または年を足す手順は `packages/astro-core/fixtures/naoj/README.md` にあります。年を足したら `src/contract.ts` の `VERIFIED_YEAR_RANGE.to` を広げます。
   - `VERIFIED_YEAR_RANGE.to` が「今年（日本時間）の翌年」より前になると、`pnpm check` が取り込みを促す警告を出します（警告だけで、検査は落ちません）。
   - astronomy-engine の版を変えるときの手順は、README の「計算ライブラリの版を変えるとき」です（次の「依存を足す」も参照）。
+- **星図の空の様子（050）**：`computeSky` が、ある時刻と地点の太陽、月、惑星の高度と方位、J2000 の赤道座標から地平座標への回転の行列、昼間かどうかを返します。API の `/api/astronomy/sky` がこれを返し、Web は行列を星表に掛けて全天図を描きます（ブラウザで astronomy-engine を動かしません）。
+  - 国立天文台の資料に高度と方位の表がないので、JPL Horizons の値（`fixtures/horizons/sky.json`）と照合します（`src/sky.horizons.test.ts`、`pnpm test` に入ります。ネットワークには出ません）。
+  - 照合の値を取り直す手順は、`packages/astro-core/README.md` の「JPL Horizons との照合」にあります（`docker compose run --rm -w /workspace/packages/astro-core api node scripts/fetch-horizons-fixtures.ts`）。
+
+#### 星表（`packages/star-catalog`）
+
+星図（050）の恒星、星座線、星座の名前の位置のデータと、それを読み込む関数のパッケージです。説明は `packages/star-catalog/README.md` にあります。
+
+- **依存**：何にも依存しません（`@menehune/*` も外部のライブラリも使いません）。`src/` は Node 固有のモジュールとグローバルを使いません（Web の束に入るため。ESLint が検査します。`scripts/` とテストは対象外）。
+- **使う側**：Web（`apps/web`）だけが使います。`loadStarCatalog()` が JSON を動的に読み込むので、星表は星図の画面を開いたときに別の束で届きます。
+- **データ**：`data/stars.json`（V 6.5 等以下の 8,404 個）と `data/constellations.json`（88 星座）は、`sources/` の元のデータ（BSC5 と d3-celestial）から前処理のスクリプトで作り、commit します。手で書き換えません（テストが作り直した結果と 1 バイトずつ比べます）。
+  - 元のデータを取り直す手順と、作り直す手順（`node packages/star-catalog/scripts/build-catalog.ts`）は、README の「取得と前処理の手順」にあります（要件 12.4）。
+  - 継承の義務のあるライセンス（CC BY-SA など）のデータは使いません。データを足すときの確認の手順も README にあります。
 
 #### 暦の計算（`packages/almanac-core`）
 

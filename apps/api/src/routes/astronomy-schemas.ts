@@ -87,3 +87,31 @@ export const riseSetQuerySchema = z.object({
   lon: decimalDegrees(-180, 180),
   tz: z.string().refine(isTimeZone).optional(),
 });
+
+/** 日本時間（UTC+9、夏時間なし）の時差（ミリ秒） */
+const JST_OFFSET_MS = 9 * 3_600_000;
+const JST_DATE_TIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/;
+
+/**
+ * 日本時間の `YYYY-MM-DDTHH:mm`（年は 0001〜9999、実在する日付、00:00〜23:59）を UTC の時刻にする。
+ * 形が違えば null。0〜99 年も読み替えないよう setUTCFullYear で年を置く（050 の design.md「SkyRoute」）
+ */
+export function jstDateTimeToUtc(value: string): Date | null {
+  const match = JST_DATE_TIME.exec(value);
+  if (!match || !isCalendarDate(match[1] ?? '')) return null;
+  const [year, month, day] = (match[1] ?? '').split('-').map(Number) as [number, number, number];
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(Number(match[2]), Number(match[3]), 0, 0);
+  return new Date(date.getTime() - JST_OFFSET_MS);
+}
+
+/**
+ * GET /sky の query（050 の design.md「SkyRoute」）。at は日本時間の日時（地点によらない、050 の 2.3）、
+ * lat は −90〜90、lon は −180〜180（必須）
+ */
+export const skyQuerySchema = z.object({
+  at: z.string().refine((value) => jstDateTimeToUtc(value) !== null),
+  lat: decimalDegrees(-90, 90),
+  lon: decimalDegrees(-180, 180),
+});

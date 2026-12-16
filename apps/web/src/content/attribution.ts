@@ -4,7 +4,8 @@
 // 030 で天文の章に astronomy-engine と国立天文台 暦計算室の 2 件と、時刻の精度の注記を足した
 // （030 の design.md「AstroEventsPage と出典の章（要約）」、030 の 9.5）。
 // 040 で暦の章に暦要項と暦象年表、祝日の章に内閣府の表と、それぞれの注記を足した（040 の design.md
-// 「AttributionSections」、040 の 10.3）。URL と利用条件は packages/almanac-core/fixtures/README.md と同じ
+// 「AttributionSections」、040 の 10.3）。URL と利用条件は packages/almanac-core/fixtures/README.md と同じ。
+// 050 で星図の章に 6 件と注記を足した（050 の design.md「AttributionSections」、050 の 12.5）
 import type { MessageKey } from '@menehune/i18n';
 
 export interface AttributionEntry {
@@ -84,7 +85,58 @@ export const ATTRIBUTION_SECTIONS: readonly AttributionSection[] = [
     // 祝日は祝日法の規則から求め、この表と照らし合わせている
     noteKey: 'attribution.holidays.note',
   },
-  { id: 'star-chart', headingKey: 'screen.attribution.star-chart', entries: [] },
+  {
+    id: 'star-chart',
+    headingKey: 'screen.attribution.star-chart',
+    // 050 の 12.5。継承の義務のあるライセンス（CC BY-SA など）のデータは使わない (12.6)。
+    // 取得の元と利用条件は packages/star-catalog/README.md と packages/astro-core/README.md
+    entries: [
+      // 恒星の位置と等級。出典の引用を求める
+      {
+        nameKey: 'attribution.star-chart.bsc.name',
+        providerKey: 'attribution.star-chart.bsc.provider',
+        license: 'Citation: Hoffleit & Warren (1991)',
+        url: 'http://tdc-www.harvard.edu/catalogs/bsc5.html',
+      },
+      // 星座線と星座の名前の位置（コミット 7e720a3 に固定）
+      {
+        nameKey: 'attribution.star-chart.d3-celestial.name',
+        providerKey: 'attribution.star-chart.d3-celestial.provider',
+        license: 'BSD-3-Clause, Copyright (c) 2015, Olaf Frohn',
+        url: 'https://github.com/ofrohn/d3-celestial',
+      },
+      // 恒星の英語の名前（IAU-CSN.txt）
+      {
+        nameKey: 'attribution.star-chart.iau-wgsn.name',
+        providerKey: 'attribution.star-chart.iau-wgsn.provider',
+        license: 'IAU',
+        url: 'https://www.pas.rochester.edu/~emamajek/WGSN/',
+      },
+      // 星座の和名。自由に利用でき、「(C) 国立天文台」の表示を求める
+      {
+        nameKey: 'attribution.star-chart.naoj-constellations.name',
+        providerKey: 'attribution.star-chart.naoj-constellations.provider',
+        license: '(C) 国立天文台',
+        url: 'https://eco.mtk.nao.ac.jp/koyomi/faq/constellations.html',
+      },
+      // 47 地点の緯度経度（読み取って加工した旨は注記に書く）
+      {
+        nameKey: 'attribution.star-chart.gsi.name',
+        providerKey: 'attribution.star-chart.gsi.provider',
+        license: '公共データ利用規約 第1.0版',
+        url: 'https://maps.gsi.go.jp/',
+      },
+      // 太陽、月、惑星の位置の照合に使った資料
+      {
+        nameKey: 'attribution.star-chart.horizons.name',
+        providerKey: 'attribution.star-chart.horizons.provider',
+        license: 'NASA/JPL',
+        url: 'https://ssd.jpl.nasa.gov/horizons/',
+      },
+    ],
+    // 天体の位置の計算、星座線、47 地点の加工、恒星の和名の表記
+    noteKey: 'attribution.star-chart.note',
+  },
   { id: 'map', headingKey: 'screen.attribution.map', entries: [] },
   { id: 'weather', headingKey: 'screen.attribution.weather', entries: [] },
 ];
