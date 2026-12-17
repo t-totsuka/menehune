@@ -143,7 +143,7 @@
   - _Depends: 3.1_
   - _Requirements: 1.1, 1.6, 1.7, 1.8, 1.9, 1.10, 2.3_
 
-- [ ] 4.3 「設定」の画面の骨格と、表示の区画を作る
+- [x] 4.3 「設定」の画面の骨格と、表示の区画を作る
   - 準備中のページを置き換える。未ログインなら理由の 1 行の部品（設定の見出し、`screen.settings.login-required`、戻り先 `/settings`）だけを描き、会員ならプロフィール、表示、投稿の既定値、お知らせ、アカウントの区画をこの順に描く
   - 表示の区画に、言語とテーマのラジオのグループを置き、3.4 の共通の振る舞いを使う。ヘッダーの切り替えと同じ値になる
   - 部品のテストの準備中のページの一覧から、設定を外す
@@ -217,3 +217,4 @@
 - 3.4：言語とテーマの選択は `apps/web/src/platform/locale-choice.ts` の `useLocaleChoice({ isMember })` と `theme-choice.ts` の `useThemeChoice(initial)`。設定の画面（4.x）は `useLocaleChoice({ isMember: true })` を使う。ブラウザの API のクライアントは同じ origin に送るので、credentials の指定は要らない
 - 4.1：`LoginRequiredNotice` は h1 を描くので、使うページは別の h1 を描かない。Web の画面の部品は `apps/web/src/features/auth-users/` に置き、後続の spec に見せるものは `index.ts` から書き出す
 - 4.2：サーバのページから呼ぶ関数は `'use client'` のファイルに置かない（置くと 500。jsdom の部品のテストでは見つからないので、画面は curl などでも確かめる）。ログインの開始の本文には `disableRedirect: true` を付ける（ないと 200 に Location が付く）
+- 4.3：設定の画面の区画は `features/auth-users/SettingsSection.tsx`（h2 と aria-labelledby）で描く。プロフィール、投稿の既定値、お知らせ、アカウントの 4 区画は見出しだけで、4.4 と 4.5 が中身を入れる（4.4 の SettingsForm は 3 区画を 1 つのフォームの状態に持つので、SettingsView の並びを組み替える）。設定の画面は getMember の失敗を投げて error.tsx に任せる（ログインの画面は未ログインに落とす）

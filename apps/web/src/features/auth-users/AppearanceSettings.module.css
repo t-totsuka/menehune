@@ -1,0 +1,35 @@
+/*
+ * 設定の画面の表示の区画の見た目。モック集の components.css の screen-choices と screen-check を移した。
+ * 値はトークンだけを使う
+ */
+
+/* ラジオのグループ */
+.choices {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ラジオと、その名前の 1 組 */
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-sm);
+  row-gap: var(--space-2xs);
+  align-items: baseline;
+}
+
+.check input {
+  margin: 0;
+}
+
+/* 言語を保存できない旨の案内（7.7）。文がないときは場所を取らない */
+.notice {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.notice:empty {
+  display: none;
+}

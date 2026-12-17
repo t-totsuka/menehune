@@ -28,13 +28,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// 準備中の 6 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)。/login は auth-users が本物の画面にした
+// 準備中の 5 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)。/login と /settings は auth-users が本物の画面にした
 const PENDING_ROUTES: [string, () => Promise<{ default: ComponentType }>, MessageKey][] = [
   ['/', () => import('../../app/page'), 'screen.top.title'],
   ['/calendar', () => import('../../app/calendar/page'), 'screen.calendar-month.title'],
   ['/star-chart', () => import('../../app/star-chart/page'), 'screen.star-chart.title'],
   ['/my-posts', () => import('../../app/my-posts/page'), 'screen.my-posts.title'],
-  ['/settings', () => import('../../app/settings/page'), 'screen.settings.title'],
   ['/admin', () => import('../../app/admin/page'), 'screen.admin.title'],
 ];
 
