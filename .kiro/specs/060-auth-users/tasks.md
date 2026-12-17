@@ -106,7 +106,7 @@
   - _Boundary: ReturnTo, PreferenceCookie_
   - _Requirements: 1.5, 5.6_
 
-- [ ] 3.2 サーバの描画で会員を読み、ログイン状態の差し込み口の中身にする
+- [x] 3.2 サーバの描画で会員を読み、ログイン状態の差し込み口の中身にする
   - サーバ用の API のクライアントが、受けた要求の Cookie を API に渡すようにする
   - 会員を要求ごとに 1 回だけ読む処理を作る。セッションの Cookie がなければ API を呼ばずに未ログイン、呼び出しは 2 秒で打ち切る
   - 差し込み口のログイン状態を、この結果から作る（会員なら表示名と管理者かどうか）。失敗と打ち切りは従来どおり未ログインになる
@@ -212,3 +212,4 @@
 - 2.4：apps/api に drizzle-orm を直接足すと、better-auth の peer（kysely）付きの別のコピーになり、`@menehune/db` の表と型が合わない。演算子（`and`、`eq`）は `@menehune/db` から import する。`createMemberStore` は `logger` も取り（設計も直した）、2.6 の server.ts で渡す
 - 2.6：Origin の検査は `/api/auth/*` 全体ではなく、許可した変更の道（sign-in/social、sign-out、test-only/sign-in）ごとに掛ける（許可しない道は 404 のまま。callback/google の POST は GET へ移すだけ）。memberMiddleware は会員を読む道ごとに use する（2.7 も同じ）。テストで AppDeps を作るときは `apps/api/src/test-support.ts` の `testAppDeps` を使う
 - 3.1：戻り先は `apps/web/src/platform/return-to.ts` の `safeReturnPath` と `loginHref`（`loginUrl` ではない）。言語とテーマの Cookie の属性は `platform/preference-cookie.ts` の `preferenceCookieOptions(headers)` を使う（Route Handler でも同じ）
+- 3.2：会員は `apps/web/src/platform/member.ts` の `getMember()`（React の cache、2 秒で打ち切り、失敗は投げる）で読む。`MeView` もここにある。サーバ用の API のクライアントは受けた Cookie をそのまま API に渡す。Vitest では cache が素通りなので、要求ごとに 1 回であることは E2E で確かめる

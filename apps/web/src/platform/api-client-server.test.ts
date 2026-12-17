@@ -48,4 +48,15 @@ describe('getServerApiClient', () => {
     await (await getServerApiClient()).api.health.$get();
     expect(lastRequest().headers.has('x-forwarded-for')).toBe(false);
   });
+
+  it('受けた要求の Cookie を、そのまま API に渡す（セッションの会員を API が読む）', async () => {
+    request.headers.set('cookie', 'menehune.session_token=abc.def; locale=en');
+    await (await getServerApiClient()).api.health.$get();
+    expect(lastRequest().headers.get('cookie')).toBe('menehune.session_token=abc.def; locale=en');
+  });
+
+  it('Cookie がなければ付けない', async () => {
+    await (await getServerApiClient()).api.health.$get();
+    expect(lastRequest().headers.has('cookie')).toBe(false);
+  });
 });
