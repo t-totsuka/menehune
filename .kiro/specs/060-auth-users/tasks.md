@@ -48,7 +48,7 @@
   - _Requirements: 3.5, 9.2, 9.4_
 
 - [ ] 2. API：認証、会員、操作の制限、窓口
-- [ ] 2.1 会員の作成のときの値を決める純粋な関数を作る
+- [x] 2.1 会員の作成のときの値を決める純粋な関数を作る
   - 要求の言語の Cookie と Accept-Language から、Web と同じ規則で言語を決める
   - 表示名の初期値を、Google の名前の先頭から 30 文字にし、名前がなければその言語の既定の表示名（辞書）にする
   - 作成の前に使う値を作る：入力のメールと画像を捨て、メールを Google の識別子を含まない無作為の仮の値（`{UUID}@member.invalid`）に、画像を null、メールの確認を false に必ず置き換える。Google のプロフィールの写像も同じ形を返す
@@ -205,3 +205,4 @@
 - 1.2：構造の変更を足すと、migrator と migrate-cli の結合テストは `_journal.json` から tag と件数を読むので、直さなくてよい。会員の表と同じ 4 つの表は `@menehune/db` からも書き出している（2.2 のアダプタ用）。言語の一覧は db が i18n を読めないので、db の中の定数にした
 - 1.3：退会の文言は `account.withdraw.{title,description,button,confirm-title,confirm-body,confirm,failed}` と `account.withdrawn`。キャンセルは既存の `button.cancel` を使う。辞書のキー集合は `packages/i18n/scripts/import-mock-messages.test.ts` の `LATER_SPEC_KEYS` でも確かめているので、キーを足す spec はそこにも足す
 - 1.4：`.env` を変えたあとは `docker compose restart` ではなく `docker compose up -d` で作り直す（restart は `.env` を読み直さない）。API の環境変数は `loadApiEnv` の `ApiEnv` にあり、`WEB_ORIGIN`、`TRUSTED_WEB_ORIGINS`（`WEB_ORIGIN` を先頭に含む）、`ADMIN_GOOGLE_SUBS`（ReadonlySet）、`AUTH_TEST_LOGIN`、`NODE_ENV` を後のタスクはここから読む（キーは大文字のまま）
+- 2.1：言語の Cookie の名前 `locale` は、Web の `apps/web/src/platform/preference-values.ts` と API の `apps/api/src/auth/profile.ts` の両方に書いてある（API は web を読めない）。名前を変えるときは両方を直す
