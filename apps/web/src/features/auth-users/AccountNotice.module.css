@@ -1,0 +1,11 @@
+/* 退会の知らせ（10.7）。本文の先頭に、未ログインの帯と同じ面の色の枠で出す。値はトークンだけを使う */
+.notice {
+  margin: 0;
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}

@@ -128,7 +128,7 @@
   - _Depends: 2.7_
   - _Requirements: 7.1, 7.2, 7.3, 7.6, 7.7_
 
-- [ ] 4. Web の画面：ログイン、設定、プライバシーポリシー、共通レイアウト
+- [x] 4. Web の画面：ログイン、設定、プライバシーポリシー、共通レイアウト
 - [x] 4.1 会員向けの画面の理由の 1 行の部品を作る
   - 画面の見出し、理由の 1 行、ログインへのリンク（戻り先付き）だけを描き、入力や操作を描かない部品を作り、後続の spec が使えるように書き出す
   - 完了状態：部品のテストで、見出しと理由の 1 行と `/login?next=…` へのリンクだけが描かれる
@@ -169,7 +169,7 @@
   - _Boundary: PrivacyContent_
   - _Requirements: 2.4, 2.5_
 
-- [ ] 4.7 共通レイアウトに、セッションの延長と退会の知らせを置く
+- [x] 4.7 共通レイアウトに、セッションの延長と退会の知らせを置く
   - 会員のとき、描画とページの移動のたびにセッションの延長の窓口を呼ぶ部品（何も描かない。失敗は無視する）を置く
   - URL に退会の知らせがあるときだけ「退会しました」を読み上げ付きで出す部品を、Suspense の中に置く
   - 完了状態：部品のテストで、会員のときだけ延長の窓口を呼び、ページの移動で再び呼ぶ。`?account=withdrawn` のときだけ知らせが出る。`pnpm typecheck`、`pnpm lint`、`pnpm test` がすべて通る
@@ -221,3 +221,4 @@
 - 4.4：SettingsView は h1 → SettingsForm（表示の区画は `appearance` で DOM の間に入れるが、フォームの状態には含めない）→ アカウントの区画（フォームの外。4.5 が中身を入れる）。区画の id は `SettingsSection.tsx` の `SETTINGS_SECTION_IDS`
 - 4.5：退会の成功の移り先は `AccountActions.tsx` の `WITHDRAWN_PATH`（`/?account=withdrawn`）で、4.7 の知らせはこれに合わせる。jsdom 31 には dialog の showModal と close がないので、モーダルと Escape の振る舞いは E2E で確かめる。退会の失敗の alert が、閉じる前の dialog の外（inert）で読み上げられるかも E2E か手で見る
 - 4.6：プライバシーポリシーの Cookie の章は `menehune.session_token` と書くが、https では `__Secure-menehune.session_token` になる。文面を見直すときに接頭辞を足すか検討する
+- 4.7：`SessionKeeper` は layout に常に置き、`isMember` で切り替える（会員のときだけ、描画とページの移動で `/api/me/session` を呼ぶ）。`AccountNotice` は `<main>` の先頭の Suspense の中。E2E（5.x）で、延長の呼び出しと、最初の HTML にある `role="status"` の知らせが読み上げられるかを確かめる
