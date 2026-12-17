@@ -134,7 +134,7 @@
   - 完了状態：部品のテストで、見出しと理由の 1 行と `/login?next=…` へのリンクだけが描かれる
   - _Requirements: 5.5, 5.6_
 
-- [ ] 4.2 「ログイン」の画面を作る
+- [x] 4.2 「ログイン」の画面を作る
   - 準備中のページを置き換え、案内、Google でログインするボタン、受け取る情報（識別子と表示名）と受け取らない情報（パスワード、ほかの Google のサービスのデータ、位置情報、メールアドレス）の一覧、プライバシーポリシーへのリンクを描く
   - ボタンはログインの開始の窓口を呼び（戻り先とエラーの戻り先をログインの完了と、この画面に）、返った URL に移る。呼び出しの失敗は失敗の表示にし、二重に押せないようにする
   - `error=access_denied` は取り消し、ほかの `error` は失敗ともう一度試せることを表示する。会員が開いたときは、ボタンの代わりに「すでに {表示名} さんとしてログインしています。」とトップと設定へのリンクを描く。モック用の注記は描かない
@@ -216,3 +216,4 @@
 - 3.3：Next 16 の `NextResponse.redirect` は相対の URL を拒むので、Web のリダイレクトは `new NextResponse(null, { status: 303, headers: { location } })` で相対パスの Location を返す（内部のホストを漏らさない）。ログインの開始（4.x）の callbackURL は `/login/complete?next={戻り先}`、errorCallbackURL は `/login?next=...`
 - 3.4：言語とテーマの選択は `apps/web/src/platform/locale-choice.ts` の `useLocaleChoice({ isMember })` と `theme-choice.ts` の `useThemeChoice(initial)`。設定の画面（4.x）は `useLocaleChoice({ isMember: true })` を使う。ブラウザの API のクライアントは同じ origin に送るので、credentials の指定は要らない
 - 4.1：`LoginRequiredNotice` は h1 を描くので、使うページは別の h1 を描かない。Web の画面の部品は `apps/web/src/features/auth-users/` に置き、後続の spec に見せるものは `index.ts` から書き出す
+- 4.2：サーバのページから呼ぶ関数は `'use client'` のファイルに置かない（置くと 500。jsdom の部品のテストでは見つからないので、画面は curl などでも確かめる）。ログインの開始の本文には `disableRedirect: true` を付ける（ないと 200 に Location が付く）

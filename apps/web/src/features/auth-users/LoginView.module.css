@@ -1,0 +1,49 @@
+/*
+ * 「ログイン」の画面の見た目。モック集の components.css の screen-signin__mark、screen-info-list、
+ * screen-notice と、警告の枠（mk-event-list__error と同じ形）を移した。値はトークンだけを使う
+ */
+
+/* ボタンの飾りの丸（Google のロゴの画像は使わない） */
+.signinMark {
+  flex: none;
+  inline-size: var(--space-md);
+  block-size: var(--space-md);
+  border: var(--border-width-thick) solid currentcolor;
+  border-radius: var(--radius-pill);
+}
+
+.infoList {
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+}
+
+.infoList li {
+  overflow-wrap: anywhere;
+}
+
+/* 会員の「すでにログイン」 */
+.notice {
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.notice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 取り消しと失敗の表示 */
+.result {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+}
