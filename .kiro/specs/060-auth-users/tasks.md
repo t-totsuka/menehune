@@ -184,7 +184,7 @@
   - 完了状態：`docker compose --profile e2e run --rm e2e e2e/auth-users.spec.ts` のこの範囲のテストが通り、コンソールの警告がない
   - _Requirements: 1.1, 1.5, 1.6, 1.7, 1.8, 1.9, 2.2, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
 
-- [ ] 5.2 設定、言語、ログアウト、退会の E2E を作る
+- [x] 5.2 設定、言語、ログアウト、退会の E2E を作る
   - 表示名と既定値を保存し、再読み込みと同じ会員の別の文脈（2 つ目のセッション）で同じ値になり、ヘッダーの表示名が変わる
   - ヘッダーで英語に切り替えると、別の文脈で同じ会員としてログインしたとき英語で表示される。設定の画面のラジオとヘッダーが同じ値になる
   - ログアウトでトップに移り未ログインの表示になり、言語とテーマが保たれ、別の文脈のセッションは残る
@@ -223,3 +223,4 @@
 - 4.6：プライバシーポリシーの Cookie の章は `menehune.session_token` と書くが、https では `__Secure-menehune.session_token` になる。文面を見直すときに接頭辞を足すか検討する
 - 4.7：`SessionKeeper` は layout に常に置き、`isMember` で切り替える（会員のときだけ、描画とページの移動で `/api/me/session` を呼ぶ）。`AccountNotice` は `<main>` の先頭の Suspense の中。E2E（5.x）で、延長の呼び出しと、最初の HTML にある `role="status"` の知らせが読み上げられるかを確かめる
 - 5.1：E2E の会員は `e2e/helpers/auth.ts` の `loginAs(context, { subject?, name? })` で作る（Origin は E2E_BASE_URL の origin `http://web:3000`。API の WEB_ORIGIN `http://localhost:3000` とは別なので、redirect_uri はパスだけを確かめる）
+- 5.2：`RATE_LIMIT_WRITE=30/60` は送り元ごとで、開発のブラウザと E2E は同じ `web` のコンテナの IP として数えられる。auth-users.spec.ts は 1 回で約 23 回書き込むので、60 秒以内に続けて走らせると 429 で落ちる。モーダルは `:modal` と背景の inert で、延長は `/` と `/calendar` での `GET /api/me/session` で確かめている
