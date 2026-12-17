@@ -114,7 +114,7 @@
   - _Depends: 2.6_
   - _Requirements: 2.6, 5.1, 5.2, 5.3, 5.4, 5.7_
 
-- [ ] 3.3 ログインの完了の Route Handler を作る
+- [x] 3.3 ログインの完了の Route Handler を作る
   - ログインの完了で会員を読み、端末の言語の Cookie を会員の言語に合わせてから、検査した戻り先（なければトップ）に移す。会員でなければログインの画面に失敗として戻す。会員の読み取りに失敗したら、言語を合わせずに戻り先に移す
   - 完了状態：単体テストで、会員の言語が en のとき `locale=en` の Cookie を付けて戻り先へ 303、外部の URL の戻り先はトップへ、会員でなければ `/login?error=…` へ移る
   - _Requirements: 1.5, 5.6, 7.4_
@@ -213,3 +213,4 @@
 - 2.6：Origin の検査は `/api/auth/*` 全体ではなく、許可した変更の道（sign-in/social、sign-out、test-only/sign-in）ごとに掛ける（許可しない道は 404 のまま。callback/google の POST は GET へ移すだけ）。memberMiddleware は会員を読む道ごとに use する（2.7 も同じ）。テストで AppDeps を作るときは `apps/api/src/test-support.ts` の `testAppDeps` を使う
 - 3.1：戻り先は `apps/web/src/platform/return-to.ts` の `safeReturnPath` と `loginHref`（`loginUrl` ではない）。言語とテーマの Cookie の属性は `platform/preference-cookie.ts` の `preferenceCookieOptions(headers)` を使う（Route Handler でも同じ）
 - 3.2：会員は `apps/web/src/platform/member.ts` の `getMember()`（React の cache、2 秒で打ち切り、失敗は投げる）で読む。`MeView` もここにある。サーバ用の API のクライアントは受けた Cookie をそのまま API に渡す。Vitest では cache が素通りなので、要求ごとに 1 回であることは E2E で確かめる
+- 3.3：Next 16 の `NextResponse.redirect` は相対の URL を拒むので、Web のリダイレクトは `new NextResponse(null, { status: 303, headers: { location } })` で相対パスの Location を返す（内部のホストを漏らさない）。ログインの開始（4.x）の callbackURL は `/login/complete?next={戻り先}`、errorCallbackURL は `/login?next=...`
