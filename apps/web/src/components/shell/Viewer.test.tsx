@@ -57,8 +57,8 @@ describe('未ログイン (7.4)', () => {
   });
 });
 
-describe('ログイン中 (7.5)', () => {
-  it('帯を出さず、表示名と設定へのリンクを出す。管理はメニューにない', async () => {
+describe('ログイン中 (7.5, 4.1)', () => {
+  it('帯を出さず、表示名と設定へのリンクを出す。管理はメニューになく、ログアウトもない', async () => {
     seams.viewer = MEMBER;
     await renderShell();
     expect(band()).toBeNull();
@@ -66,6 +66,9 @@ describe('ログイン中 (7.5)', () => {
     expect(within(header()).getByRole('link', { name: '設定' }).getAttribute('href')).toBe('/settings');
     expect(within(header()).queryByRole('link', { name: 'ログイン' })).toBeNull();
     expect(within(header()).queryByRole('link', { name: '管理' })).toBeNull();
+    // ログアウトは設定の画面にだけ置き、ヘッダーには置かない (4.1)
+    expect(within(header()).queryByRole('button', { name: /ログアウト/ })).toBeNull();
+    expect(within(header()).queryByRole('link', { name: /ログアウト/ })).toBeNull();
   });
 
   it('設定のページでは、設定のリンクに aria-current を付ける', async () => {

@@ -1,6 +1,6 @@
 // テスト専用のログイン（design.md「TestLoginPlugin」）で、本番と同じ作成とセッションの処理を通し、保存される行を一時の DB で確かめる。
 // 初回のログインの会員の行（1.3、2.1、2.2、6.2、7.5、8.2、8.4、8.6）、2 回目のログインで行が増えず表示名が保たれること（1.4）、
-// 端末（ログイン）ごとに別のセッションになること（3.3）、無効のときに窓口がないこと
+// 端末（ログイン）ごとに別のセッションになること（3.3）、ブラウザを閉じても残る Cookie が付くこと（3.1）、無効のときに窓口がないこと
 import { fileURLToPath } from 'node:url';
 import { createDb, runMigrations, type DbHandle } from '@menehune/db';
 import { createTempDatabase } from '@menehune/db/test-support';
@@ -12,6 +12,8 @@ import { createAuth, type AuthConfig, type AuthService } from './better-auth';
 const MIGRATIONS = fileURLToPath(new URL('../../../../packages/db/migrations/', import.meta.url));
 const WEB_ORIGIN = 'http://localhost:3000';
 const SIGN_IN_URL = `${WEB_ORIGIN}/api/auth/test-only/sign-in`;
+const HOUR = 3600;
+const EXPIRES_IN = 30 * 24 * HOUR + HOUR;
 
 const config = (testLogin: boolean): AuthConfig => ({
   webOrigin: WEB_ORIGIN,
@@ -107,6 +109,17 @@ describe('テスト専用のログインが有効のとき', () => {
 
     // 付いた Cookie でセッションが読める
     expect(await enabled.readSession(new Headers({ cookie }), { refresh: false })).toMatchObject({ kind: 'active', userId: user?.id });
+  });
+
+  it('sets a persistent session cookie that survives closing the browser, with HttpOnly and SameSite=Lax (3.1)', async () => {
+    const res = await signIn(enabled, { subject: 'google-sub-persistent-cookie-000000000006', name: 'Persistent' });
+    expect(res.status).toBe(200);
+    const cookie = res.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE_NAMES[0]}=`));
+    expect(cookie).toBeDefined();
+    // Max-Age がないとブラウザを閉じたときに消える Cookie になる。期限はセッションと同じ 30 日 + 1 時間
+    expect(cookie).toContain(`Max-Age=${EXPIRES_IN}`);
+    expect(cookie).toMatch(/;\s*HttpOnly/i);
+    expect(cookie).toMatch(/;\s*SameSite=Lax/i);
   });
 
   it('uses the default display name of the locale when the name is missing (6.2, 7.5)', async () => {
