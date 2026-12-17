@@ -4,11 +4,12 @@
 // 表示の区画は AppearanceSettings（言語とテーマ。ヘッダーと同じ値、7.1–7.3）。
 // プロフィール、投稿の既定値、お知らせの区画は、入力を 1 つのフォームの状態に持つ SettingsForm が描き、
 // 表示の区画はそのフォームの中の、プロフィールと投稿の既定値の間に置く（フォームの状態には含めない）。
-// アカウントの区画はフォームの外に置き、ログアウトと退会は AccountActions が入れる（tasks.md の 4.5）。
+// アカウントの区画はフォームの外に置き、ログアウトと退会は AccountActions が描く（4.1、10.1）。
 // モック集の注記（screen.settings.mock-note）は描かない（6.11）
 import type { MeView } from '../../platform/member';
 import { useT } from '../../platform/i18n-client';
 import type { ThemePreference } from '../../platform/preference-values';
+import { AccountActions } from './AccountActions';
 import { AppearanceSettings } from './AppearanceSettings';
 import { SettingsForm } from './SettingsForm';
 import { SETTINGS_SECTION_IDS, SettingsSection } from './SettingsSection';
@@ -31,7 +32,9 @@ export function SettingsView({ member, theme }: SettingsViewProps) {
     <>
       <h1>{t('screen.settings.title')}</h1>
       <SettingsForm member={member} appearance={appearance} />
-      <SettingsSection id={SETTINGS_SECTION_IDS.account} title={t('screen.settings.account')} />
+      <SettingsSection id={SETTINGS_SECTION_IDS.account} title={t('screen.settings.account')}>
+        <AccountActions />
+      </SettingsSection>
     </>
   );
 }
