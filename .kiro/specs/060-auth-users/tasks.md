@@ -10,7 +10,7 @@
 > - 辞書（`messages/*.json`）を変えるのは 1.3 だけ。以降のタスクで足りないキーに気づいたら、1.3 の一覧に入っているかを確かめ、入っていなければ設計に戻る
 > - `apps/api/src/app.ts` と `server.ts` を変えるのは 2.6 と 2.7 だけ（順に行う）。API の窓口のファイル `routes/auth-users.ts` も 2.6 → 2.7 の順に書く
 > - 準備中のページの一覧を持つ部品のテスト（`Pages.test.tsx`）は、ページを置き換える 4.2 と 4.3 がそれぞれ直す（並列にしない）。準備中のページや未ログインの前提を持つ既存の E2E（`e2e/layout.spec.ts`、`e2e/preferences.spec.ts`、`e2e/overflow.spec.ts`）を直すのは 5.3 だけ
-> - `apps/web/src/app/layout.tsx` を変えるのは 4.6 だけ
+> - `apps/web/src/app/layout.tsx` を変えるのは 4.7 だけ
 
 - [x] 1. 基盤：共有の規則、DB の表、文言、依存と環境変数
 - [x] 1.1 表示名と位置の精度の共有の規則を作る
@@ -163,7 +163,7 @@
   - 完了状態：部品のテストで、確認でキャンセルすると API を呼ばない、確認で退会の窓口を呼ぶ、失敗の表示が出る、ログアウトの失敗の表示が出る
   - _Requirements: 4.1, 4.3, 4.4, 10.1, 10.2, 10.7, 10.10_
 
-- [ ] 4.6 (P) プライバシーポリシーの 4 章を埋める
+- [x] 4.6 (P) プライバシーポリシーの 4 章を埋める
   - 取得する情報、利用の目的、保存の期間と削除、Cookie の章に、本 spec の文面のキーを結び付ける。位置情報、第三者への提供、お問い合わせの章は準備中のまま
   - 完了状態：部品のテストで、4 章に本文、3 章に準備中の表示が出る
   - _Boundary: PrivacyContent_
@@ -220,3 +220,4 @@
 - 4.3：設定の画面の区画は `features/auth-users/SettingsSection.tsx`（h2 と aria-labelledby）で描く。プロフィール、投稿の既定値、お知らせ、アカウントの 4 区画は見出しだけで、4.4 と 4.5 が中身を入れる（4.4 の SettingsForm は 3 区画を 1 つのフォームの状態に持つので、SettingsView の並びを組み替える）。設定の画面は getMember の失敗を投げて error.tsx に任せる（ログインの画面は未ログインに落とす）
 - 4.4：SettingsView は h1 → SettingsForm（表示の区画は `appearance` で DOM の間に入れるが、フォームの状態には含めない）→ アカウントの区画（フォームの外。4.5 が中身を入れる）。区画の id は `SettingsSection.tsx` の `SETTINGS_SECTION_IDS`
 - 4.5：退会の成功の移り先は `AccountActions.tsx` の `WITHDRAWN_PATH`（`/?account=withdrawn`）で、4.7 の知らせはこれに合わせる。jsdom 31 には dialog の showModal と close がないので、モーダルと Escape の振る舞いは E2E で確かめる。退会の失敗の alert が、閉じる前の dialog の外（inert）で読み上げられるかも E2E か手で見る
+- 4.6：プライバシーポリシーの Cookie の章は `menehune.session_token` と書くが、https では `__Secure-menehune.session_token` になる。文面を見直すときに接頭辞を足すか検討する
