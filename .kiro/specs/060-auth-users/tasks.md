@@ -177,7 +177,7 @@
   - _Requirements: 3.2, 10.7_
 
 - [ ] 5. 検証：E2E と回帰
-- [ ] 5.1 ログイン、戻り先、会員向けの画面の E2E を作る
+- [x] 5.1 ログイン、戻り先、会員向けの画面の E2E を作る
   - テスト専用のログインで Cookie を作る E2E の補助（Origin を付けて送る）を作る
   - ログインのボタンで Google へ移る要求を遮断し、スコープが `openid profile` で `email` を含まないことを確かめる。取り消しと失敗の URL の表示を確かめる
   - 未ログインで設定を開くと理由の 1 行とログインへのリンクだけが出て帯があり、ログインの画面には帯がない。テスト専用のログインのあとログインの完了を通ると設定に戻り、ヘッダーに表示名と設定が出て帯がない
@@ -222,3 +222,4 @@
 - 4.5：退会の成功の移り先は `AccountActions.tsx` の `WITHDRAWN_PATH`（`/?account=withdrawn`）で、4.7 の知らせはこれに合わせる。jsdom 31 には dialog の showModal と close がないので、モーダルと Escape の振る舞いは E2E で確かめる。退会の失敗の alert が、閉じる前の dialog の外（inert）で読み上げられるかも E2E か手で見る
 - 4.6：プライバシーポリシーの Cookie の章は `menehune.session_token` と書くが、https では `__Secure-menehune.session_token` になる。文面を見直すときに接頭辞を足すか検討する
 - 4.7：`SessionKeeper` は layout に常に置き、`isMember` で切り替える（会員のときだけ、描画とページの移動で `/api/me/session` を呼ぶ）。`AccountNotice` は `<main>` の先頭の Suspense の中。E2E（5.x）で、延長の呼び出しと、最初の HTML にある `role="status"` の知らせが読み上げられるかを確かめる
+- 5.1：E2E の会員は `e2e/helpers/auth.ts` の `loginAs(context, { subject?, name? })` で作る（Origin は E2E_BASE_URL の origin `http://web:3000`。API の WEB_ORIGIN `http://localhost:3000` とは別なので、redirect_uri はパスだけを確かめる）
