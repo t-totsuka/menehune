@@ -12,7 +12,7 @@
 > - 準備中のページの一覧を持つ部品のテスト（`Pages.test.tsx`）は、ページを置き換える 4.2 と 4.3 がそれぞれ直す（並列にしない）。準備中のページや未ログインの前提を持つ既存の E2E（`e2e/layout.spec.ts`、`e2e/preferences.spec.ts`、`e2e/overflow.spec.ts`）を直すのは 5.3 だけ
 > - `apps/web/src/app/layout.tsx` を変えるのは 4.6 だけ
 
-- [ ] 1. 基盤：共有の規則、DB の表、文言、依存と環境変数
+- [x] 1. 基盤：共有の規則、DB の表、文言、依存と環境変数
 - [x] 1.1 表示名と位置の精度の共有の規則を作る
   - 位置の精度の 5 つの値（正確な位置、約 1 km、市区町村、都道府県、国の順）と既定値（市区町村）、値かどうかの判定を、共有のパッケージに置く
   - 表示名の検査（前後の空白を除いて 1〜30 文字。コードポイントで数える）と、先頭から 30 文字に切る処理を作る
@@ -98,7 +98,7 @@
   - _Requirements: 6.3, 6.5, 6.8, 7.1, 9.5, 9.7, 10.3, 10.6, 10.8_
 
 - [ ] 3. Web の基盤：会員の読み取り、戻り先、ログインの完了、言語とテーマの選択
-- [ ] 3.1 (P) 戻り先の検査と、言語の Cookie の属性を共通にする
+- [x] 3.1 (P) 戻り先の検査と、言語の Cookie の属性を共通にする
   - API に依存しないので、2 の完了を待たずに始めてよい
   - 戻り先を、`/` で始まり、`//` や `/\` で始まらず、制御文字を含まず、ログインの画面とその下でない相対パスだけに限る処理と、ログインの画面への URL を作る処理を作る
   - 言語とテーマの Cookie の属性（1 年、Path=/、SameSite=Lax、HttpOnly なし、HTTPS なら Secure）を、Server Action と Route Handler の両方が使える 1 か所に移す。Server Action の振る舞いは変えない
@@ -211,3 +211,4 @@
 - 2.3：テスト専用のログインの本文は `{ subject, name? }`（`sub` ではない）。E2E の補助はこの形で送る。窓口はプラグインを登録したときだけあるので、2.6 の許可の一覧でも有効なときだけ通す
 - 2.4：apps/api に drizzle-orm を直接足すと、better-auth の peer（kysely）付きの別のコピーになり、`@menehune/db` の表と型が合わない。演算子（`and`、`eq`）は `@menehune/db` から import する。`createMemberStore` は `logger` も取り（設計も直した）、2.6 の server.ts で渡す
 - 2.6：Origin の検査は `/api/auth/*` 全体ではなく、許可した変更の道（sign-in/social、sign-out、test-only/sign-in）ごとに掛ける（許可しない道は 404 のまま。callback/google の POST は GET へ移すだけ）。memberMiddleware は会員を読む道ごとに use する（2.7 も同じ）。テストで AppDeps を作るときは `apps/api/src/test-support.ts` の `testAppDeps` を使う
+- 3.1：戻り先は `apps/web/src/platform/return-to.ts` の `safeReturnPath` と `loginHref`（`loginUrl` ではない）。言語とテーマの Cookie の属性は `platform/preference-cookie.ts` の `preferenceCookieOptions(headers)` を使う（Route Handler でも同じ）
