@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { createApp } from '../app';
-import { parseTrustedProxies } from './client-ip';
+import { testAppDeps } from '../test-support';
 import { createLogger } from './logger';
 import { ApiError, validationHook } from './errors';
 
@@ -19,12 +19,7 @@ afterEach(() => {
 
 /** /api の下にテスト用のルートを足したアプリ */
 function app() {
-  const instance = createApp({
-    db,
-    logger: createLogger((line) => logs.push(line)),
-    rateLimit: { read: { limit: 1000, windowSeconds: 60 }, write: { limit: 1000, windowSeconds: 60 } },
-    trustedProxies: parseTrustedProxies(''),
-  });
+  const instance = createApp(testAppDeps(db, createLogger((line) => logs.push(line))));
   instance.get('/boom', () => {
     throw new Error('relation "secret_table" does not exist at postgres://app:secret-password@db:5432');
   });

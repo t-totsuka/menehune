@@ -4,8 +4,8 @@ import { createDb } from '@menehune/db';
 import { ERROR_HTTP_STATUS } from '@menehune/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
-import { parseTrustedProxies } from '../http/client-ip';
 import { createLogger } from '../http/logger';
+import { testAppDeps } from '../test-support';
 
 // 計算できない日付（9.3）は実際の入力では起こせないので、findEvents と findRiseSet の失敗だけを差し替えられるようにする
 const failure = vi.hoisted(() => ({ next: null as null | { code: 'invalid-input' | 'not-computable'; detail: string } }));
@@ -36,12 +36,7 @@ afterEach(() => {
 });
 
 function app() {
-  return createApp({
-    db,
-    logger: createLogger((line) => logs.push(line)),
-    rateLimit: { read: { limit: 1000, windowSeconds: 60 }, write: { limit: 1000, windowSeconds: 60 } },
-    trustedProxies: parseTrustedProxies(''),
-  });
+  return createApp(testAppDeps(db, createLogger((line) => logs.push(line))));
 }
 
 interface EventDtoJson {

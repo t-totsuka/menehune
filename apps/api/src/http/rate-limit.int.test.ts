@@ -4,19 +4,19 @@ import { createDb, type DbHandle } from '@menehune/db';
 import { testDatabaseUrl } from '@menehune/db/test-support';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
-import { parseTrustedProxies } from './client-ip';
+import { testAppDeps } from '../test-support';
 import { createLogger } from './logger';
 
 const db: DbHandle = createDb(testDatabaseUrl());
 afterAll(() => db.close());
 
 function app() {
-  const instance = createApp({
-    db,
-    logger: createLogger(() => {}),
-    rateLimit: { read: { limit: 2, windowSeconds: 60 }, write: { limit: 2, windowSeconds: 60 } },
-    trustedProxies: parseTrustedProxies('172.16.0.0/12'),
-  });
+  const instance = createApp(
+    testAppDeps(db, createLogger(() => {}), {
+      rateLimit: { read: { limit: 2, windowSeconds: 60 }, write: { limit: 2, windowSeconds: 60 } },
+      trustedProxies: '172.16.0.0/12',
+    }),
+  );
   instance.get('/items', (c) => c.json({ ok: true }));
   instance.post('/items', (c) => c.json({ ok: true }));
   return instance;

@@ -85,7 +85,7 @@
   - _Depends: 2.2, 2.4_
   - _Requirements: 3.5, 3.6, 8.8, 9.5, 9.6_
 
-- [ ] 2.6 Better Auth の窓口の許可の一覧と、会員の読み取りの窓口を API に組み込む
+- [x] 2.6 Better Auth の窓口の許可の一覧と、会員の読み取りの窓口を API に組み込む
   - ログインの開始、Google からの戻り、ログアウト、（有効なときだけ）テスト専用のログインだけを Better Auth に通し、ほかの Better Auth の窓口は 404 にする
   - 会員を返す窓口（未ログインは会員なし。期限を延ばさない）と、ブラウザから呼ぶセッションの延長の窓口（延長したときだけ Cookie を付け直し、本文を返さない）を作る
   - API のアプリの依存に、認証、会員の読み書き、許す origin、退会の処理の一覧を足し、サーバの起動で作って渡す。アプリの型に新しい窓口が載る
@@ -210,3 +210,4 @@
 - 2.2：`readSession(..., { refresh: true })` は、延長の直前に別の要求がセッションを消すと Better Auth が `APIError('UNAUTHORIZED')` を投げる。2.6 の延長の窓口では、これを none（204 か 401）として扱うかを決める
 - 2.3：テスト専用のログインの本文は `{ subject, name? }`（`sub` ではない）。E2E の補助はこの形で送る。窓口はプラグインを登録したときだけあるので、2.6 の許可の一覧でも有効なときだけ通す
 - 2.4：apps/api に drizzle-orm を直接足すと、better-auth の peer（kysely）付きの別のコピーになり、`@menehune/db` の表と型が合わない。演算子（`and`、`eq`）は `@menehune/db` から import する。`createMemberStore` は `logger` も取り（設計も直した）、2.6 の server.ts で渡す
+- 2.6：Origin の検査は `/api/auth/*` 全体ではなく、許可した変更の道（sign-in/social、sign-out、test-only/sign-in）ごとに掛ける（許可しない道は 404 のまま。callback/google の POST は GET へ移すだけ）。memberMiddleware は会員を読む道ごとに use する（2.7 も同じ）。テストで AppDeps を作るときは `apps/api/src/test-support.ts` の `testAppDeps` を使う

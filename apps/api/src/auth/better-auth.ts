@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { accounts, sessions, users, verifications, type Db } from '@menehune/db';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
+import { isAPIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { getCookies } from 'better-auth/cookies';
 import { serialize } from 'hono/utils/cookie';
@@ -191,11 +192,16 @@ export function createAuth(db: Db, config: AuthConfig, logger: Logger): AuthServ
     handle: (request) => auth.handler(request),
 
     async readSession(headers, { refresh }) {
-      const { headers: responseHeaders, response } = await auth.api.getSession({
-        headers,
-        query: { disableRefresh: !refresh },
-        returnHeaders: true,
-      });
+      let result;
+      try {
+        result = await auth.api.getSession({ headers, query: { disableRefresh: !refresh }, returnHeaders: true });
+      } catch (error) {
+        // 延長の直前に別の要求（ログアウト、退会）がセッションを消すと、Better Auth は UNAUTHORIZED を投げる。
+        // DB にないセッションなので none にする（3.6）。DB の障害などはそのまま投げる
+        if (isAPIError(error) && error.status === 'UNAUTHORIZED') return { kind: 'none' };
+        throw error;
+      }
+      const { headers: responseHeaders, response } = result;
       if (!response) return { kind: 'none' };
       return { kind: 'active', userId: response.user.id, setCookie: responseHeaders.getSetCookie() };
     },
