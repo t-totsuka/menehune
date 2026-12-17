@@ -614,7 +614,7 @@ export interface MemberStore {
   withdraw(userId: string): Promise<void>;
 }
 
-export function createMemberStore(db: Db, options: { adminSubs: ReadonlySet<string>; withdrawalSteps: readonly WithdrawalStep[] }): MemberStore;
+export function createMemberStore(db: Db, options: { adminSubs: ReadonlySet<string>; withdrawalSteps: readonly WithdrawalStep[]; logger: Logger }): MemberStore;
 ```
 - Preconditions: `saveSettings` の `displayName` は前後の空白を除いた 1〜30 文字（窓口が検査する）
 - Postconditions: `withdraw` が戻れば、`users`、`accounts`、`sessions` にその会員の行はない。投げれば、どの行も変わっていない
