@@ -495,7 +495,7 @@ export function createAuth(db: Db, config: AuthConfig): AuthService;
 | `baseURL` | `${webOrigin}/api/auth` | OAuth のリダイレクト URI を Web の origin にする（rewrites で API に届く） |
 | `trustedOrigins` | `config.trustedOrigins` | 3.5。開発と E2E で origin が違う |
 | `database` | `drizzleAdapter(db, { provider: 'pg', schema, transaction: true })` | 作成を 1 つのトランザクションに |
-| `advanced.database.generateId` | `'uuid'` | `users.id` などを uuid に |
+| `advanced.database.generateId` | `'uuid'` | `users.id` などを uuid に。pg では Better Auth は id を作らず、表の既定値（`gen_random_uuid()`）が作る |
 | `advanced.ipAddress.disableIpTracking` | `true` | IP を保存しない（2.1）。Better Auth の利用回数の制限も止まる |
 | `rateLimit.enabled` | `false` | 既存の hono-rate-limiter（信頼する転送元の判定つき）に任せる |
 | `telemetry.enabled` | `false` | 外部への送信をしない |
@@ -856,7 +856,7 @@ erDiagram
 **users**
 | 列 | 型 | 制約 | 説明 |
 |---|---|---|---|
-| id | uuid | PK | Better Auth が作る（`generateId: 'uuid'`） |
+| id | uuid | PK、default gen_random_uuid() | DB が作る。Better Auth 1.7.29 は、pg のアダプタで `generateId: 'uuid'` のとき id を渡さず、DB の既定値に任せる（ほかの 3 つの表の id も同じ） |
 | name | text | not null | 表示名（6.3 の検査は API。一意にしない：6.6） |
 | email | text | not null、unique | 仮の値 `{UUID}@member.invalid`。Better Auth が必須にするため。表示も利用もしない |
 | email_verified | boolean | not null、default false | 常に false |
@@ -870,7 +870,7 @@ erDiagram
 **accounts**
 | 列 | 型 | 制約 | 説明 |
 |---|---|---|---|
-| id | uuid | PK | |
+| id | uuid | PK、default gen_random_uuid() | |
 | user_id | uuid | not null、FK users.id ON DELETE CASCADE、index | |
 | provider_id | text | not null | 'google' |
 | account_id | text | not null | Google の sub |
@@ -882,7 +882,7 @@ erDiagram
 **sessions**
 | 列 | 型 | 制約 | 説明 |
 |---|---|---|---|
-| id | uuid | PK | |
+| id | uuid | PK、default gen_random_uuid() | |
 | token | text | not null、unique | Cookie の署名された値の本体 |
 | user_id | uuid | not null、FK users.id ON DELETE CASCADE、index | |
 | expires_at | timestamptz | not null | |
@@ -892,7 +892,7 @@ erDiagram
 **verifications**（OAuth の state などの一時の値。Better Auth が使う）
 | 列 | 型 | 制約 |
 |---|---|---|
-| id | uuid | PK |
+| id | uuid | PK、default gen_random_uuid() |
 | identifier | text | not null、index |
 | value | text | not null |
 | expires_at | timestamptz | not null |
