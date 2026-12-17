@@ -97,7 +97,7 @@
   - 完了状態：結合テストで、前後の空白を除いて保存され、31 文字と空白だけで 400 と欄の誤り、未ログインで 401、他の origin で 403、本人の行だけが変わる。退会のあと同じ識別子でテスト専用のログインをすると、初期値の新しい会員になる
   - _Requirements: 6.3, 6.5, 6.8, 7.1, 9.5, 9.7, 10.3, 10.6, 10.8_
 
-- [ ] 3. Web の基盤：会員の読み取り、戻り先、ログインの完了、言語とテーマの選択
+- [x] 3. Web の基盤：会員の読み取り、戻り先、ログインの完了、言語とテーマの選択
 - [x] 3.1 (P) 戻り先の検査と、言語の Cookie の属性を共通にする
   - API に依存しないので、2 の完了を待たずに始めてよい
   - 戻り先を、`/` で始まり、`//` や `/\` で始まらず、制御文字を含まず、ログインの画面とその下でない相対パスだけに限る処理と、ログインの画面への URL を作る処理を作る
@@ -119,7 +119,7 @@
   - 完了状態：単体テストで、会員の言語が en のとき `locale=en` の Cookie を付けて戻り先へ 303、外部の URL の戻り先はトップへ、会員でなければ `/login?error=…` へ移る
   - _Requirements: 1.5, 5.6, 7.4_
 
-- [ ] 3.4 (P) 言語とテーマの選択の共通の振る舞いを作り、ヘッダーの切り替えに使う
+- [x] 3.4 (P) 言語とテーマの選択の共通の振る舞いを作り、ヘッダーの切り替えに使う
   - 言語の選択：従来の Cookie の保存と確かめの手順のあと、会員なら会員の言語も保存し、失敗しても画面の言語を保って「ほかの端末に反映できなかった」を出す。未ログインなら API を呼ばない
   - テーマの選択：従来の振る舞い（すぐに切り替え、その端末だけに保存、サーバから届いた値に合わせる）を共通にする
   - ヘッダーの言語とテーマの切り替えを、この 2 つを使う形に直し、ヘッダーから会員かどうかを渡す。見た目と未ログインのときの振る舞いは変えない
@@ -214,3 +214,4 @@
 - 3.1：戻り先は `apps/web/src/platform/return-to.ts` の `safeReturnPath` と `loginHref`（`loginUrl` ではない）。言語とテーマの Cookie の属性は `platform/preference-cookie.ts` の `preferenceCookieOptions(headers)` を使う（Route Handler でも同じ）
 - 3.2：会員は `apps/web/src/platform/member.ts` の `getMember()`（React の cache、2 秒で打ち切り、失敗は投げる）で読む。`MeView` もここにある。サーバ用の API のクライアントは受けた Cookie をそのまま API に渡す。Vitest では cache が素通りなので、要求ごとに 1 回であることは E2E で確かめる
 - 3.3：Next 16 の `NextResponse.redirect` は相対の URL を拒むので、Web のリダイレクトは `new NextResponse(null, { status: 303, headers: { location } })` で相対パスの Location を返す（内部のホストを漏らさない）。ログインの開始（4.x）の callbackURL は `/login/complete?next={戻り先}`、errorCallbackURL は `/login?next=...`
+- 3.4：言語とテーマの選択は `apps/web/src/platform/locale-choice.ts` の `useLocaleChoice({ isMember })` と `theme-choice.ts` の `useThemeChoice(initial)`。設定の画面（4.x）は `useLocaleChoice({ isMember: true })` を使う。ブラウザの API のクライアントは同じ origin に送るので、credentials の指定は要らない

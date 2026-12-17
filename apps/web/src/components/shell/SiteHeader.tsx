@@ -1,6 +1,6 @@
 // サイトのヘッダー（design.md の「SiteHeader」、7.1、7.3、8.8）。構成と順はモック集の
 // mk-site-header と同じ：スキップリンク、背景の星、バー（ロゴ、お知らせ）、メニュー（メインメニュー、
-// 道具（言語の切り替え、テーマの切り替え、アカウント））。ログイン状態とお知らせの件数は差し込み口から読む (7.4–7.7)。
+// 道具（言語の切り替え、テーマの切り替え、アカウント））。言語の切り替えには会員かどうかを渡す（7.1、7.6）。ログイン状態とお知らせの件数は差し込み口から読む (7.4–7.7)。
 // 600px 未満では、メニューを MenuToggle のボタンの後ろにまとめる (7.9)
 import Link from 'next/link';
 import { getT } from '../../platform/i18n-server';
@@ -40,7 +40,7 @@ export async function SiteHeader() {
       >
         <MainNav isAdmin={viewer.kind === 'member' && viewer.isAdmin} />
         <div className={styles.tools}>
-          <LocaleSwitch />
+          <LocaleSwitch isMember={viewer.kind === 'member'} />
           <ThemeSwitch initial={theme} />
           <HeaderAccount viewer={viewer} />
         </div>
