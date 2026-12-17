@@ -163,7 +163,21 @@ describe('readSession (3.1, 3.2, 3.6, 4.2)', () => {
   it('never logs the cookie value or the session token', async () => {
     const { token } = await insertSession(new Date(Date.now() - 1000));
     await auth.readSession(await cookieHeader(token), { refresh: true });
-    for (const line of logs) expect(line).not.toContain(token);
+    // ログが出る経路（Cookie 付きの、許さない origin の要求）でも、Cookie の値を出さない
+    const cookie = (await cookieHeader(token)).get('cookie') ?? '';
+    const res = await auth.handle(
+      new Request(`${WEB_ORIGIN}/api/auth/sign-in/social`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://evil.example', cookie },
+        body: JSON.stringify({ provider: 'google', callbackURL: '/' }),
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(logs).not.toHaveLength(0);
+    for (const line of logs) {
+      expect(line).not.toContain(token);
+      expect(line).not.toContain(cookie);
+    }
   });
 });
 

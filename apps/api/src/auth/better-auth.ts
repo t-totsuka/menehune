@@ -9,6 +9,7 @@ import { getCookies } from 'better-auth/cookies';
 import { serialize } from 'hono/utils/cookie';
 import type { Logger } from '../http/logger';
 import { mapGoogleProfile, prepareNewUser } from './profile';
+import { testLoginPlugin } from './test-login';
 
 export interface AuthConfig {
   /** 公開の Web の origin（例：https://example.jp）。baseURL は `${webOrigin}/api/auth` */
@@ -166,6 +167,8 @@ function authOptions(db: Db, config: AuthConfig, logger: Logger) {
         },
       },
     },
+    // テスト専用のログインは、有効なときだけ登録する（無効なら窓口がなく 404）
+    plugins: config.testLogin ? [testLoginPlugin()] : [],
     advanced: {
       // Cookie の名前を固定する（menehune.session_token。https では __Secure- が付く）(3.4)
       cookiePrefix: COOKIE_PREFIX,

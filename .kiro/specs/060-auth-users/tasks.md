@@ -63,7 +63,7 @@
   - 完了状態：結合テストで、Google の認可の URL を作らせると、スコープが `openid profile` で `email` を含まず、リダイレクト URI が Web の origin の `/api/auth/callback/google` になる。偽のセッションの Cookie と期限切れのセッションの読み取りが「なし」になる
   - _Requirements: 1.2, 1.4, 2.1, 2.2, 3.1, 3.2, 3.4, 3.5, 3.6, 4.2_
 
-- [ ] 2.3 テスト専用のログインを作り、保存される行を確かめる
+- [x] 2.3 テスト専用のログインを作り、保存される行を確かめる
   - 有効なときだけ登録する Better Auth のプラグインとして、Google の識別子と名前を受け取り、同じアカウントがあればその会員で、なければ本番と同じ作成の処理（作成の前のフックを通る）で会員を作ってセッションの Cookie を付ける窓口を作る。わざと本物らしいメールと画像をフックに渡す
   - 完了状態：結合テストで、初回のログインの会員の行が、表示名（Google の名前の先頭 30 文字）、要求の Cookie の言語、既定値、仮のメール、画像なしになり、アカウントのトークンと scope、セッションの IP と User-Agent が null になる。同じ識別子の 2 回目で行が増えず、編集した表示名が保たれ、セッションの行は端末（ログイン）ごとに別になる。無効のときは窓口がない
   - _Requirements: 1.3, 1.4, 2.1, 2.2, 3.3, 6.2, 7.5, 8.2, 8.4, 8.6_
@@ -208,3 +208,4 @@
 - 2.1：言語の Cookie の名前 `locale` は、Web の `apps/web/src/platform/preference-values.ts` と API の `apps/api/src/auth/profile.ts` の両方に書いてある（API は web を読めない）。名前を変えるときは両方を直す
 - 2.2：`createAuth(db, config, logger)` はロガーを 3 つ目の引数に取る（設計も直した）。2.6 の server.ts で渡す。Better Auth 1.7.29 は `NODE_ENV=test` のとき Origin の検査を既定で止めるので、`advanced.disableOriginCheck: false` を明示している。Better Auth の Origin の検査は Cookie のある要求だけなので、Cookie のない POST は 2.5 の sameOriginGuard で覆い、2.6 で `/api/auth/*` にもガードを掛ける
 - 2.2：`readSession(..., { refresh: true })` は、延長の直前に別の要求がセッションを消すと Better Auth が `APIError('UNAUTHORIZED')` を投げる。2.6 の延長の窓口では、これを none（204 か 401）として扱うかを決める
+- 2.3：テスト専用のログインの本文は `{ subject, name? }`（`sub` ではない）。E2E の補助はこの形で送る。窓口はプラグインを登録したときだけあるので、2.6 の許可の一覧でも有効なときだけ通す
