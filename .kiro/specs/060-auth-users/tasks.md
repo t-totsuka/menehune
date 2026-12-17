@@ -129,7 +129,7 @@
   - _Requirements: 7.1, 7.2, 7.3, 7.6, 7.7_
 
 - [ ] 4. Web の画面：ログイン、設定、プライバシーポリシー、共通レイアウト
-- [ ] 4.1 会員向けの画面の理由の 1 行の部品を作る
+- [x] 4.1 会員向けの画面の理由の 1 行の部品を作る
   - 画面の見出し、理由の 1 行、ログインへのリンク（戻り先付き）だけを描き、入力や操作を描かない部品を作り、後続の spec が使えるように書き出す
   - 完了状態：部品のテストで、見出しと理由の 1 行と `/login?next=…` へのリンクだけが描かれる
   - _Requirements: 5.5, 5.6_
@@ -215,3 +215,4 @@
 - 3.2：会員は `apps/web/src/platform/member.ts` の `getMember()`（React の cache、2 秒で打ち切り、失敗は投げる）で読む。`MeView` もここにある。サーバ用の API のクライアントは受けた Cookie をそのまま API に渡す。Vitest では cache が素通りなので、要求ごとに 1 回であることは E2E で確かめる
 - 3.3：Next 16 の `NextResponse.redirect` は相対の URL を拒むので、Web のリダイレクトは `new NextResponse(null, { status: 303, headers: { location } })` で相対パスの Location を返す（内部のホストを漏らさない）。ログインの開始（4.x）の callbackURL は `/login/complete?next={戻り先}`、errorCallbackURL は `/login?next=...`
 - 3.4：言語とテーマの選択は `apps/web/src/platform/locale-choice.ts` の `useLocaleChoice({ isMember })` と `theme-choice.ts` の `useThemeChoice(initial)`。設定の画面（4.x）は `useLocaleChoice({ isMember: true })` を使う。ブラウザの API のクライアントは同じ origin に送るので、credentials の指定は要らない
+- 4.1：`LoginRequiredNotice` は h1 を描くので、使うページは別の h1 を描かない。Web の画面の部品は `apps/web/src/features/auth-users/` に置き、後続の spec に見せるものは `index.ts` から書き出す
