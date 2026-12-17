@@ -61,3 +61,12 @@ posts / comments（parent_id による隣接リスト、取得は再帰 CTE ま�
 - 自分の投稿一覧のページング：投稿の一覧とお知らせの一覧の両方を 30 件ごと（暫定）。30 件以下ではページ送りを出さない。ページは URL に残さない（再読み込みで 1 ページ目）。参照：`mockups/README.md`「自分の投稿」、`mockups/assets/js/components/shell.js`（`mk-pager`）
 - 自分の投稿一覧の並び：対象日の新しい順 → 投稿日時の新しい順 → id。要望の「新しい日付」を対象日と読んだ（投稿日時の意味なら並べ直す）。参照：`mockups/README.md`「自分の投稿」
 - 自分の投稿のコメント件数：ツリー全体で返信を含む。削除済みのコメントは数えず、その下の返信は数える（0 件も出す、削除済みの投稿には出さない）。参照：`mockups/README.md`「自分の投稿」、`mockups/assets/js/components/posts.js`（`comment-count`）
+
+## auth-users からの引き継ぎ（退会のときの投稿とコメント）
+- auth-users の要件 10.4、10.5 は、本 spec が実装して初めて満たされる。参照：`.kiro/specs/060-auth-users/requirements.md` の要件 10、`.kiro/specs/060-auth-users/design.md` の「MemberStore」（`WithdrawalStep`）
+- 本 spec がすること：
+  - 退会した会員のすべての投稿とコメントを削除されたものにし、だれにも本文と投稿者を表示しない（10.4）
+  - ほかの人の返信があるコメントは、返信のつながりを保つために「削除されたコメント」として表示する（10.5）
+  - この処理を `WithdrawalStep`（`(tx, memberId) => Promise<void>`）として実装し、`apps/api/src/server.ts` の `createMemberStore` の `withdrawalSteps` に登録する。auth-users の退会と同じトランザクションで動くので、失敗すれば退会全体が戻る（10.9）
+  - 上の 3 点を確かめる結合テストを持つ
+- 未決（requirements と design で決める）：本文を消去するか、論理削除のフラグだけにするか。投稿者の列を `users.id` への外部キーにするときの `ON DELETE` の方針（`WithdrawalStep` が先に処理するので、`users` の行の削除を妨げないこと）
