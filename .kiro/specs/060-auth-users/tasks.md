@@ -31,7 +31,7 @@
   - _Depends: 1.1_
   - _Requirements: 1.3, 2.1, 3.3, 6.6, 8.2, 8.4, 8.6, 10.6_
 
-- [ ] 1.3 (P) 本 spec の文言を日英の辞書に足し、モック用の注記を消す
+- [x] 1.3 (P) 本 spec の文言を日英の辞書に足し、モック用の注記を消す
   - 足すキー：ログインの取り消しと失敗とログアウトの失敗（`auth.login.canceled`、`auth.login.failed`、`auth.logout.failed`）、表示名の条件（`auth.display-name.invalid`）、受け取らない情報のメールアドレス（`screen.login.not-received.email`）、アカウントの区画の見出しと保存の失敗（`screen.settings.account`、`screen.settings.save-failed`）、言語を会員の設定に保存できないこと（`toggle.lang.not-synced`）、既定の表示名（`member.default-name`：「ユーザ」／"User"）、退会の説明・ボタン・確認・キャンセル・失敗・完了（`account.withdraw.*`、`account.withdrawn`）、プライバシーポリシーの 4 章の本文（`privacy.collected.body`、`privacy.purpose.body`、`privacy.retention.body`、`privacy.cookies.body`。文面は設計の PrivacyContent のとおり）
   - 使わなくなるモック用の注記のキー（`screen.login.mock-note`、`screen.settings.mock-note`）を両方の辞書から消す
   - 完了状態：`pnpm check` の辞書の検査が通り、上のキーが日英の両方にあり、消したキーがどこからも参照されていない
@@ -203,3 +203,4 @@
 - 1.1：`truncateDisplayName` は 30 コードポイントに切ったあと末尾の空白も除く（切った結果が必ず `checkDisplayName` を通るように。6.2 の初期値が 6.3 を満たす）。文字数はコードポイントで数えるので、結合文字（例：か＋濁点の結合文字）は 2 と数える
 - 1.2：Better Auth 1.7.29 は、pg のアダプタで `generateId: 'uuid'` のとき id を渡さずに挿入し、DB の既定値に任せる（`@better-auth/core` の get-id-field：`shouldGenerateId = !supportsUUIDs`）。そのため 4 つの表の id は `DEFAULT gen_random_uuid()`。設計の Physical Data Model も直した。結合テストは id を渡さない挿入で確かめる
 - 1.2：構造の変更を足すと、migrator と migrate-cli の結合テストは `_journal.json` から tag と件数を読むので、直さなくてよい。会員の表と同じ 4 つの表は `@menehune/db` からも書き出している（2.2 のアダプタ用）。言語の一覧は db が i18n を読めないので、db の中の定数にした
+- 1.3：退会の文言は `account.withdraw.{title,description,button,confirm-title,confirm-body,confirm,failed}` と `account.withdrawn`。キャンセルは既存の `button.cancel` を使う。辞書のキー集合は `packages/i18n/scripts/import-mock-messages.test.ts` の `LATER_SPEC_KEYS` でも確かめているので、キーを足す spec はそこにも足す

@@ -26,7 +26,36 @@ const LATER_SPEC_KEYS: readonly string[] = [
   'attribution.astronomy.naoj.name',
   'attribution.astronomy.naoj.provider',
   'attribution.astronomy.accuracy',
+  // 060-auth-users
+  'auth.login.canceled',
+  'auth.login.failed',
+  'auth.logout.failed',
+  'auth.display-name.invalid',
+  'screen.login.not-received.email',
+  'screen.settings.account',
+  'screen.settings.save-failed',
+  'toggle.lang.not-synced',
+  'member.default-name',
+  'account.withdraw.title',
+  'account.withdraw.description',
+  'account.withdraw.button',
+  'account.withdraw.confirm-title',
+  'account.withdraw.confirm-body',
+  'account.withdraw.confirm',
+  'account.withdraw.failed',
+  'account.withdrawn',
+  'privacy.collected.body',
+  'privacy.purpose.body',
+  'privacy.retention.body',
+  'privacy.cookies.body',
 ];
+// Mock keys that later specs removed from messages/*.json because the product no longer uses them.
+const LATER_SPEC_REMOVED_KEYS: readonly string[] = [
+  // 060-auth-users (6.11, design.md "LoginView"): the mockups' notes that login and saving are not real
+  'screen.login.mock-note',
+  'screen.settings.mock-note',
+];
+const isKept = (key: string): boolean => !EXCLUDED_KEYS.includes(key) && !LATER_SPEC_REMOVED_KEYS.includes(key);
 const product = { ja: readJson('ja'), en: readJson('en') };
 const mock = { ja: readMockMessages('ja'), en: readMockMessages('en') };
 
@@ -38,7 +67,7 @@ describe('messages/*.json moved from the mockups', () => {
   it('drops the mock-only keys', () => {
     expect(EXCLUDED_KEYS).toEqual(['error.missing-sample', 'footer.note']);
     for (const lang of LANGS) {
-      for (const key of EXCLUDED_KEYS) expect(product[lang]).not.toHaveProperty([key]);
+      for (const key of [...EXCLUDED_KEYS, ...LATER_SPEC_REMOVED_KEYS]) expect(product[lang]).not.toHaveProperty([key]);
     }
   });
 
@@ -64,7 +93,7 @@ describe('messages/*.json moved from the mockups', () => {
 
   it('keeps every moved key with the same copy as the mockups', () => {
     for (const lang of LANGS) {
-      const moved = Object.entries(mock[lang]).filter(([key]) => !EXCLUDED_KEYS.includes(key));
+      const moved = Object.entries(mock[lang]).filter(([key]) => isKept(key));
       expect(moved.length).toBeGreaterThan(600);
       for (const [key, copy] of moved) expect(product[lang][key], `${lang} ${key}`).toBe(copy);
     }
@@ -73,7 +102,7 @@ describe('messages/*.json moved from the mockups', () => {
   it('holds nothing but the moved, the added and the later-spec keys', () => {
     for (const lang of LANGS) {
       const expected = [
-        ...Object.keys(mock[lang]).filter((key) => !EXCLUDED_KEYS.includes(key)),
+        ...Object.keys(mock[lang]).filter((key) => isKept(key)),
         ...Object.keys(ADDED_MESSAGES[lang]),
         ...LATER_SPEC_KEYS,
       ].sort();
