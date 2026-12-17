@@ -57,6 +57,15 @@ describe('dependency direction', () => {
     ['apps/web/src/x.ts', "import type { AlmanacDay } from '@menehune/almanac-core';"],
     ['apps/web/src/x.ts', "import { x } from '@menehune/almanac-core/src/lunar';"],
     ['apps/web/src/x.ts', "import { x } from '../../../packages/almanac-core/src/lunar';"],
+    // star-catalog depends on nothing: no workspace package, no apps/* (050 design.md "Allowed Dependencies").
+    ['packages/star-catalog/src/x.ts', "import type { ErrorCode } from '@menehune/shared';"],
+    ['packages/star-catalog/src/x.ts', "import type { BodyId } from '@menehune/astro-core/contract';"],
+    ['packages/star-catalog/scripts/x.ts', "import { x } from '@menehune/i18n';"],
+    ['packages/star-catalog/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
+    ['packages/star-catalog/src/x.ts', "import { x } from '../../../apps/web/src/env';"],
+    // Its src/ is bundled into the web app: no Node built-in modules.
+    ['packages/star-catalog/src/x.ts', "import { readFileSync } from 'node:fs';"],
+    ['packages/star-catalog/src/x.ts', "import { gunzipSync } from 'zlib';"],
   ])('rejects %s importing: %s', async (filePath, code) => {
     expect(await ruleIds(`${code}\nexport {};\n`, filePath)).toContain(VIOLATION);
   });
@@ -87,6 +96,13 @@ describe('dependency direction', () => {
     ['apps/web/src/x.ts', "import { ROKUYO_IDS } from '@menehune/almanac-core/contract';"],
     ['apps/web/src/x.ts', "import type { AlmanacDay } from '@menehune/almanac-core/contract';"],
     ['apps/api/src/x.ts', "import { findAlmanacDays } from '@menehune/almanac-core';"],
+    ['packages/star-catalog/src/x.ts', "import { MAGNITUDE_LIMITS } from './contract';"],
+    // scripts/ (manual fetch and preprocessing) and tests run on Node only.
+    ['packages/star-catalog/scripts/x.ts', "import { gunzipSync } from 'node:zlib';"],
+    ['packages/star-catalog/src/x.test.ts', "import { readFileSync } from 'node:fs';"],
+    // The web app reads the catalog (types, constants and the loader).
+    ['apps/web/src/x.ts', "import { MAGNITUDE_LIMITS } from '@menehune/star-catalog';"],
+    ['apps/web/src/x.ts', "import type { StarCatalog } from '@menehune/star-catalog';"],
   ])('allows %s importing: %s', async (filePath, code) => {
     expect(await ruleIds(`${code}\nexport {};\n`, filePath)).not.toContain(VIOLATION);
   });
@@ -96,7 +112,7 @@ describe('dependency direction', () => {
     expect(ids).toContain('@typescript-eslint/no-restricted-imports');
   });
 
-  it.each(['astro-core', 'almanac-core'].flatMap((pkg) => ['process.env.TZ', "Buffer.from('x')", 'global.x'].map((expr) => [pkg, expr])))(
+  it.each(['astro-core', 'almanac-core', 'star-catalog'].flatMap((pkg) => ['process.env.TZ', "Buffer.from('x')", 'global.x'].map((expr) => [pkg, expr])))(
     'rejects the Node global in %s src/: %s',
     async (pkg, expr) => {
       const ids = await ruleIds(`export const x = ${expr};\n`, `packages/${pkg}/src/x.ts`);
@@ -104,7 +120,7 @@ describe('dependency direction', () => {
     },
   );
 
-  it.each(['astro-core', 'almanac-core'])('allows Node globals in %s scripts/', async (pkg) => {
+  it.each(['astro-core', 'almanac-core', 'star-catalog'])('allows Node globals in %s scripts/', async (pkg) => {
     const ids = await ruleIds('export const x = process.argv;\n', `packages/${pkg}/scripts/x.ts`);
     expect(ids).not.toContain('no-restricted-globals');
   });

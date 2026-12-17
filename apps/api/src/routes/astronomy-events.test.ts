@@ -1,5 +1,6 @@
 // 3.1：GET /api/astronomy/events を app.request() で確かめる（DB なし）(6.8, 8.1, 8.3, 8.4, 8.5, 9.1–9.4)
 // 3.2：GET /api/astronomy/rise-set を同じく確かめる (4.3–4.5, 8.2–8.4, 9.2, 9.4)
+// 050 の 3.1：GET /api/astronomy/sky を同じく確かめる（050 の要件 1.3, 2.3, 2.5, 3.4, 7.4, 11.3, 13.1）
 import { createDb } from '@menehune/db';
 import { ERROR_HTTP_STATUS } from '@menehune/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,7 @@ import { createApp } from '../app';
 import { parseTrustedProxies } from '../http/client-ip';
 import { createLogger } from '../http/logger';
 
-// 計算できない日付（9.3）は実際の入力では起こせないので、findEvents と findRiseSet の失敗だけを差し替えられるようにする
+// 計算できない日付（9.3）は実際の入力では起こせないので、findEvents、findRiseSet、computeSky の失敗だけを差し替えられるようにする
 const failure = vi.hoisted(() => ({ next: null as null | { code: 'invalid-input' | 'not-computable'; detail: string } }));
 vi.mock('@menehune/astro-core', async (importOriginal) => {
   const original = await importOriginal<typeof import('@menehune/astro-core')>();
@@ -22,6 +23,11 @@ vi.mock('@menehune/astro-core', async (importOriginal) => {
       const error = failure.next;
       if (error) return { ok: false, error } as const;
       return original.findRiseSet(...args);
+    },
+    computeSky: (...args: Parameters<typeof original.computeSky>) => {
+      const error = failure.next;
+      if (error) return { ok: false, error } as const;
+      return original.computeSky(...args);
     },
   };
 });
@@ -299,5 +305,117 @@ describe('GET /api/astronomy/rise-set', () => {
   it('認証なしで 200 を返す (8.4)', async () => {
     const res = await app().request(`/api/astronomy/rise-set?date=2027-01-10&${TOKYO}`, { headers: {} });
     expect(res.status).toBe(200);
+  });
+});
+
+interface SkyJson {
+  at: string;
+  bodies: { id: string; altitudeDeg: number; azimuthDeg: number }[];
+  eqjToHor: number[];
+  daytime: boolean;
+  observer: { latitude: number; longitude: number };
+  accuracy: { verified: boolean };
+}
+
+async function getSky(query: string): Promise<{ status: number; body: unknown }> {
+  const res = await app().request(`/api/astronomy/sky?${query}`);
+  return { status: res.status, body: await res.json() };
+}
+
+/** 星図の窓口の性能の予算（050 の design.md「Performance & Scalability」。要件 13.1 の 1 秒の内訳なので、共通の PERF_BUDGET_MS を使わない） */
+const SKY_BUDGET_MS = 200;
+
+describe('GET /api/astronomy/sky', () => {
+  it('日時を地点によらず日本時間として読み、9 天体と行列の 9 要素と観測地点と精度の印を返す (2.3, 7.4, 11.3)', async () => {
+    const { status, body } = await getSky(`at=2026-11-16T20:00&${TOKYO}`);
+    expect(status).toBe(200);
+    const json = body as SkyJson;
+    expect(json.at).toBe('2026-11-16T11:00:00Z');
+    expect(json.bodies.map((b) => b.id)).toEqual(['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']);
+    expect(json.eqjToHor).toHaveLength(9);
+    expect(json.eqjToHor.every((n) => Number.isFinite(n))).toBe(true);
+    // 日本時間の 20 時の東京は夜
+    expect(json.daytime).toBe(false);
+    expect(json.observer).toEqual({ latitude: 35.6581, longitude: 139.7414 });
+    expect(json.accuracy).toEqual({ verified: true });
+    // 地点が西半球でも、日時は日本時間として読む
+    const west = (await getSky('at=2026-11-16T20:00&lat=40.7&lon=-74')).body as SkyJson;
+    expect(west.at).toBe('2026-11-16T11:00:00Z');
+    expect(west.observer).toEqual({ latitude: 40.7, longitude: -74 });
+  });
+
+  it('日本時間の年が照合で確かめた範囲に入るかを返し、年の範囲を制限しない (11.3)', async () => {
+    expect(((await getSky(`at=2030-01-01T00:00&${TOKYO}`)).body as SkyJson).accuracy).toEqual({ verified: false });
+    // 日本時間の 2019 年の最初の分は UTC では 2018 年だが、日本時間の年で決める
+    const first = (await getSky(`at=2019-01-01T00:00&${TOKYO}`)).body as SkyJson;
+    expect(first.at).toBe('2018-12-31T15:00:00Z');
+    expect(first.accuracy).toEqual({ verified: true });
+    for (const at of ['0001-01-01T08:59', '9999-12-31T23:59']) {
+      const { status, body } = await getSky(`at=${at}&${TOKYO}`);
+      expect(status, at).toBe(200);
+      expect((body as SkyJson).accuracy).toEqual({ verified: false });
+    }
+  });
+
+  it.each([
+    ['範囲の外の緯度', `at=2026-11-16T20:00&lat=100&lon=139.7414`, 'lat'],
+    ['範囲の外の経度', `at=2026-11-16T20:00&lat=35.6581&lon=-180.5`, 'lon'],
+    ['数でない経度', `at=2026-11-16T20:00&lat=35.6581&lon=east`, 'lon'],
+    ['緯度がない', `at=2026-11-16T20:00&lon=139.7414`, 'lat'],
+    ['実在しない日付', `at=2026-02-30T00:00&${TOKYO}`, 'at'],
+    ['24 時', `at=2026-11-16T24:00&${TOKYO}`, 'at'],
+    ['60 分', `at=2026-11-16T20:60&${TOKYO}`, 'at'],
+    ['秒つき', `at=2026-11-16T20:00:00&${TOKYO}`, 'at'],
+    ['タイムゾーンつき', `at=2026-11-16T20:00Z&${TOKYO}`, 'at'],
+    ['年が 0000', `at=0000-01-01T00:00&${TOKYO}`, 'at'],
+    ['5 桁の年', `at=10000-01-01T00:00&${TOKYO}`, 'at'],
+    ['日時がない', TOKYO, 'at'],
+  ])('%s は 400 bad_request と項目名を返す (2.3)', async (_label, query, field) => {
+    const { status, body } = await getSky(query);
+    expect(status).toBe(ERROR_HTTP_STATUS.bad_request);
+    expect(body).toEqual({ error: { code: 'bad_request', messageKey: 'error.validation', fields: { [field]: 'error.validation' } } });
+  });
+
+  it('緯度と経度の端（±90°、±180°）は受け付ける', async () => {
+    for (const query of ['at=2026-06-21T12:00&lat=90&lon=180', 'at=2026-06-21T12:00&lat=-90&lon=-180']) {
+      expect((await getSky(query)).status).toBe(200);
+    }
+  });
+
+  it('計算できない日時は bad_request と専用の文言のキーで返し、日時も地点もログに書かない (2.5, 3.4)', async () => {
+    failure.next = { code: 'not-computable', detail: 'engine threw: date out of range' };
+    const { status, body } = await getSky(`at=2026-11-16T20:00&${TOKYO}`);
+    expect(status).toBe(ERROR_HTTP_STATUS.bad_request);
+    expect(body).toEqual({ error: { code: 'bad_request', messageKey: 'error.astro-not-computable' } });
+    const warning = logs.map((l) => JSON.parse(l) as Record<string, unknown>).find((l) => l['msg'] === 'astro not computable');
+    expect(warning).toMatchObject({ level: 'warn', detail: 'engine threw: date out of range' });
+    expect(logs.join('\n')).not.toMatch(/2026-11-16|35\.6581|139\.7414/);
+  });
+
+  it('astro-core の入力の誤りは bad_request の error.validation にする', async () => {
+    failure.next = { code: 'invalid-input', detail: 'bad observer' };
+    const { status, body } = await getSky(`at=2026-11-16T20:00&${TOKYO}`);
+    expect(status).toBe(ERROR_HTTP_STATUS.bad_request);
+    expect(body).toEqual({ error: { code: 'bad_request', messageKey: 'error.validation' } });
+  });
+
+  it('認証なしで 200 を返し、要求のログに検索の引数（日時と地点）を書かない (1.3, 3.4)', async () => {
+    const res = await app().request(`/api/astronomy/sky?at=2026-11-16T20:00&${TOKYO}`, { headers: {} });
+    expect(res.status).toBe(200);
+    expect(logs.length).toBeGreaterThan(0);
+    expect(logs.join('\n')).not.toMatch(/2026-11-16|35\.6581|139\.7414/);
+  });
+
+  it.skipIf(PERF_SKIP)('応答が 200 ms の予算以内 (perf 13.1)', async () => {
+    // 最初の呼び出しの準備を外すため一度温め、並列の負荷のぶれを除くため 3 回測って最も短い時間を比べる
+    await getSky(`at=2026-11-16T20:00&${TOKYO}`);
+    let elapsed = Number.POSITIVE_INFINITY;
+    for (let run = 0; run < 3; run += 1) {
+      const started = performance.now();
+      const { status } = await getSky(`at=2026-11-16T2${run}:00&${TOKYO}`);
+      elapsed = Math.min(elapsed, performance.now() - started);
+      expect(status).toBe(200);
+    }
+    expect(elapsed).toBeLessThan(SKY_BUDGET_MS);
   });
 });

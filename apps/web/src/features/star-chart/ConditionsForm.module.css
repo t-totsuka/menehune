@@ -1,0 +1,36 @@
+/* 星図の入力の区画（モック集の screen-chart-inputs に合わせ、狭い画面は 1 列、600px から 2 列） */
+.form {
+  display: grid;
+  gap: var(--space-md);
+  min-inline-size: 0;
+}
+
+.place {
+  display: grid;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+}
+
+.coordinates,
+.placeActions,
+.bottom {
+  display: grid;
+  gap: var(--space-md);
+  align-items: end;
+}
+
+.locate,
+.submit {
+  justify-self: start;
+}
+
+@media (min-width: 600px) {
+  .coordinates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .placeActions,
+  .bottom {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

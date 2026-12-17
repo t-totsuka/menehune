@@ -1,7 +1,8 @@
 // 契約（design.md「AstroContract」）の単体テスト。契約は Web からも読むので、計算ライブラリも
 // src/ のほかのファイルも import しないこと（ESLint でなく、このテストで守る）と、定数の値を確かめる
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { BodyId, EqjToHorMatrix, SkyBody, SkySnapshot } from './contract';
 import { ASTRO_EVENT_KINDS, INNER_PLANETS, OUTER_PLANETS, PLANETS, TOKYO_OBSERVER, VERIFIED_YEAR_RANGE } from './contract';
 
 describe('contract', () => {
@@ -42,5 +43,16 @@ describe('contract', () => {
     expect(Object.isFrozen(ASTRO_EVENT_KINDS)).toBe(true);
     expect(Object.isFrozen(TOKYO_OBSERVER)).toBe(true);
     expect(Object.isFrozen(VERIFIED_YEAR_RANGE)).toBe(true);
+  });
+
+  it('describes a sky snapshot: 9 bodies, a row-major 3×3 matrix and the daytime flag (050)', () => {
+    expectTypeOf<SkyBody>().toEqualTypeOf<{ readonly id: BodyId; readonly altitudeDeg: number; readonly azimuthDeg: number }>();
+    expectTypeOf<EqjToHorMatrix>().toEqualTypeOf<readonly [number, number, number, number, number, number, number, number, number]>();
+    expectTypeOf<SkySnapshot>().toEqualTypeOf<{
+      readonly at: string;
+      readonly bodies: readonly SkyBody[];
+      readonly eqjToHor: EqjToHorMatrix;
+      readonly daytime: boolean;
+    }>();
   });
 });

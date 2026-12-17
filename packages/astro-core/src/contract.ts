@@ -117,3 +117,29 @@ export interface RiseSetDay {
  * 初めは暦要項の HTML がある 2019〜2027 年。照合の fixture を足したら広げる
  */
 export const VERIFIED_YEAR_RANGE: { readonly from: number; readonly to: number } = Object.freeze({ from: 2019, to: 2027 });
+
+/** ある時刻と地点の天体の地平座標（050 の星図）。大気差を含まない */
+export interface SkyBody {
+  readonly id: BodyId;
+  /** 度。地平線が 0、天頂が 90 */
+  readonly altitudeDeg: number;
+  /** 度。北が 0、東が 90（時計回り）、0 以上 360 未満 */
+  readonly azimuthDeg: number;
+}
+
+/**
+ * J2000 の赤道座標から地平座標への回転の行列（行優先の 3×3。歳差と章動を含む）。
+ * hor[i] = Σ_j m[i*3+j]·eqj[j]。hor は x が北、y が西、z が天頂
+ */
+export type EqjToHorMatrix = readonly [number, number, number, number, number, number, number, number, number];
+
+/** ある時刻と地点の空（050 の星図）。時刻と地点に依存するものはこれだけで、恒星は行列で変換する */
+export interface SkySnapshot {
+  /** UTC の ISO 8601（秒まで） */
+  readonly at: string;
+  /** 太陽、月、水星〜海王星の順で 9 つ（地平線の下のものも含む） */
+  readonly bodies: readonly SkyBody[];
+  readonly eqjToHor: EqjToHorMatrix;
+  /** 太陽の中心の高度が、日の出・日の入りの出没の高度より高い (8.1) */
+  readonly daytime: boolean;
+}

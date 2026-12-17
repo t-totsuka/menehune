@@ -1,0 +1,7 @@
+/* 星図の部品の案内（URL の値、精度の注記）と読み込み中 */
+.note,
+.status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

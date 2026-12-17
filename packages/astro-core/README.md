@@ -17,6 +17,7 @@
 |---|---|
 | `findEvents(window, kinds)` | `kinds`（`ASTRO_EVENT_KINDS` の部分集合）の現象を、`window` の前後を 1 日ずつ広げて探し、時刻の昇順（同じ時刻は `ASTRO_EVENT_KINDS` の順）で返す。窓の端で切るのは呼ぶ側（分に丸めたあと）。全種類の 1 年で約 0.5 秒 |
 | `findRiseSet(date, observer, timeZone)` | `timeZone` の `date`（`YYYY-MM-DD`）の 0 時から翌日の 0 時までの、日の出・日の入り・月の出・月の入り。起こらないものは `null`。日の始まりに地平線の上にあるか（`aboveHorizonAtStart`）も返す |
+| `computeSky(at, observer)` | 星図（050）の空。`at`（秒に切り捨てる）に `observer` から見た太陽、月、水星〜海王星の 9 つの高度と方位（地表から見た視位置、大気差なし。方位は北が 0、東が 90 で [0, 360)）、J2000 の赤道座標から地平座標（x が北、y が西、z が天頂）への回転の行列（歳差と章動を含む。行優先の 3×3 で `hor = M·eqj`）、昼間かどうか（太陽の中心の高度が日の出・日の入りの出没の高度より高い。標高 0 とみなす）。地点が範囲の外なら `invalid-input`、ライブラリが計算できない時刻なら `not-computable` |
 | `findSunLongitudeTimes(longitudeDeg, window)` | 太陽の視黄経が `longitudeDeg`（0 以上 360 未満）に達するすべての時刻（二十四節気など） |
 | `findNewMoons(window)` | 窓の中の朔の時刻（`findEvents` の `new-moon` と同じ値） |
 | `zonedDateRangeToUtc(from, to, timeZone)` | タイムゾーンの日付の範囲（両端を含む）を UTC の窓にする |
@@ -24,7 +25,7 @@
 | `roundToMinute(at)` | 最も近い分に丸める（30 秒以上は切り上げ）。国立天文台の表も分に丸めた値 |
 | `isCalendarDate(value)` | `YYYY-MM-DD`（年は 0001〜9999）で、実在する日付か |
 
-型と定数（`contract.ts`）：`AstroEvent`、`AstroEventKind`、`AstroEventType`、`BodyId`、`PlanetId`、`Observer`、`UtcWindow`、`RiseSetDay`、`BodyRiseSet`、`ASTRO_EVENT_KINDS`、`PLANETS`、`INNER_PLANETS`、`OUTER_PLANETS`、`TOKYO_OBSERVER`、`VERIFIED_YEAR_RANGE`。失敗の型（`result.ts`）：`AstroResult`、`AstroError`、`AstroErrorCode`。
+型と定数（`contract.ts`）：`AstroEvent`、`AstroEventKind`、`AstroEventType`、`BodyId`、`PlanetId`、`Observer`、`UtcWindow`、`RiseSetDay`、`BodyRiseSet`、`SkySnapshot`、`SkyBody`、`EqjToHorMatrix`、`ASTRO_EVENT_KINDS`、`PLANETS`、`INNER_PLANETS`、`OUTER_PLANETS`、`TOKYO_OBSERVER`、`VERIFIED_YEAR_RANGE`。失敗の型（`result.ts`）：`AstroResult`、`AstroError`、`AstroErrorCode`。
 
 ## 定義（国立天文台との対応）
 
@@ -66,6 +67,31 @@ astronomy-engine の標準の関数と国立天文台の定義が違う所は、
 | 留（天象。外惑星だけ。計算が外惑星だけなので水星・金星の留は比べない） | 1 日以内 | 10.5 |
 
 `VERIFIED_YEAR_RANGE` のすべての年に、朔弦望、二至二分、天象のそろった fixture があることも同じテストで確かめる（9.2）。
+
+### JPL Horizons との照合（050 の星図、要件 11.2）
+
+星図の `computeSky` は、国立天文台の資料に高度と方位の表がないので、JPL Horizons の値と照合する。値は `fixtures/horizons/sky.json` に置き、照合のテスト `src/sky.horizons.test.ts`（`pnpm test` の unit に入る）はこの fixture だけを読む（ネットワークに出ない）。
+
+| 項目 | 中身 |
+|---|---|
+| 出典 | NASA/JPL Horizons System（`https://ssd.jpl.nasa.gov/api/horizons.api`、Horizons API 1.2）。出典表示のページの星図の章に、位置の照合に使った資料として NASA/JPL の名前を出す（050 の design.md「AttributionSections」） |
+| 取得日 | 2026-12-16（fixture の `retrieved`） |
+| 地点 | 東京（`TOKYO_OBSERVER`）とシドニー（南緯 33.8688°、東経 151.2093°）。標高 0 |
+| 時刻 | 2019-03-20T12:00Z、2021-08-15T15:00Z、2024-01-01T00:00Z、2026-11-07T09:45Z（`VERIFIED_YEAR_RANGE` の中。`TLIST` にユリウス日（UT）で渡す） |
+| 天体 | 太陽、月、水星〜海王星（Horizons の ID 10、301、199〜899） |
+| 取り方 | 観測者の表（`EPHEM_TYPE='OBSERVER'`、`CENTER='coord@399'`、`COORD_TYPE='GEODETIC'`）で、`QUANTITIES='1,4'`（地表から見た J2000（ICRF）の astrometric な赤経・赤緯と、視位置の方位・高度）、`APPARENT='AIRLESS'`（大気差なし）、`ANG_FORMAT='DEG'`、`CSV_FORMAT='YES'`、`EXTRA_PREC='YES'` |
+
+| 比べるもの | 誤差 |
+|---|---|
+| 9 天体の高度と方位（方位は高度 85 度未満だけ） | 0.5 度以内（取得時の実際の差は最大 0.005 度ほど） |
+| 惑星の J2000 の位置に `eqjToHor` を掛けた方向と、Horizons の高度と方位（恒星の変換の照合） | 0.5 度以内 |
+| 北極星（BSC5 の J2000 の位置）に `eqjToHor` を掛けた高度と、地点の緯度 | 1 度以内 |
+
+取り直すとき（地点や時刻を変えるとき）は、`scripts/fetch-horizons-fixtures.ts` の `SITES`、`TIMES` を直して実行し（要求は 1 つずつ、1.5 秒の間を空けて 18 件）、上の表の取得日を直して `pnpm test` を通す。Horizons の地球の自転の予測は取得日の数か月先までなので、時刻は取得日より前にする。
+
+```bash
+docker compose run --rm -w /workspace/packages/astro-core api node scripts/fetch-horizons-fixtures.ts
+```
 
 ### 計算ライブラリの版を変えるとき（10.6）
 

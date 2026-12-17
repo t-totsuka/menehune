@@ -21,8 +21,48 @@ const ja = loadMessages('ja');
 const en = loadMessages('en');
 const PENDING_SECTION = ja['pending.section'];
 
-// 中身のある章（030 の天文、040 の暦と祝日）。ほかの章は準備中
-const FILLED_IDS: readonly AttributionSection['id'][] = ['almanac', 'astronomy', 'holidays'];
+// 中身のある章（030 の天文、040 の暦と祝日、050 の星図）。ほかの章は準備中
+const FILLED_IDS: readonly AttributionSection['id'][] = ['almanac', 'astronomy', 'holidays', 'star-chart'];
+
+// 050 の星図の章（12.5, 12.6）。星表、星座線、恒星の英名、星座の和名、47 地点、位置の照合の資料
+const STAR_CHART_ENTRIES = [
+  {
+    nameKey: 'attribution.star-chart.bsc.name',
+    providerKey: 'attribution.star-chart.bsc.provider',
+    license: 'Citation: Hoffleit & Warren (1991)',
+    url: 'http://tdc-www.harvard.edu/catalogs/bsc5.html',
+  },
+  {
+    nameKey: 'attribution.star-chart.d3-celestial.name',
+    providerKey: 'attribution.star-chart.d3-celestial.provider',
+    license: 'BSD-3-Clause, Copyright (c) 2015, Olaf Frohn',
+    url: 'https://github.com/ofrohn/d3-celestial',
+  },
+  {
+    nameKey: 'attribution.star-chart.iau-wgsn.name',
+    providerKey: 'attribution.star-chart.iau-wgsn.provider',
+    license: 'IAU',
+    url: 'https://www.pas.rochester.edu/~emamajek/WGSN/',
+  },
+  {
+    nameKey: 'attribution.star-chart.naoj-constellations.name',
+    providerKey: 'attribution.star-chart.naoj-constellations.provider',
+    license: '(C) 国立天文台',
+    url: 'https://eco.mtk.nao.ac.jp/koyomi/faq/constellations.html',
+  },
+  {
+    nameKey: 'attribution.star-chart.gsi.name',
+    providerKey: 'attribution.star-chart.gsi.provider',
+    license: '公共データ利用規約 第1.0版',
+    url: 'https://maps.gsi.go.jp/',
+  },
+  {
+    nameKey: 'attribution.star-chart.horizons.name',
+    providerKey: 'attribution.star-chart.horizons.provider',
+    license: 'NASA/JPL',
+    url: 'https://ssd.jpl.nasa.gov/horizons/',
+  },
+] as const;
 
 // 040 の暦の章（10.3）。暦要項と暦象年表は国立天文台 暦計算室の資料で、自由な利用と「(C) 国立天文台」の表示が条件
 const ALMANAC_ENTRIES = [
@@ -105,6 +145,12 @@ describe('章立てのデータ (9.1, 9.2)', () => {
     const holidays = ATTRIBUTION_SECTIONS.find((s) => s.id === 'holidays');
     expect(holidays?.entries).toEqual(HOLIDAYS_ENTRIES);
     expect(holidays?.noteKey).toBe('attribution.holidays.note');
+  });
+
+  it('星図の章は 6 件の出典と注記を持つ (050 の 12.5)', () => {
+    const starChart = ATTRIBUTION_SECTIONS.find((s) => s.id === 'star-chart');
+    expect(starChart?.entries).toEqual(STAR_CHART_ENTRIES);
+    expect(starChart?.noteKey).toBe('attribution.star-chart.note');
   });
 
   it('プライバシーポリシーはモック集と同じ 7 章で、本 spec では文面がない', () => {
@@ -210,11 +256,29 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
     expect(within(holidays).queryByText(PENDING_SECTION)).toBeNull();
   });
 
+  it('星図の章に 6 件と注記を日英で出し、準備中の表示を出さない (050 の 12.5, 12.6)', async () => {
+    const { default: Page } = await import('../../app/attribution/page');
+    for (const [locale, messages] of [
+      ['ja', ja],
+      ['en', en],
+    ] as const) {
+      const view = renderWithI18n(<Page />, { locale });
+      const section = screen.getByRole('region', { name: messages['screen.attribution.star-chart'] });
+      expect(within(section).getAllByRole('definition').map((d) => d.textContent)).toEqual(definitionsOf(messages, STAR_CHART_ENTRIES));
+      expect(within(section).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(STAR_CHART_ENTRIES.map((e) => e.url));
+      expect(section.lastElementChild?.textContent).toBe(messages['attribution.star-chart.note']);
+      expect(within(section).queryByText(messages['pending.section'])).toBeNull();
+      view.unmount();
+    }
+    // CC BY-SA など継承の義務のあるライセンスのデータは挙げない (12.6)
+    expect(STAR_CHART_ENTRIES.some((e) => /BY-SA/i.test(e.license))).toBe(false);
+  });
+
   it('英語なら英語の辞書で出す (040 の 10.4)', async () => {
     const { default: Page } = await import('../../app/attribution/page');
     renderWithI18n(<Page />, { locale: 'en' });
     expect(headingsOf(1)).toEqual([en['screen.attribution.title']]);
-    expect(screen.getAllByText(en['pending.section'])).toHaveLength(3);
+    expect(screen.getAllByText(en['pending.section'])).toHaveLength(2);
     expect(screen.getByText(en['attribution.astronomy.accuracy'])).toBeTruthy();
 
     const almanac = screen.getByRole('region', { name: en['screen.attribution.almanac'] });

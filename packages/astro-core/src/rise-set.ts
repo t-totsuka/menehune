@@ -48,12 +48,27 @@ function solarSemidiameterDeg(at: Date): number {
   return (Math.asin(SUN_RADIUS_KM / distanceKm) * 180) / Math.PI;
 }
 
-/** 出没とみなす中心の高度（度）(4.2) */
+/** 地平線の伏角（度）。標高 0 では 0 */
+function horizonDipDeg(observer: Observer): number {
+  return observer.heightMeters > 0 ? DIP_DEG_PER_SQRT_METER * Math.sqrt(observer.heightMeters) : 0;
+}
+
+/**
+ * 太陽の出没とみなす中心の高度（度）(4.2)：−(35′8″ + at の視半径 + 地平線の伏角)。
+ * 日の出・日の入りと同じ定義で、星図の昼間の判定（050 の design.md「AstroSky」）が使う。
+ * パッケージの中だけで使い、公開の入口（index.ts）からは書き出さない
+ */
+export function sunHorizonAltitudeDeg(at: Date, observer: Observer): number {
+  return -(HORIZONTAL_REFRACTION_DEG + solarSemidiameterDeg(at) + horizonDipDeg(observer));
+}
+
+/** 出没とみなす中心の高度（度）(4.2)。太陽の視半径は日の中ほどで求める */
 function targetAltitudeDeg(body: RiseSetBody, observer: Observer, day: UtcWindow): number {
-  const dip = observer.heightMeters > 0 ? DIP_DEG_PER_SQRT_METER * Math.sqrt(observer.heightMeters) : 0;
-  const midday = new Date((day.start.getTime() + day.end.getTime()) / 2);
-  const semidiameter = body === Body.Sun ? solarSemidiameterDeg(midday) : 0;
-  return -(HORIZONTAL_REFRACTION_DEG + semidiameter + dip);
+  if (body === Body.Sun) {
+    const midday = new Date((day.start.getTime() + day.end.getTime()) / 2);
+    return sunHorizonAltitudeDeg(midday, observer);
+  }
+  return -(HORIZONTAL_REFRACTION_DEG + horizonDipDeg(observer));
 }
 
 /**

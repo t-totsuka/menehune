@@ -8,10 +8,13 @@
 //                                       in the browser (030 requirement 5.3; scripts/ and tests may use Node)
 //   packages/almanac-core            -> astro-core only (no other workspace package); its src/ uses no Node
 //                                       built-in modules or globals, like astro-core (040 design.md)
+//   packages/star-catalog            -> nothing (no workspace package); its src/ uses no Node built-in
+//                                       modules or globals, because the web app bundles it (050 design.md;
+//                                       scripts/ and tests may use Node)
 //   apps/api                         -> shared, db, i18n (types only), astro-core, almanac-core
-//   apps/web                         -> shared, i18n, design-tokens, astro-core/contract and
+//   apps/web                         -> shared, i18n, design-tokens, star-catalog, astro-core/contract and
 //                                       almanac-core/contract only (not the computing entries; the almanac
-//                                       comes from the API), api (`import type` of the app only)
+//                                       and the sky come from the API), api (`import type` of the app only)
 //   packages/* never import apps/*; apps/api never imports apps/web.
 import { builtinModules } from 'node:module';
 import js from '@eslint/js';
@@ -25,6 +28,7 @@ const ONLY_ASTRO_FOR_ALMANAC = {
   group: ['@menehune/*', '!@menehune/astro-core', '!@menehune/astro-core/contract'],
   message: '@menehune/almanac-core depends on @menehune/astro-core only, not on other workspace packages.',
 };
+const NO_WORKSPACE_FOR_CATALOG = { group: ['@menehune/*'], message: '@menehune/star-catalog depends on no workspace package.' };
 // Node built-ins by exact name ('fs', 'fs/promises', ...) plus every 'node:' specifier.
 const NODE_BUILTIN_NAMES = builtinModules.filter((name) => !name.startsWith('node:'));
 const NODE_GLOBAL_NAMES = ['process', 'Buffer', 'global', '__dirname', '__filename', 'require', 'module', 'setImmediate', 'clearImmediate'];
@@ -93,6 +97,17 @@ export default defineConfig(
     files: ['packages/almanac-core/src/**'],
     ignores: [SRC_TESTS],
     rules: browserSafeSrc('almanac-core', ONLY_ASTRO_FOR_ALMANAC),
+  },
+  {
+    files: ['packages/star-catalog/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [APPS_BY_PATH, NO_WORKSPACE_FOR_CATALOG] }],
+    },
+  },
+  {
+    files: ['packages/star-catalog/src/**'],
+    ignores: [SRC_TESTS],
+    rules: browserSafeSrc('star-catalog', NO_WORKSPACE_FOR_CATALOG),
   },
   {
     files: ['apps/api/**'],

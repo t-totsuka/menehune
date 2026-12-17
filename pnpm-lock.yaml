@@ -264,6 +264,9 @@ importers:
       '@menehune/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@menehune/star-catalog':
+        specifier: workspace:*
+        version: link:../../packages/star-catalog
       hono:
         specifier: 4.13.24
         version: 4.13.24
@@ -342,6 +345,8 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+
+  packages/star-catalog: {}
 
 packages:
 

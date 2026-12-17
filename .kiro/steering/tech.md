@@ -6,7 +6,7 @@ TypeScript だけで書くモノレポ（pnpm のワークスペース）にす�
 
 Web は API のソースを読まず、API のアプリの型（`AppType`）を `import type` して、型付きのクライアントで呼ぶ。API のエラーの応答は共通の形（`@menehune/shared` の `ApiErrorBody`。コードと文言のキー）にそろえ、画面がキーを文言に直す。
 
-platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
+platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。star-chart（2026-12-16 の時点）で、星表のパッケージ `@menehune/star-catalog`、空の様子の API（`/api/astronomy/sky`）、「星図」の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
 
 ## Core Technologies
 
@@ -28,8 +28,9 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 ## Key Technical Decisions
 
 - **TypeScript で統一する**: astronomy-engine がサーバとブラウザの両方で動き、暦・天文・星図で計算を共有できる。Python と TS の 2 言語構成は、計算ロジックが分散するので採らなかった
-- **天文と暦の計算は API が行い、Web の束に入れない**: Web は `@menehune/astro-core/contract` と `@menehune/almanac-core/contract`（型と定数だけ）を読み、計算の結果は API から受け取る（ESLint で検査し、本番の build の Client の束に astronomy-engine と暦の計算がないことを確かめた）。暦の計算（`@menehune/almanac-core`）は astro-core の太陽黄経、朔、月の相の上に作り、astronomy-engine を直接は使わない。astro-core の `src/` は Node に依存しないので、星図などブラウザで計算が要る仕様は本体をそのまま使える。精度は国立天文台の資料（fixture）と照合し、照合した年の範囲（`VERIFIED_YEAR_RANGE`、暦は `ALMANAC_VERIFIED_YEAR_RANGE`）の外は画面に注記する。fixture は取り込みのスクリプト（各パッケージの `scripts/`）で手で取り直し、テストはネットワークに出ない。照合が落ちたら fixture を計算に合わせて書き換えず、計算か表を直す
-- **採らなかったもの**: Lucia（非推奨）、Auth.js（保守モード）、d3-celestial（d3 v3 依存で SSR に非対応）、tile.openstreetmap.org（公開サービスに不向き）、Nominatim などの外部の逆ジオコーディング
+- **天文と暦の計算は API が行い、Web の束に入れない**: Web は `@menehune/astro-core/contract` と `@menehune/almanac-core/contract`（型と定数だけ）を読み、計算の結果は API から受け取る（ESLint で検査し、本番の build の Client の束に astronomy-engine と暦の計算がないことを確かめた）。暦の計算（`@menehune/almanac-core`）は astro-core の太陽黄経、朔、月の相の上に作り、astronomy-engine を直接は使わない。astro-core の `src/` は Node に依存しない。精度は国立天文台の資料（fixture）と照合し、照合した年の範囲（`VERIFIED_YEAR_RANGE`、暦は `ALMANAC_VERIFIED_YEAR_RANGE`）の外は画面に注記する。fixture は取り込みのスクリプト（各パッケージの `scripts/`）で手で取り直し、テストはネットワークに出ない。照合が落ちたら fixture を計算に合わせて書き換えず、計算か表を直す
+- **星図は API が行列を返し、ブラウザは星表に掛けるだけ**: 時刻と地点に依存する計算（太陽、月、惑星の高度と方位、J2000 の赤道座標から地平座標への回転の行列、昼間かどうか）は API（`/api/astronomy/sky`、astro-core の `computeSky`）が行う。星表（`@menehune/star-catalog`、J2000 の単位ベクトルの JSON）は時刻と地点によらないので Web が持ち、動的な import で別の束にして読む。Web は行列を掛け、ステレオ投影で Canvas（星と線）と SVG（地平線、方位、天体、名前）に描く。精度は JPL Horizons の値（fixture）と照合する。星表のデータは前処理のスクリプトで作って commit し、継承の義務のあるライセンス（CC BY-SA など）のデータは使わない
+- **採らなかったもの**: Lucia（非推奨）、Auth.js（保守モード）、d3-celestial のライブラリ（d3 v3 依存で SSR に非対応。星座線のデータは BSD-3-Clause で使う）、tile.openstreetmap.org（公開サービスに不向き）、Nominatim などの外部の逆ジオコーディング
 - **逆ジオコーディングはオフラインで行う**: 国土数値情報 N03（行政区域）を PostGIS に取り込んで判定する
 - **天気は Open-Meteo**: 無料枠は非商用で CC BY 4.0 なので、サーバ側でキャッシュする。商用化するときは有料プランかセルフホストに切り替える
 - **旧暦の 2033 年問題**: 明示的に扱い、回帰テストで確かめる。閏 11 月を置く案（暦Wiki の案 1）に合わせ、その期間の日は画面に注記する
@@ -115,3 +116,4 @@ _updated_at: 2026-12-10（platform-foundation の 3.3 までの実装に合わ�
 _updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web（Next.js 16、React 19、Cookie での言語とテーマ、型付きのクライアント）、版、Vitest の 3 つのプロジェクト、Compose での E2E、検査をコンテナの中で実行するコマンド、ホストの pnpm の注意、手順書 docs/development.md）_
 _updated_at: 2026-12-12（astronomy-events の完了に合わせた。astronomy-engine 2.1.19 と `@menehune/astro-core`、天文計算を Web の束に入れない方針、国立天文台との照合）_
 _updated_at: 2026-12-13（almanac-calendar の完了に合わせた。`@menehune/almanac-core` と暦の API、暦の計算も Web の束に入れない方針、祝日の表と照合の fixture の取り直し）_
+_updated_at: 2026-12-16（star-chart の完了に合わせた。`@menehune/star-catalog` と空の様子の API、星図の計算の分け方（API が行列を返す）、Horizons との照合）_
