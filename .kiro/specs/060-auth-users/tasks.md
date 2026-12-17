@@ -38,7 +38,7 @@
   - _Boundary: i18n の辞書_
   - _Requirements: 1.6, 1.7, 1.10, 2.3, 2.4, 6.2, 6.4, 6.10, 6.11, 6.12, 7.7, 10.1, 10.7, 10.10_
 
-- [ ] 1.4 (P) Better Auth の依存、API の環境変数、依存の規則を整える
+- [x] 1.4 (P) Better Auth の依存、API の環境変数、依存の規則を整える
   - API に `better-auth` を 1.7.29 に固定して足す
   - API の環境変数に、公開の Web の origin、追加で許す origin、認証の秘密（32 文字以上）、Google のクライアントの ID と秘密、管理者の Google の識別子の一覧（任意）、テスト専用のログインの有効・無効（任意、既定は無効）を足す。本番（`NODE_ENV=production`）でテスト専用のログインを有効にすると起動を止める
   - `.env.example` に、変数ごとの説明とローカル用の値（テスト専用のログインは有効、E2E のブラウザの origin を追加の origin に）を書く。手順書に、既存の `.env` の直し方、Google の OAuth のクライアントの作り方（リダイレクト URI）、管理者の識別子の調べ方、手動のログインの確認の手順を書く
@@ -204,3 +204,4 @@
 - 1.2：Better Auth 1.7.29 は、pg のアダプタで `generateId: 'uuid'` のとき id を渡さずに挿入し、DB の既定値に任せる（`@better-auth/core` の get-id-field：`shouldGenerateId = !supportsUUIDs`）。そのため 4 つの表の id は `DEFAULT gen_random_uuid()`。設計の Physical Data Model も直した。結合テストは id を渡さない挿入で確かめる
 - 1.2：構造の変更を足すと、migrator と migrate-cli の結合テストは `_journal.json` から tag と件数を読むので、直さなくてよい。会員の表と同じ 4 つの表は `@menehune/db` からも書き出している（2.2 のアダプタ用）。言語の一覧は db が i18n を読めないので、db の中の定数にした
 - 1.3：退会の文言は `account.withdraw.{title,description,button,confirm-title,confirm-body,confirm,failed}` と `account.withdrawn`。キャンセルは既存の `button.cancel` を使う。辞書のキー集合は `packages/i18n/scripts/import-mock-messages.test.ts` の `LATER_SPEC_KEYS` でも確かめているので、キーを足す spec はそこにも足す
+- 1.4：`.env` を変えたあとは `docker compose restart` ではなく `docker compose up -d` で作り直す（restart は `.env` を読み直さない）。API の環境変数は `loadApiEnv` の `ApiEnv` にあり、`WEB_ORIGIN`、`TRUSTED_WEB_ORIGINS`（`WEB_ORIGIN` を先頭に含む）、`ADMIN_GOOGLE_SUBS`（ReadonlySet）、`AUTH_TEST_LOGIN`、`NODE_ENV` を後のタスクはここから読む（キーは大文字のまま）

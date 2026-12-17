@@ -6,7 +6,8 @@
 //   packages/astro-core              -> astronomy-engine only (no workspace package); its src/ uses no Node
 //                                       built-in modules or globals, so it runs the same on the server and
 //                                       in the browser (030 requirement 5.3; scripts/ and tests may use Node)
-//   apps/api                         -> shared, db, i18n (types only), astro-core
+//   apps/api                         -> shared, db, i18n (runtime too: negotiateLocale, isLocale,
+//                                       loadMessages; 060 design.md), astro-core; never design-tokens
 //   apps/web                         -> shared, i18n, design-tokens, astro-core/contract only (not the
 //                                       computing entry), api (`import type` of the app only)
 //   packages/* never import apps/*; apps/api never imports apps/web.
@@ -73,7 +74,6 @@ export default defineConfig(
     files: ['apps/api/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [{ group: ['**/apps/web/**', '../../web/**', '../web/**', '@menehune/web', '@menehune/web/*'], message: 'apps/api must not depend on apps/web.' }, { group: ['@menehune/design-tokens', '@menehune/design-tokens/*'], message: 'apps/api must not depend on design tokens (UI only).' }] }],
-      '@typescript-eslint/no-restricted-imports': ['error', { paths: [{ name: '@menehune/i18n', message: 'apps/api may import types only from @menehune/i18n.', allowTypeImports: true }] }],
     },
   },
   {

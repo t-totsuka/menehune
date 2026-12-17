@@ -20,6 +20,36 @@ const parsed = <T>(parse: (value: string) => T, hint: string) =>
   });
 
 const RATE_LIMIT_HINT = 'expected "requests/seconds" with positive integers, e.g. "300/60"';
+const ORIGIN_HINT = 'expected an http(s) origin without path, query or fragment, e.g. "https://example.jp"';
+const ORIGIN_LIST_HINT = 'expected comma-separated http(s) origins without path, e.g. "http://web:3000"';
+
+/**
+ * http(s) の origin（`scheme://host[:port]`）を正規化して返す。末尾の `/` だけは許して落とす。
+ * パス、クエリ、断片、利用者の情報があれば例外にする（例外の文は案内に使わない）
+ */
+export function parseOrigin(value: string): string {
+  const url = new URL(value.trim());
+  const valid =
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
+    url.pathname === '/' &&
+    url.search === '' &&
+    url.hash === '' &&
+    url.username === '' &&
+    url.password === '' &&
+    !/[?#]/.test(value);
+  if (!valid) throw new Error('not an origin');
+  return url.origin;
+}
+
+/** カンマ区切りの一覧。前後の空白を落とし、空の項目を捨てる */
+function splitList(value: string): string[] {
+  return value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+}
+
+const parseOriginList = (value: string): readonly string[] => [...new Set(splitList(value).map(parseOrigin))];
 
 export const apiEnvSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
@@ -30,7 +60,47 @@ export const apiEnvSchema = z.object({
   RATE_LIMIT_READ: parsed(parseRateLimitRule, RATE_LIMIT_HINT),
   /** そのほかのメソッドの上限（"回数/秒"） */
   RATE_LIMIT_WRITE: parsed(parseRateLimitRule, RATE_LIMIT_HINT),
-});
+  /** 公開の Web の origin。Better Auth の baseURL（`${WEB_ORIGIN}/api/auth`）と OAuth のリダイレクト URI に使う */
+  WEB_ORIGIN: parsed(parseOrigin, ORIGIN_HINT),
+  /**
+   * Origin の検査で追加で許す origin（カンマ区切り。E2E のブラウザの origin）。検査の結果は
+   * WEB_ORIGIN を先頭に含み、重複のない一覧になる（3.5）
+   */
+  TRUSTED_WEB_ORIGINS: parsed(parseOriginList, ORIGIN_LIST_HINT).default([]),
+  /** Cookie の署名などに使う秘密（32 文字以上） */
+  BETTER_AUTH_SECRET: z.string().min(32),
+  /** Google の OAuth のクライアント */
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  /**
+   * 管理者の Google の sub（カンマ区切り。任意）。画面からは変えられず、運用者が .env で決める (9.2, 9.4)
+   */
+  ADMIN_GOOGLE_SUBS: z
+    .string()
+    .default('')
+    .transform((value): ReadonlySet<string> => new Set(splitList(value))),
+  /** テスト専用のログイン（E2E 用）。既定は無効。本番では有効にできない */
+  AUTH_TEST_LOGIN: z.enum(['enabled', 'disabled']).default('disabled'),
+  /** 実行の環境。production のときテスト専用のログインを有効にできない */
+  NODE_ENV: z.string().optional(),
+})
+  .overwrite((env) => ({
+    ...env,
+    TRUSTED_WEB_ORIGINS: [...new Set([env.WEB_ORIGIN, ...env.TRUSTED_WEB_ORIGINS])],
+  }))
+  .superRefine(
+    (env, ctx) => {
+      if (env.NODE_ENV === 'production' && env.AUTH_TEST_LOGIN === 'enabled') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['AUTH_TEST_LOGIN'],
+          message: 'the test-only login must not be enabled when NODE_ENV=production',
+        });
+      }
+    },
+    // ほかの変数に誤りがあっても、この検査は行う（両方の変数を読めたときだけ）
+    { when: ({ issues }) => !issues.some((issue) => issue.path?.[0] === 'AUTH_TEST_LOGIN' || issue.path?.[0] === 'NODE_ENV') },
+  );
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 

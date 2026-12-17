@@ -24,6 +24,7 @@ describe('dependency direction', () => {
     ['apps/api/src/x.ts', "import { x } from '@menehune/web';"],
     ['apps/api/src/x.ts', "import { x } from '../../web/src/env';"],
     ['apps/api/src/x.ts', "import { x } from '@menehune/design-tokens';"],
+    ['apps/api/src/x.ts', "import { x } from '@menehune/design-tokens/tokens';"],
     // A package that no rule names yet (e.g. packages/astro-core from a later spec) is still guarded.
     ['packages/new-pkg/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
     ['packages/new-pkg/src/x.ts', "import { x } from '../../../apps/api/src/app';"],
@@ -51,6 +52,8 @@ describe('dependency direction', () => {
     ['packages/i18n/src/x.ts', "import type { ErrorCode } from '@menehune/shared';"],
     ['packages/db/src/x.ts', "import type { ErrorCode } from '@menehune/shared';"],
     ['apps/api/src/x.ts', "import type { MessageKey } from '@menehune/i18n';"],
+    // The API reads the locale rules and dictionaries at runtime (060 design.md "Allowed Dependencies").
+    ['apps/api/src/x.ts', "import { negotiateLocale, isLocale, loadMessages } from '@menehune/i18n';"],
     ['apps/api/src/x.ts', "import { createDb } from '@menehune/db';"],
     ['apps/web/src/x.ts', "import type { AppType } from '@menehune/api/app';"],
     // An external package with "web" in its path is not mistaken for apps/web.
@@ -72,6 +75,12 @@ describe('dependency direction', () => {
   it('only allows a type-only import of the API from the web app', async () => {
     const ids = await ruleIds("import { createApp } from '@menehune/api/app';\nexport {};\n", 'apps/web/src/x.ts');
     expect(ids).toContain('@typescript-eslint/no-restricted-imports');
+  });
+
+  it('allows a runtime import of @menehune/i18n from the API (no type-only rule)', async () => {
+    const ids = await ruleIds("import { negotiateLocale } from '@menehune/i18n';\nexport { negotiateLocale };\n", 'apps/api/src/x.ts');
+    expect(ids).not.toContain('@typescript-eslint/no-restricted-imports');
+    expect(ids).not.toContain(VIOLATION);
   });
 
   it.each(['process.env.TZ', "Buffer.from('x')", 'global.x'])(
