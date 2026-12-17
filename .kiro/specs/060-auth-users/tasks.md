@@ -55,7 +55,7 @@
   - 完了状態：単体テストで、本物らしいメールと画像を渡しても仮のメールと null になり、仮のメールに識別子が含まれず、31 文字の名前が 30 文字になり、名前がないとき ja は「ユーザ」・en は "User" になり、Cookie、Accept-Language、既定の順で言語が決まる
   - _Requirements: 2.1, 2.2, 6.2, 7.5_
 
-- [ ] 2.2 Better Auth を、保存を最小にした構成で作る
+- [x] 2.2 Better Auth を、保存を最小にした構成で作る
   - 設計の「Better Auth の構成」の表のとおりに作る：Web の origin を基準の URL にし、Drizzle のアダプタをトランザクション付きで使い、ID を uuid にし、IP の記録、Better Auth の利用回数の制限、テレメトリを止め、期限を 30 日と 1 時間、延長の間隔を 1 時間にし、Cookie の接頭辞を固定する
   - Google は既定のスコープを外して `openid profile` だけを求め、2 回目からのログインでトークンも表示名も上書きしない
   - 作成の前のフックで、会員の値（2.1）、アカウントのトークンと期限と scope を null、セッションの IP と User-Agent を null にする。設定の列は Better Auth の窓口から変えられない追加の列として宣言する。失敗の戻り先を Web のログインの画面にする。Better Auth のログは既存のロガーに渡し、ID トークン、Cookie の値、Google の識別子をログに出さない
@@ -206,3 +206,5 @@
 - 1.3：退会の文言は `account.withdraw.{title,description,button,confirm-title,confirm-body,confirm,failed}` と `account.withdrawn`。キャンセルは既存の `button.cancel` を使う。辞書のキー集合は `packages/i18n/scripts/import-mock-messages.test.ts` の `LATER_SPEC_KEYS` でも確かめているので、キーを足す spec はそこにも足す
 - 1.4：`.env` を変えたあとは `docker compose restart` ではなく `docker compose up -d` で作り直す（restart は `.env` を読み直さない）。API の環境変数は `loadApiEnv` の `ApiEnv` にあり、`WEB_ORIGIN`、`TRUSTED_WEB_ORIGINS`（`WEB_ORIGIN` を先頭に含む）、`ADMIN_GOOGLE_SUBS`（ReadonlySet）、`AUTH_TEST_LOGIN`、`NODE_ENV` を後のタスクはここから読む（キーは大文字のまま）
 - 2.1：言語の Cookie の名前 `locale` は、Web の `apps/web/src/platform/preference-values.ts` と API の `apps/api/src/auth/profile.ts` の両方に書いてある（API は web を読めない）。名前を変えるときは両方を直す
+- 2.2：`createAuth(db, config, logger)` はロガーを 3 つ目の引数に取る（設計も直した）。2.6 の server.ts で渡す。Better Auth 1.7.29 は `NODE_ENV=test` のとき Origin の検査を既定で止めるので、`advanced.disableOriginCheck: false` を明示している。Better Auth の Origin の検査は Cookie のある要求だけなので、Cookie のない POST は 2.5 の sameOriginGuard で覆い、2.6 で `/api/auth/*` にもガードを掛ける
+- 2.2：`readSession(..., { refresh: true })` は、延長の直前に別の要求がセッションを消すと Better Auth が `APIError('UNAUTHORIZED')` を投げる。2.6 の延長の窓口では、これを none（204 か 401）として扱うかを決める

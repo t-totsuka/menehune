@@ -483,7 +483,8 @@ export interface AuthService {
   readonly testLoginEnabled: boolean;
 }
 
-export function createAuth(db: Db, config: AuthConfig): AuthService;
+/** logger：Better Auth のログを既存のロガーに渡す（値は出さない） */
+export function createAuth(db: Db, config: AuthConfig, logger: Logger): AuthService;
 ```
 - Preconditions: `secret` は 32 文字以上。`trustedOrigins` は `webOrigin` を含む
 - Postconditions: 期限切れ、署名の合わない、または DB にないセッションは `none` を返す。DB に接続できないなどの失敗は例外のまま投げ、呼び手のエラーの処理（`errorHandler`）が 500 にする
