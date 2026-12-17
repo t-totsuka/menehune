@@ -17,3 +17,12 @@ export function SettingsSection({ id, title, children }: SettingsSectionProps) {
     </section>
   );
 }
+
+/** 区画の見出しの id（モック集と同じ名前）。SettingsView と SettingsForm が使う */
+export const SETTINGS_SECTION_IDS = {
+  profile: 'settings-profile',
+  appearance: 'settings-appearance',
+  postDefaults: 'settings-post-defaults',
+  notices: 'settings-notices',
+  account: 'settings-account',
+} as const;
