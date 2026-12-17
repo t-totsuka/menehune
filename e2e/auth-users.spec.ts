@@ -63,7 +63,8 @@ test.describe('ログイン', () => {
   test('Google の画面で取り消して戻ると、取り消しの表示が出て、未ログインのまま (1.6)', async ({ page }) => {
     const problems = watchConsole(page);
     await page.goto('/login?error=access_denied');
-    await expect(page.getByRole('alert')).toHaveText(msg('auth.login.canceled'));
+    // Next.js のページの移動の読み上げ（#__next-route-announcer__ も role="alert"）と区別するため、本文の中で探す
+    await expect(page.locator('main').getByRole('alert')).toHaveText(msg('auth.login.canceled'));
     await expect(loginButton(page)).toBeVisible();
     await expect(page.locator('header').getByRole('link', { name: msg('nav.login'), exact: true })).toBeVisible();
     expect(problems).toEqual([]);
@@ -72,7 +73,7 @@ test.describe('ログイン', () => {
   test('ログインが失敗して戻ると、失敗の表示が出て、もう一度押せる (1.7)', async ({ page }) => {
     const problems = watchConsole(page);
     await page.goto('/login?error=state_mismatch');
-    await expect(page.getByRole('alert')).toHaveText(msg('auth.login.failed'));
+    await expect(page.locator('main').getByRole('alert')).toHaveText(msg('auth.login.failed'));
     await expect(loginButton(page)).toBeEnabled();
     await expect(page.locator('header').getByRole('link', { name: msg('nav.login'), exact: true })).toBeVisible();
     expect(problems).toEqual([]);

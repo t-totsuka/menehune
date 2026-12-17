@@ -176,7 +176,7 @@
   - _Depends: 2.6_
   - _Requirements: 3.2, 10.7_
 
-- [ ] 5. 検証：E2E と回帰
+- [x] 5. 検証：E2E と回帰
 - [x] 5.1 ログイン、戻り先、会員向けの画面の E2E を作る
   - テスト専用のログインで Cookie を作る E2E の補助（Origin を付けて送る）を作る
   - ログインのボタンで Google へ移る要求を遮断し、スコープが `openid profile` で `email` を含まないことを確かめる。取り消しと失敗の URL の表示を確かめる
@@ -192,7 +192,7 @@
   - 完了状態：上のテストが通り、コンソールの警告がない
   - _Requirements: 3.1, 3.3, 4.2, 4.3, 4.4, 6.8, 6.9, 7.1, 7.3, 7.4, 10.2, 10.6, 10.7, 10.8_
 
-- [ ] 5.3 既存の E2E を直し、閲覧とはみ出しの回帰を確かめる
+- [x] 5.3 既存の E2E を直し、閲覧とはみ出しの回帰を確かめる
   - ログインと設定を準備中のページとして扱っている既存の E2E を、本物の画面に合わせて直す
   - 未ログインと会員で、トップ、暦、天文現象、星図、出典、プライバシーポリシーが同じ見出しで表示されることと、プライバシーポリシーの 4 章に本文、3 章に準備中が出ることを確かめる
   - はみ出しの検査（360〜1920px、日英、ライトとダーク）に、ログインと設定（未ログインと会員）を加える
@@ -224,3 +224,4 @@
 - 4.7：`SessionKeeper` は layout に常に置き、`isMember` で切り替える（会員のときだけ、描画とページの移動で `/api/me/session` を呼ぶ）。`AccountNotice` は `<main>` の先頭の Suspense の中。E2E（5.x）で、延長の呼び出しと、最初の HTML にある `role="status"` の知らせが読み上げられるかを確かめる
 - 5.1：E2E の会員は `e2e/helpers/auth.ts` の `loginAs(context, { subject?, name? })` で作る（Origin は E2E_BASE_URL の origin `http://web:3000`。API の WEB_ORIGIN `http://localhost:3000` とは別なので、redirect_uri はパスだけを確かめる）
 - 5.2：`RATE_LIMIT_WRITE=30/60` は送り元ごとで、開発のブラウザと E2E は同じ `web` のコンテナの IP として数えられる。auth-users.spec.ts は 1 回で約 23 回書き込むので、60 秒以内に続けて走らせると 429 で落ちる。モーダルは `:modal` と背景の inert で、延長は `/` と `/calendar` での `GET /api/me/session` で確かめている
+- 5.3：開発と E2E の上限は `.env.example` で `RATE_LIMIT_READ=3000/60`、`RATE_LIMIT_WRITE=600/60`（本番は小さく）。020-platform-foundation の design.md の表は古い既定値（300/60、30/60）のままで、デプロイの文書を作るときにまとめて直す。E2E で `getByRole('alert')` を使うときは `main` の中に絞る（Next のページの移動の読み上げも role=alert）。`/api/me` が要求ごとに 1 回であることは、api のログを数えて手で確かめた
