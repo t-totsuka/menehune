@@ -52,7 +52,7 @@
   - _Boundary: PostsSchema_
   - _Requirements: 1.8, 2.6, 3.3, 7.5, 10.4, 12.5, 13.1_
 
-- [ ] 1.3 本 spec の文言を日英の辞書に足し、060 の 4 つの文面を書き直す
+- [x] 1.3 本 spec の文言を日英の辞書に足し、060 の 4 つの文面を書き直す
   - 本 spec のキー（`post.*`、`comment.*`、`notice.*`、`screen.post-*`、`screen.my-posts.*`、`screen.top.*`）を、日英の両方に足す。足すものには次を含める
     - 入力の誤り（範囲の外の対象日、本文が空、本文が長すぎる）
     - 回数の上限
@@ -503,3 +503,4 @@
 ## Implementation Notes
 - 1.1：テストで 1 つのパスだけを走らせるときは `pnpm exec vitest run <path>`（`pnpm test -- <path>` は絞り込まない）。分解した結合文字はテストで `\u` の形で書く（ツールが NFC に直すため）
 - 1.2：制約の名前：posts_body_check、posts_deletion_check、comments_deletion_check、comments_parent_fk（別の投稿のコメントへの返信は 23503）、notices_recipient_id_comment_id_unique（23505）。posts.target_date は mode 'string'（'YYYY-MM-DD' の文字列で読み書きする）。返信先の複合の FK は ON DELETE NO ACTION
+- 1.3：後続の画面が使うキーは、辞書の 070 の区画と import-mock-messages.test.ts の LATER_SPEC_KEYS にある。古いモックのキー screen.post-edit.target-date-hint と target-date-error は使わず、post.target-date-range と post.error.target-date を使う。「削除されたコメント」は comment.removed（moderation.comment-deleted ではない）。退会の確かめの文面（account.withdraw.confirm-body）も、本文を保存する方針に合わせた

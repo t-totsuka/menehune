@@ -114,12 +114,60 @@ const LATER_SPEC_KEYS: readonly string[] = [
   'attribution.star-chart.horizons.name',
   'attribution.star-chart.horizons.provider',
   'attribution.star-chart.note',
+  // 070-posts-comments（design.md の「Boundary Commitments」の文言、「PostsCommentsRoute」と「画面の部品」）
+  'post.target-date-range',
+  'post.error.target-date',
+  'post.error.body-empty',
+  'post.error.body-too-long',
+  'post.error.quota',
+  'post.error.save-failed',
+  'post.error.update-failed',
+  'post.error.delete-failed',
+  'post.error.list-fetch',
+  'post.external-link',
+  'post.delete.confirm-title',
+  'post.delete.confirm-body',
+  'post.delete.confirm',
+  'post-card.author',
+  'comment.error.body-empty',
+  'comment.error.body-too-long',
+  'comment.error.quota',
+  'comment.error.unavailable',
+  'comment.error.limit-reached',
+  'comment.unavailable-hidden',
+  'comment.error.save-failed',
+  'comment.error.delete-failed',
+  'comment.removed',
+  'comment.reply-label',
+  'comment.reply-open',
+  'comment.delete.confirm-title',
+  'comment.delete.confirm-body',
+  'comment.delete.confirm',
+  'notice.summary-comment',
+  'notice.comment',
+  'notice.empty',
+  'notice.mark-all-read',
+  'notice.mark-all-read-failed',
+  'notice.receiving-off',
+  'notice.receiving-off-link',
+  'screen.top.section-pending',
+  'screen.post-detail.page-title',
+  'screen.post-detail.edited-at',
+  'screen.post-detail.deleted',
+  'screen.post-detail.edit',
+  'screen.post-detail.delete',
+  'screen.post-edit.create-title',
+  'screen.post-edit.edit-title',
 ];
 // モック集から移したが、後の spec が文言を直したキー（「モック集と同じ文言」の検査から除く）
 const LATER_SPEC_CHANGED_KEYS: readonly string[] = [
   // 050-star-chart：地点は緯度経度で指定する。BSC5 はパブリックドメインと書かない (1.4, 12.5)
   'screen.star-chart.place-hint',
   'screen.attribution.star-chart.body',
+  // 070-posts-comments：お知らせは、自分のコメントへの返信と、自分の投稿へのコメントの両方 (14.4, 10.17)
+  'screen.settings.reply-notices',
+  'screen.settings.reply-notices-hint',
+  'screen.my-posts.notices-hint',
 ];
 // モック集から移したが、後の spec が消したキー（どちらの検査でも、移したキーから除く）
 const LATER_SPEC_REMOVED_KEYS: readonly string[] = [
@@ -128,6 +176,9 @@ const LATER_SPEC_REMOVED_KEYS: readonly string[] = [
   // 060-auth-users (6.11, design.md "LoginView"): the mockups' notes that login and saving are not real
   'screen.login.mock-note',
   'screen.settings.mock-note',
+  // 070-posts-comments (1.12, 5.8): the mockups' notes that sending or posting saves nothing
+  'screen.post-detail.comment-note',
+  'screen.post-edit.mock-note',
 ];
 const isKept = (key: string): boolean => !EXCLUDED_KEYS.includes(key) && !LATER_SPEC_REMOVED_KEYS.includes(key);
 const product = { ja: readJson('ja'), en: readJson('en') };
@@ -138,7 +189,7 @@ describe('messages/*.json moved from the mockups', () => {
     expect(Object.keys(product.en).sort()).toEqual(Object.keys(product.ja).sort());
   });
 
-  it('keeps the keys a later spec rewrote, with new copy (050)', () => {
+  it('keeps the keys a later spec rewrote, with new copy (050, 070)', () => {
     for (const lang of LANGS) {
       for (const key of LATER_SPEC_CHANGED_KEYS) {
         expect(mock[lang]).toHaveProperty([key]);
@@ -148,7 +199,7 @@ describe('messages/*.json moved from the mockups', () => {
     }
   });
 
-  it('drops the keys a later spec removed (050)', () => {
+  it('drops the keys a later spec removed (050, 060, 070)', () => {
     for (const lang of LANGS) {
       for (const key of LATER_SPEC_REMOVED_KEYS) {
         expect(mock[lang]).toHaveProperty([key]);
