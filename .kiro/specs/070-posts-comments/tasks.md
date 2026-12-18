@@ -264,7 +264,7 @@
   - _Depends: 2.7, 3.1_
   - _Requirements: 7.2, 7.4, 7.11, 7.13, 8.4, 8.8, 9.2, 9.3, 10.6, 10.7, 10.8, 10.10, 10.12, 11.3_
 
-- [ ] 3.3 API の起動に、退会の手順と定期的な処理をつなぐ
+- [x] 3.3 API の起動に、退会の手順と定期的な処理をつなぐ
   - サーバの起動で、退会の手順の一覧に投稿の退会の手順を入れる
   - 定期的な処理を始め、終わるときの処理（SIGTERM）で止める
   - 開発の手順書に、投稿の窓口、定期的な処理、保持の日数を書く
@@ -516,3 +516,4 @@
 - 2.10：startMaintenance のタイマーは unref 済み。stop() は動いている途中の回を待たないので、3.3 の SIGTERM の処理では stop() のあと runOnce() の Promise を待ってから DB を閉じるか、途中の回が失敗のログを出すのを受け入れる。ログは maintenance done { notices, posts, comments } と maintenance failed { err }
 - 3.1：postsCommentsRoute は deps.db.db からストア（notices、store）を作る。3.2 は同じ関数の中で使い、コメントの結果には別の写し方（unavailable と comment-limit は 409 conflict、quota は comment.error.quota）を作る。AppDeps.now は任意。ページの番号は postsPageQuerySchema。同じ now で作った投稿の並びは id の降順で決まるので、並びを確かめるテストでは時刻をずらす
 - 3.2：GET /api/me/notices/unread は、受け取りがオフなら { count: null } を返す（4.4 では null をリンクを出さない意味に扱う）。/me の GET は no-store。?page=0 は 400
+- 3.3：test-support.ts の testAppDeps も withdrawalSteps に postsWithdrawalStep を持つ（server.ts と同じ一覧）。後続の spec が退会の手順を足すときは両方に足す。止める順は apps/api/src/shutdown.ts の createShutdown（maintenance.stop → server.close → db.close → exit）
