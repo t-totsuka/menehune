@@ -50,6 +50,10 @@ services:
   api:
     <<: *dev-image
     env_file: .env
+    # 開発の環境と明示する。テスト専用のログイン（AUTH_TEST_LOGIN=enabled）は、NODE_ENV が development か
+    # test のときだけ有効にできる（未設定の本番で開かないよう、apps/api/src/env.ts で止める）
+    environment:
+      NODE_ENV: development
     working_dir: /workspace/apps/api
     # tsx の CLI を node で直接起動する。node_modules/.bin/tsx は SIGTERM を届けない sh のラッパーで、
     # docker compose stop でサーバがきれいに止まらないため。watch はソースの変更で再起動する

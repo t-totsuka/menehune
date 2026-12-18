@@ -9,6 +9,8 @@ import { MigrationError, runMigrations } from './migrator';
 import { createTempDatabase } from './test-support';
 
 const MIGRATIONS = fileURLToPath(new URL('../migrations/', import.meta.url));
+/** 本物の変更のタグ（journal の順）。変更が増えてもテストを直さずに済むよう、journal から読む */
+const REAL_TAGS = (JSON.parse(readFileSync(join(MIGRATIONS, 'meta', '_journal.json'), 'utf8')) as { entries: { tag: string }[] }).entries.map((e) => e.tag);
 
 let database: Awaited<ReturnType<typeof createTempDatabase>>;
 const cleanups: (() => Promise<void> | void)[] = [];
@@ -49,7 +51,7 @@ async function query<T extends object>(text: string): Promise<T[]> {
 
 describe('runMigrations', () => {
   it('applies every migration to an empty DB, so PostGIS can be used', async () => {
-    expect(await runMigrations(database.url, MIGRATIONS)).toEqual({ applied: ['0000_platform'], skipped: 0 });
+    expect(await runMigrations(database.url, MIGRATIONS)).toEqual({ applied: REAL_TAGS, skipped: 0 });
     const [version] = await query<{ v: string }>('select PostGIS_Version() as v');
     expect(version?.v).toMatch(/^3\./);
     const [distance] = await query<{ m: number }>(
@@ -69,14 +71,14 @@ describe('runMigrations', () => {
   it('records each applied migration with the SHA-256 of its file', async () => {
     await runMigrations(database.url, MIGRATIONS);
     const rows = await query<{ tag: string; checksum: string }>('select tag, checksum from platform.schema_migrations');
-    expect(rows).toHaveLength(1);
+    expect(rows.map((r) => r.tag).sort()).toEqual([...REAL_TAGS].sort());
     expect(rows[0]?.tag).toBe('0000_platform');
-    expect(rows[0]?.checksum).toMatch(/^[0-9a-f]{64}$/);
+    for (const row of rows) expect(row.checksum).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('applies nothing the second time', async () => {
     await runMigrations(database.url, MIGRATIONS);
-    expect(await runMigrations(database.url, MIGRATIONS)).toEqual({ applied: [], skipped: 1 });
+    expect(await runMigrations(database.url, MIGRATIONS)).toEqual({ applied: [], skipped: REAL_TAGS.length });
   });
 
   it('applies only the pending migrations, in journal order', async () => {
@@ -85,7 +87,7 @@ describe('runMigrations', () => {
       '0001_first': 'CREATE TABLE public.first_t (id int);',
       '0002_second': 'ALTER TABLE public.first_t ADD COLUMN name text;\n--> statement-breakpoint\nCREATE INDEX first_t_name ON public.first_t (name);',
     });
-    expect(await runMigrations(database.url, dir)).toEqual({ applied: ['0001_first', '0002_second'], skipped: 1 });
+    expect(await runMigrations(database.url, dir)).toEqual({ applied: ['0001_first', '0002_second'], skipped: REAL_TAGS.length });
     const cols = await query<{ column_name: string }>("select column_name from information_schema.columns where table_name = 'first_t' order by ordinal_position");
     expect(cols.map((c) => c.column_name)).toEqual(['id', 'name']);
   });
@@ -107,7 +109,7 @@ describe('runMigrations', () => {
     const tables = await query<{ t: string }>("select table_name as t from information_schema.tables where table_schema = 'public' and table_name like '%\\_t' order by 1");
     expect(tables.map((r) => r.t)).toEqual(['good_t']);
     const tags = await query<{ tag: string }>('select tag from platform.schema_migrations order by tag');
-    expect(tags.map((r) => r.tag)).toEqual(['0000_platform', '0001_good']);
+    expect(tags.map((r) => r.tag)).toEqual([...REAL_TAGS, '0001_good'].sort());
   });
 
   it('refuses to run when an applied migration file has changed', async () => {
@@ -117,7 +119,7 @@ describe('runMigrations', () => {
     writeFileSync(join(dir, '0002_next.sql'), 'CREATE TABLE public.next_t (id int);');
     const journalPath = join(dir, 'meta', '_journal.json');
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: object[] };
-    journal.entries.push({ idx: 2, version: '7', when: Date.now(), tag: '0002_next', breakpoints: true });
+    journal.entries.push({ idx: journal.entries.length, version: '7', when: Date.now(), tag: '0002_next', breakpoints: true });
     writeFileSync(journalPath, JSON.stringify(journal));
 
     await expect(runMigrations(database.url, dir)).rejects.toThrow(/^migration failed: 0001_table: checksum mismatch/);
@@ -134,7 +136,7 @@ describe('runMigrations', () => {
     const dir = migrationsWith({ '0001_slow': 'SELECT pg_sleep(0.5);\n--> statement-breakpoint\nCREATE TABLE public.slow_t (id int);' });
     const results = await Promise.all([runMigrations(database.url, dir), runMigrations(database.url, dir)]);
     const applied = results.flatMap((r) => r.applied).sort();
-    expect(applied).toEqual(['0000_platform', '0001_slow']);
-    expect(results.map((r) => r.applied.length + r.skipped)).toEqual([2, 2]);
+    expect(applied).toEqual([...REAL_TAGS, '0001_slow'].sort());
+    expect(results.map((r) => r.applied.length + r.skipped)).toEqual([REAL_TAGS.length + 1, REAL_TAGS.length + 1]);
   });
 });

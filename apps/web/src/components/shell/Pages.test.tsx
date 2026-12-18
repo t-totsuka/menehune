@@ -57,12 +57,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// 準備中の 5 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)。星図は 050 で本物の画面にした
+// 準備中の 3 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)。暦と星図は 040 と 050、/login と /settings は 060 が本物の画面にした
 const PENDING_ROUTES: [string, () => Promise<{ default: ComponentType }>, MessageKey][] = [
   ['/', () => import('../../app/page'), 'screen.top.title'],
   ['/my-posts', () => import('../../app/my-posts/page'), 'screen.my-posts.title'],
-  ['/settings', () => import('../../app/settings/page'), 'screen.settings.title'],
-  ['/login', () => import('../../app/login/page'), 'screen.login.title'],
   ['/admin', () => import('../../app/admin/page'), 'screen.admin.title'],
 ];
 

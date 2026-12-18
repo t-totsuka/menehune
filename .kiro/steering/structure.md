@@ -8,7 +8,8 @@
 - **暦と天文の計算**: 共有パッケージ `packages/astro-core` の契約（`@menehune/astro-core/contract` の型と定数。入力は日時・タイムゾーン・緯度経度、時刻は UTC の ISO 8601）。暦（almanac-calendar）は二十四節気と朔をここから求める
 - **API のエラーの形**: `@menehune/shared` がエラーのコードと応答の形を持ち、API と Web の両方が参照する
 - **投稿の可視性**: 判定を 1 つの関数かクエリの層に集める。moderation-reports はフラグを提供するだけにする
-- **管理者ロール**: auth-users が定義し、ほかの仕様は参照するだけにする
+- **管理者ロール**: auth-users が定義し、ほかの仕様は参照するだけにする。API は `apps/api/src/http/member.ts` の `memberMiddleware`、`requireMember`（401）、`requireAdmin`（403）、`sameOriginGuard`（変更の要求の Origin の検査）を自分のルートで `use` する
+- **退会**: auth-users の `MemberStore.withdraw` が、1 つのトランザクションで `WithdrawalStep`（`apps/api/src/auth/members.ts`）を順に呼んでから会員を消す。会員のデータを持つ仕様は、自分の `WithdrawalStep` を作って `server.ts` に登録する
 - **i18n のキー**: platform-foundation が規約を決め、各仕様がキーを足す
 - **サイト内のお知らせ**: 仕組みを共有するかは、posts-comments の design で決める
 
@@ -32,13 +33,13 @@
 ### アプリ（`apps/`）
 **Location**: `apps/{name}/`（パッケージ名は `@menehune/{name}`）
 **Purpose**: 実行するアプリ。API（`apps/api`、Hono）と Web（`apps/web`、Next.js の App Router）
-**Example**: API は `src/app.ts` でアプリを組み立て、`src/routes/{spec}.ts` のルートを `/api` の下に `.route()` のチェーンで足す（型の推論を切らないため）。横断の処理（ログ、送り手の判定、利用回数の制限、エラーの応答）は `src/http/` に置く
+**Example**: API は `src/app.ts` でアプリを組み立て、`src/routes/{spec}.ts` のルートを `/api` の下に `.route()` のチェーンで足す（型の推論を切らないため）。横断の処理（ログ、送り手の判定、利用回数の制限、エラーの応答、会員の読み取りと操作の制限）は `src/http/` に置く。認証と会員（Better Auth の構成、作成の値、会員の読み書き、テスト専用のログイン）は `src/auth/` に置く
 
 Web（`apps/web/src/`）の置き場所:
 - `app/{ルート}/page.tsx`：ページ。まだ作っていない機能のルートは準備中のページ（`components/shell/PendingPage`）で、後続の仕様が自分の画面に置き換える。`not-found.tsx`、`error.tsx`、`global-error.tsx` はエラーのページ
 - `components/shell/`：共通レイアウトの部品（ヘッダー、メニュー、切り替え、フッター、準備中の表示）。部品ごとに `.tsx` と `.module.css`。`components/legal/` は出典表示とプライバシーポリシーの部品
-- `features/{spec}/`：機能の部品。後続の仕様が、自分の spec の名前のディレクトリに置く（design の「機能の足し方」）
-- `platform/`：Web の基盤（言語とテーマの決定と保存、`getT`／`useT`、API のクライアントとエラーの文言、ログイン状態とお知らせの差し込み口 `viewer.ts`／`notices.ts`）。auth-users などの仕様が差し込み口を引き継ぐ
+- `features/{spec}/`：機能の部品。後続の仕様が、自分の spec の名前のディレクトリに置く（design の「機能の足し方」）。ほかの仕様に見せる部品は `index.ts` から書き出す（例：`features/auth-users` の `LoginRequiredNotice`。会員向けの画面で、未ログインのときに理由の 1 行とログインへのリンクだけを描く）
+- `platform/`：Web の基盤（言語とテーマの決定と保存、`getT`／`useT`、API のクライアントとエラーの文言、ログイン状態とお知らせの差し込み口 `viewer.ts`／`notices.ts`）。会員はサーバで `member.ts` の `getMember()`（要求ごとに 1 回、2 秒で打ち切り）で読む。戻り先の検査は `return-to.ts`、言語とテーマの Cookie の属性は `preference-cookie.ts`、言語とテーマの選択は `locale-choice.ts`／`theme-choice.ts`
 - `content/`：出典表示（`attribution.ts`）とプライバシーポリシー（`privacy.ts`）の章立てのデータ。外部のデータや個人の情報を使い始める仕様が、自分の章を埋める
 - `styles/`：要素の基本（`base.css`）と共通のクラス（`utilities.css`）
 
@@ -50,7 +51,7 @@ Web（`apps/web/src/`）の置き場所:
 ### E2E（`e2e/`）
 **Location**: `e2e/*.spec.ts`、補助は `e2e/helpers/`、設定はルートの `playwright.config.ts`
 **Purpose**: ワークスペースの E2E（共通レイアウト、言語とテーマ、エラー、はみ出し）。Compose のプロファイル `e2e` のサービスで動かす
-**Example**: 文言は `e2e/helpers/messages.ts` の `msg(key, locale)` で辞書から引く。はみ出しの検査は `e2e/helpers/layout-checks.ts` を `page.evaluate()` に渡す
+**Example**: 文言は `e2e/helpers/messages.ts` の `msg(key, locale)` で辞書から引く。会員は `e2e/helpers/auth.ts` の `loginAs` で作る。はみ出しの検査は `e2e/helpers/layout-checks.ts` を `page.evaluate()` に渡す
 
 ### 開発環境と手順書
 **Location**: `compose.yaml`、`docker/`、`.env.example`、`docs/development.md`
@@ -78,8 +79,8 @@ Web（`apps/web/src/`）の置き場所:
 - `packages/almanac-core` は `astro-core`（本体と契約）だけに依存する。`src/` は Node 固有のモジュールとグローバルを使わない
 - `packages/star-catalog` はどこにも依存しない。`src/` は Node 固有のモジュールとグローバルを使わない（Web の束に入るため。`scripts/` とテストは Node を使ってよい）
 - `packages/*` は `apps/*` に依存しない
-- `apps/api` は `shared`、`db`、`i18n`（型だけ）、`astro-core`（本体）、`almanac-core`（本体）に依存する。`design-tokens` と `apps/web` には依存しない
-- `apps/web` は `shared`、`i18n`、`design-tokens`、`star-catalog`、`astro-core/contract`、`almanac-core/contract`（どちらも型と定数だけ）に依存し、API はアプリの型を `import type` するだけにする。`db`、`astro-core` と `almanac-core` の本体には依存しない（計算の結果は API から受け取る。星図の空の様子も `/api/astronomy/sky` の行列を使う）
+- `apps/api` は `shared`、`db`、`i18n`、`astro-core`（本体）、`almanac-core`（本体）、`better-auth` に依存する（`better-auth` を読むのは `src/auth/` だけ）。`design-tokens` と `apps/web` には依存しない
+- `apps/web` は `shared`、`i18n`、`design-tokens`、`star-catalog`、`astro-core/contract`、`almanac-core/contract`（どちらも型と定数だけ）に依存し、API はアプリの型を `import type` するだけにする。`db`、`astro-core` と `almanac-core` の本体、`better-auth` には依存しない（計算の結果と会員は API から受け取る。星図の空の様子も `/api/astronomy/sky` の行列を使う）
 
 ### 正本を 1 つにする
 - 画面の一覧と各画面のレビュー状態は、画面の登録（モック集では `data/screens.js`）が正本
@@ -98,3 +99,4 @@ _updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web の
 _updated_at: 2026-12-12（astronomy-events の完了に合わせた。`packages/astro-core` の置き場所と入口、ワークスペースの依存の向き）_
 _updated_at: 2026-12-13（almanac-calendar の完了に合わせた。`packages/almanac-core` の置き場所と入口、照合の資料と取り込みのスクリプト、ワークスペースの依存の向き）_
 _updated_at: 2026-12-16（star-chart の完了に合わせた。`packages/star-catalog` の置き場所、Horizons の照合の資料、Web が star-catalog を読む依存の向き）_
+_updated_at: 2026-12-18（auth-users の完了に合わせた。API の `src/auth/` と会員の制限の部品、退会の `WithdrawalStep`、Web の会員の読み取りと `features/{spec}/index.ts`、E2E の `loginAs`、API の i18n への実行時の依存）_

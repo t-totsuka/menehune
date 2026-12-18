@@ -1,12 +1,42 @@
-import { describe, expect, it } from 'vitest';
-import { getUnreadNoticeCount } from './notices';
-import { getViewer } from './viewer';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-describe('差し込み口の既定の実装', () => {
-  it('getViewer は常に未ログイン（auth-users が引き継ぐ）', async () => {
+// getMember を差し替えて、ログイン状態の差し込み口の中身を確かめる（5.1–5.4、5.7）
+const seam = vi.hoisted(() => ({ read: async (): Promise<unknown> => null }));
+vi.mock('./member', () => ({ getMember: () => seam.read() }));
+
+const { getUnreadNoticeCount } = await import('./notices');
+const { getViewer } = await import('./viewer');
+
+const MEMBER = {
+  displayName: 'ほくと',
+  isAdmin: true,
+  locale: 'ja',
+  settings: { defaultGuestVisible: true, defaultLocationPrecision: 'municipality', replyNotices: true },
+};
+
+afterEach(() => {
+  seam.read = async () => null;
+  vi.restoreAllMocks();
+});
+
+describe('getViewer', () => {
+  it('会員がいなければ未ログイン', async () => {
     expect(await getViewer()).toEqual({ kind: 'guest' });
   });
 
+  it('会員なら表示名と管理者かどうかだけを渡す', async () => {
+    seam.read = async () => MEMBER;
+    expect(await getViewer()).toEqual({ kind: 'member', displayName: 'ほくと', isAdmin: true });
+  });
+
+  it('読み取りの失敗と打ち切りは、未ログインにする (5.7)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    seam.read = async () => Promise.reject(new DOMException('timed out', 'TimeoutError'));
+    expect(await getViewer()).toEqual({ kind: 'guest' });
+  });
+});
+
+describe('差し込み口の既定の実装', () => {
   it('getUnreadNoticeCount は常に「機能なし」の null（posts-comments が引き継ぐ）', async () => {
     expect(await getUnreadNoticeCount({ kind: 'member', displayName: 'Hoku', isAdmin: false })).toBeNull();
   });

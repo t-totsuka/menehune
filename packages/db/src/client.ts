@@ -6,6 +6,9 @@ import * as schema from './schema/index';
 
 export type Db = PostgresJsDatabase<typeof schema>;
 
+/** Db.transaction のコールバックが受け取るトランザクション（退会の処理 WithdrawalStep が使う。10.6） */
+export type DbTransaction = Parameters<Parameters<Db['transaction']>[0]>[0];
+
 export interface DbHandle {
   db: Db;
   close(): Promise<void>;

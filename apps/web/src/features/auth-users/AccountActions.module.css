@@ -1,0 +1,52 @@
+/*
+ * アカウントの区画（ログアウトと退会）の見た目。失敗の表示は LoginView.module.css の .result と同じ形。
+ * 値はトークンだけを使う
+ */
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ログアウトと退会の失敗の表示。文がないときは場所を取らない */
+.result {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+.result:empty {
+  display: none;
+}
+
+/* 退会のボタン（取り消せない操作）。押せないときは base.css の button:disabled が勝つ */
+.danger {
+  background-color: var(--color-surface);
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+/* 退会の確認 */
+.dialog {
+  inline-size: min(100% - 2 * var(--space-md), 60ch);
+  max-inline-size: none;
+  padding: var(--space-lg);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+}
+
+.dialog::backdrop {
+  background-color: color-mix(in srgb, var(--color-bg) 70%, transparent);
+}
+
+.dialog h2 {
+  margin: 0;
+}

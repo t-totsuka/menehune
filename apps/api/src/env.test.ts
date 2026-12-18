@@ -7,7 +7,23 @@ const VALID = {
   TRUSTED_PROXIES: '172.16.0.0/12',
   RATE_LIMIT_READ: '300/60',
   RATE_LIMIT_WRITE: '30/60',
+  WEB_ORIGIN: 'http://localhost:3000',
+  BETTER_AUTH_SECRET: 'local-dev-secret-0123456789abcdef',
+  GOOGLE_CLIENT_ID: 'local-client-id',
+  GOOGLE_CLIENT_SECRET: 'local-client-secret',
 };
+
+/** 誤りの変数の名前の一覧（path の先頭） */
+function failedVariables(input: Record<string, string | undefined>): string[] {
+  const result = apiEnvSchema.safeParse(input);
+  return (result.error?.issues ?? []).map((issue) => String(issue.path[0]));
+}
+
+/** 誤りの文（全部）。受け取った値を含まないことを確かめる */
+function messages(input: Record<string, string | undefined>): string {
+  const result = apiEnvSchema.safeParse(input);
+  return (result.error?.issues ?? []).map((issue) => issue.message).join('\n');
+}
 
 describe('apiEnvSchema', () => {
   it('returns typed settings for valid values', () => {
@@ -45,5 +61,88 @@ describe('apiEnvSchema', () => {
   it('TRUSTED_PROXIES=none では、どの転送元も信頼しない', () => {
     const env = apiEnvSchema.parse({ ...VALID, TRUSTED_PROXIES: 'none' });
     expect(env.TRUSTED_PROXIES.has('172.18.0.3')).toBe(false);
+  });
+
+  describe('認証の変数 (3.5, 9.2, 9.4)', () => {
+    it('既定では、追加の origin なし、管理者なし、テスト専用のログインは無効', () => {
+      const env = apiEnvSchema.parse(VALID);
+      expect(env.WEB_ORIGIN).toBe('http://localhost:3000');
+      expect(env.TRUSTED_WEB_ORIGINS).toEqual(['http://localhost:3000']);
+      expect(env.BETTER_AUTH_SECRET).toBe(VALID.BETTER_AUTH_SECRET);
+      expect(env.GOOGLE_CLIENT_ID).toBe('local-client-id');
+      expect(env.GOOGLE_CLIENT_SECRET).toBe('local-client-secret');
+      expect(env.ADMIN_GOOGLE_SUBS.size).toBe(0);
+      expect(env.AUTH_TEST_LOGIN).toBe('disabled');
+    });
+
+    it('WEB_ORIGIN の末尾の / を落とし、追加の origin の一覧は WEB_ORIGIN を含み、重複しない', () => {
+      const env = apiEnvSchema.parse({
+        ...VALID,
+        WEB_ORIGIN: 'https://example.jp/',
+        TRUSTED_WEB_ORIGINS: ' http://web:3000 , https://example.jp,,http://web:3000/ ',
+      });
+      expect(env.WEB_ORIGIN).toBe('https://example.jp');
+      expect(env.TRUSTED_WEB_ORIGINS).toEqual(['https://example.jp', 'http://web:3000']);
+    });
+
+    it.each([
+      ['WEB_ORIGIN', 'not-a-url'],
+      ['WEB_ORIGIN', 'ftp://example.jp'],
+      ['WEB_ORIGIN', 'https://example.jp/app'],
+      ['WEB_ORIGIN', 'https://example.jp?x=1'],
+      ['TRUSTED_WEB_ORIGINS', 'http://web:3000,nope'],
+      ['TRUSTED_WEB_ORIGINS', 'http://web:3000/path'],
+    ])('%s が origin でない（%s）と、その変数の名前で止まり、値を出さない', (name, value) => {
+      const input = { ...VALID, [name]: value };
+      expect(failedVariables(input)).toEqual([name]);
+      expect(messages(input)).not.toContain(value);
+    });
+
+    it('BETTER_AUTH_SECRET がないか 32 文字より短いと止まる', () => {
+      expect(failedVariables({ ...VALID, BETTER_AUTH_SECRET: undefined })).toEqual(['BETTER_AUTH_SECRET']);
+      const short = 'short-s3cret-value-31-characters';
+      expect(short.length).toBe(32);
+      expect(failedVariables({ ...VALID, BETTER_AUTH_SECRET: short.slice(1) })).toEqual(['BETTER_AUTH_SECRET']);
+      expect(messages({ ...VALID, BETTER_AUTH_SECRET: short.slice(1) })).not.toContain(short.slice(1));
+      expect(apiEnvSchema.safeParse({ ...VALID, BETTER_AUTH_SECRET: short }).success).toBe(true);
+    });
+
+    it('Google のクライアントの ID と秘密は必須', () => {
+      expect(failedVariables({ ...VALID, GOOGLE_CLIENT_ID: undefined })).toEqual(['GOOGLE_CLIENT_ID']);
+      expect(failedVariables({ ...VALID, GOOGLE_CLIENT_SECRET: undefined })).toEqual(['GOOGLE_CLIENT_SECRET']);
+    });
+
+    it('ADMIN_GOOGLE_SUBS は前後の空白を落とし、空の項目を捨てる (9.2)', () => {
+      const env = apiEnvSchema.parse({ ...VALID, ADMIN_GOOGLE_SUBS: ' 1001 ,,2002, ' });
+      expect([...env.ADMIN_GOOGLE_SUBS]).toEqual(['1001', '2002']);
+      expect(env.ADMIN_GOOGLE_SUBS.has('1001')).toBe(true);
+      expect(env.ADMIN_GOOGLE_SUBS.has('3003')).toBe(false);
+    });
+
+    it('AUTH_TEST_LOGIN は enabled か disabled だけ', () => {
+      expect(apiEnvSchema.parse({ ...VALID, NODE_ENV: 'test', AUTH_TEST_LOGIN: 'enabled' }).AUTH_TEST_LOGIN).toBe('enabled');
+      expect(failedVariables({ ...VALID, AUTH_TEST_LOGIN: 'yes' })).toEqual(['AUTH_TEST_LOGIN']);
+    });
+
+    it('本番（NODE_ENV=production）でテスト専用のログインを有効にすると、AUTH_TEST_LOGIN の名前で止まる', () => {
+      expect(failedVariables({ ...VALID, NODE_ENV: 'production', AUTH_TEST_LOGIN: 'enabled' })).toEqual(['AUTH_TEST_LOGIN']);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'production', AUTH_TEST_LOGIN: 'disabled' }).success).toBe(true);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'production' }).success).toBe(true);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'development', AUTH_TEST_LOGIN: 'enabled' }).success).toBe(true);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'test', AUTH_TEST_LOGIN: 'enabled' }).success).toBe(true);
+      // ほかの変数の誤りがあっても、この誤りも出す
+      expect(
+        failedVariables({ ...VALID, NODE_ENV: 'production', AUTH_TEST_LOGIN: 'enabled', BETTER_AUTH_SECRET: undefined }).sort(),
+      ).toEqual(['AUTH_TEST_LOGIN', 'BETTER_AUTH_SECRET']);
+    });
+
+    it.each([
+      ['NODE_ENV がない', undefined],
+      ['NODE_ENV が staging の', 'staging'],
+      ['NODE_ENV が空の', ''],
+    ])('%sときにテスト専用のログインを有効にすると、AUTH_TEST_LOGIN の名前で止まる（開発とテストのときだけ許す）', (_label, nodeEnv) => {
+      expect(failedVariables({ ...VALID, NODE_ENV: nodeEnv, AUTH_TEST_LOGIN: 'enabled' })).toEqual(['AUTH_TEST_LOGIN']);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: nodeEnv }).success).toBe(true);
+    });
   });
 });

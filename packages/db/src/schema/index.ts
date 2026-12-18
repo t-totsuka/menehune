@@ -2,4 +2,4 @@
 // (export * from './{spec}'). Feature tables live in the PostgreSQL schema `public`; `platform` is
 // used by platform-foundation only. platform-foundation itself defines no tables here
 // (platform.schema_migrations is created by the migrator).
-export {};
+export * from './auth-users';

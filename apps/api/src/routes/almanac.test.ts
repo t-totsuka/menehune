@@ -4,9 +4,9 @@ import { ERROR_HTTP_STATUS } from '@menehune/shared';
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
-import { parseTrustedProxies } from '../http/client-ip';
 import { errorHandler } from '../http/errors';
 import { createLogger } from '../http/logger';
+import { testAppDeps } from '../test-support';
 import { almanacRoute } from './almanac';
 
 // 計算できない期間は対象期間の中では起こせないので、findAlmanacDays の失敗だけを差し替えられるようにする
@@ -33,12 +33,7 @@ afterEach(() => {
 });
 
 function app() {
-  return createApp({
-    db,
-    logger: createLogger((line) => logs.push(line)),
-    rateLimit: { read: { limit: 1000, windowSeconds: 60 }, write: { limit: 1000, windowSeconds: 60 } },
-    trustedProxies: parseTrustedProxies(''),
-  });
+  return createApp(testAppDeps(db, createLogger((line) => logs.push(line))));
 }
 
 /** 今日を差し替えたルートだけのアプリ（app.ts と同じく /api/almanac の下に置き、誤りを共通の形にする） */

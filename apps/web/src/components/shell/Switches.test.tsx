@@ -19,6 +19,14 @@ vi.mock('../../platform/preference-actions', () => ({
   },
 }));
 
+// 会員の言語の保存（PUT /api/me/locale）は、ブラウザ用の API のクライアントが fetch で送る。
+// api.status が null なら通信が失敗する
+const api = vi.hoisted(() => ({ status: 204 as number | null }));
+const fetchMock = vi.fn(async () => {
+  if (api.status === null) throw new TypeError('network');
+  return new Response(null, { status: api.status });
+});
+
 const { LocaleSwitch } = await import('./LocaleSwitch');
 const { ThemeSwitch } = await import('./ThemeSwitch');
 
@@ -35,16 +43,25 @@ beforeEach(() => {
   env.setLocale.mockClear();
   env.setTheme.mockClear();
   clearCookies();
+  api.status = 204;
+  fetchMock.mockClear();
+  vi.stubGlobal('fetch', fetchMock);
 });
 
 afterEach(() => {
   document.documentElement.removeAttribute('data-theme');
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+
+function lastApiRequest(): Request {
+  const [input, init] = fetchMock.mock.lastCall as unknown as [RequestInfo | URL, RequestInit | undefined];
+  return new Request(input, init);
+}
 
 describe('LocaleSwitch', () => {
   it('使える言語の一覧から、言語の名前と lang の付いたボタンを作る (5.4)', () => {
-    renderWithI18n(<LocaleSwitch />);
+    renderWithI18n(<LocaleSwitch isMember={false} />);
     const group = screen.getByRole('group', { name: '言語' });
     const buttons = within(group).getAllByRole('button');
     expect(buttons.map((b) => [b.textContent, b.getAttribute('lang'), b.getAttribute('aria-pressed')])).toEqual([
@@ -54,16 +71,69 @@ describe('LocaleSwitch', () => {
   });
 
   it('選ぶと保存する。再描画は Server Action の応答が行うので、重ねて refresh しない (4.2)', async () => {
-    renderWithI18n(<LocaleSwitch />);
+    renderWithI18n(<LocaleSwitch isMember={false} />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
     expect(env.setLocale).toHaveBeenCalledWith('en');
     expect(env.refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('status').textContent).toBe('');
   });
 
+  it('未ログインなら、会員の言語を保存する API を呼ばない (7.6)', async () => {
+    renderWithI18n(<LocaleSwitch isMember={false} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
+    expect(env.setLocale).toHaveBeenCalledWith('en');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('会員なら、Cookie に保存したあと会員の言語も保存する (7.1)', async () => {
+    renderWithI18n(<LocaleSwitch isMember />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
+    expect(env.setLocale).toHaveBeenCalledWith('en');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const request = lastApiRequest();
+    expect(request.method).toBe('PUT');
+    expect(new URL(request.url).pathname).toBe('/api/me/locale');
+    expect(await request.json()).toEqual({ locale: 'en' });
+    expect(env.refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it.each([
+    ['API が失敗を返した', 401],
+    ['通信が失敗した', null],
+  ])('会員の言語を保存できない（%s）と、画面の言語は保ったまま、ほかの端末に反映できなかった旨を出す (7.7)', async (_, status) => {
+    api.status = status;
+    renderWithI18n(<LocaleSwitch isMember />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // 描き戻さない（Cookie には選んだ言語が残っている）
+    expect(env.refresh).not.toHaveBeenCalled();
+    expect(document.cookie).toContain('locale=en');
+    expect(screen.getByRole('status').textContent).toBe(
+      'この端末の言語は切り替えましたが、会員の設定に保存できなかったため、ほかの端末には反映できませんでした。',
+    );
+  });
+
+  it('会員でも、ブラウザが Cookie を書けないときは従来どおり保存できない旨を出し、API を呼ばない (4.6)', async () => {
+    vi.spyOn(navigator, 'cookieEnabled', 'get').mockReturnValue(false);
+    renderWithI18n(<LocaleSwitch isMember />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('status').textContent).toBe('言語を切り替えるには、ブラウザで Cookie の保存を許可してください。');
+  });
+
+  it('会員でも、応答の Cookie が残らなかったら描き戻して従来の旨を出し、API を呼ばない (4.6)', async () => {
+    env.saveCookie = false;
+    renderWithI18n(<LocaleSwitch isMember />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(env.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status').textContent).toBe('言語を切り替えるには、ブラウザで Cookie の保存を許可してください。');
+  });
+
   it('ブラウザが Cookie を書けないときは、保存を呼ばず（選んだ言語で描き直さず）、保存できない旨を出す (4.6)', async () => {
     vi.spyOn(navigator, 'cookieEnabled', 'get').mockReturnValue(false);
-    renderWithI18n(<LocaleSwitch />);
+    renderWithI18n(<LocaleSwitch isMember={false} />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
     expect(env.setLocale).not.toHaveBeenCalled();
     expect(env.refresh).not.toHaveBeenCalled();
@@ -72,7 +142,7 @@ describe('LocaleSwitch', () => {
 
   it('応答の Cookie が残らなかったら、ブラウザの Cookie どおりに描き戻し、保存できない旨を出す (4.6)', async () => {
     env.saveCookie = false;
-    renderWithI18n(<LocaleSwitch />);
+    renderWithI18n(<LocaleSwitch isMember={false} />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
     expect(env.setLocale).toHaveBeenCalledWith('en');
     expect(env.refresh).toHaveBeenCalledTimes(1);
@@ -82,7 +152,7 @@ describe('LocaleSwitch', () => {
   it('以前の Cookie が残っていても、選んだ言語が保存されていなければ保存できなかったとみなす', async () => {
     document.cookie = 'locale=ja; path=/';
     env.saveCookie = false;
-    renderWithI18n(<LocaleSwitch />);
+    renderWithI18n(<LocaleSwitch isMember={false} />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
     expect(env.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status').textContent).not.toBe('');
@@ -90,20 +160,20 @@ describe('LocaleSwitch', () => {
 
   it('保存の呼び出しが失敗しても、エラーにせず保存できない旨を出す', async () => {
     env.fail = true;
-    renderWithI18n(<LocaleSwitch />);
+    renderWithI18n(<LocaleSwitch isMember={false} />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
     expect(env.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status').textContent).not.toBe('');
   });
 
   it('Cookie を書けるかの確かめに使った Cookie を残さない', async () => {
-    renderWithI18n(<LocaleSwitch />);
+    renderWithI18n(<LocaleSwitch isMember={false} />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
     expect(document.cookie).not.toContain('probe');
   });
 
   it('いまの言語のボタンを押しても、保存も再描画もしない', async () => {
-    renderWithI18n(<LocaleSwitch />, { locale: 'en' });
+    renderWithI18n(<LocaleSwitch isMember={false} />, { locale: 'en' });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'English' })));
     expect(env.setLocale).not.toHaveBeenCalled();
     expect(env.refresh).not.toHaveBeenCalled();

@@ -28,7 +28,76 @@ docker compose up -d      # deps → db → migrate → api → web の順に起
 API は、`TRUSTED_PROXIES`（IP か CIDR のカンマ区切り）に入る転送元から来た要求に限り、`X-Forwarded-For` を読みます（`apps/api/src/http/client-ip.ts`）。右から見て、`TRUSTED_PROXIES` に入らない最初のアドレスを利用者の IP とし、利用回数の上限をこの IP ごとに数えます。
 
 - **開発**：既定の `172.16.0.0/12` は、Compose のネットワークの全体です。ホストのブラウザからの接続も Docker のゲートウェイ（この範囲の中）から来ます。そのため、ブラウザが自分で付けた `X-Forwarded-For` の値が、利用者の IP として扱われます。付けなければ、経路のアドレスがすべてこの範囲に入るので、どのブラウザ（E2E も含む）も `web` のコンテナの IP として数えられ、利用回数の上限を共有します。開発ではこれで構いません。
+  - そのため、`.env.example` の `RATE_LIMIT_READ` と `RATE_LIMIT_WRITE` は、開発のブラウザと E2E を続けて走らせても超えない大きな値（`3000/60`、`600/60`）にしてあります。E2E が 429 で落ちるときは、手元の `.env` がこの値になっているかを確かめます（変えたら `docker compose up -d`）。本番では、もっと小さな値にします。
 - **本番**：Web の前に、`X-Forwarded-For` を付け直す（利用者が送った値を捨てる）信頼できる転送元を置きます。`TRUSTED_PROXIES` は、その転送元の範囲に絞ります。これを怠ると、利用者が IP を偽って利用回数の上限をすり抜けられます。転送元を置かずに API へ直接つなぐ場合は `TRUSTED_PROXIES=none` にします（空の値は、変数がないものとして起動が止まります）。
+
+### 既存の `.env` を直す
+
+`.env.example` に変数が足されたときは、手元の `.env` に足りない変数を写します。足りない変数や誤った値があると、`api` と `web` はその変数の名前を出して起動を止めます（値はログに出しません）。
+
+```bash
+diff <(grep -o '^[A-Z_]*=' .env.example) <(grep -o '^[A-Z_]*=' .env)   # 足りない変数の名前を見る
+docker compose up -d                                                 # 直したあとに読み直す（.env が変わったコンテナを作り直す）
+docker compose ps                                                    # api と web が healthy になるのを待つ
+```
+
+- 写した変数のうち、秘密（`BETTER_AUTH_SECRET`）は自分の値にします（例：`openssl rand -base64 32`）。
+- 既存の行は消さずに、足りない行だけを足します。
+- `docker compose restart` は `.env` を読み直しません（コンテナを作り直さないため）。`.env` を変えたら `docker compose up -d` を使います。
+
+### ログインと認証
+
+ログインは Google のアカウントだけで、API の Better Auth（`better-auth`）が扱います。窓口は `{WEB_ORIGIN}/api/auth/*` です（Web の `/api/*` の転送で API に届きます）。API の環境変数は次のとおりです（説明と見本は `.env.example`）。
+
+| 変数 | 必須 | 説明 |
+|---|---|---|
+| `WEB_ORIGIN` | はい | 公開の Web の origin（`https://example.jp` のようにパスなし）。ローカルは `http://localhost:3000`（`WEB_HOST_PORT` を変えたら合わせる） |
+| `TRUSTED_WEB_ORIGINS` | いいえ | Origin の検査で追加で許す origin（カンマ区切り）。`WEB_ORIGIN` はいつも許す。ローカルは E2E のブラウザの `http://web:3000` |
+| `BETTER_AUTH_SECRET` | はい | Cookie の署名などに使う秘密（32 文字以上） |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | はい | Google の OAuth のクライアント。仮の値でも API は起動するが、Google のログインは失敗する |
+| `ADMIN_GOOGLE_SUBS` | いいえ | 管理者にする Google のアカウントの識別子（sub）のカンマ区切り。画面からは変えられない |
+| `AUTH_TEST_LOGIN` | いいえ | `enabled` のときテスト専用のログインを開く。既定は `disabled` |
+
+#### Google の OAuth のクライアントを作る
+
+本物の Google のログインを試すときだけ要ります（E2E と単体テストはテスト専用のログインを使うので要りません）。
+
+1. Google Cloud Console でプロジェクトを選び、「API とサービス」の「OAuth 同意画面」を設定します。スコープは `openid` と `profile`（名前と基本のプロフィール）だけにし、メールのスコープは足しません。
+2. 「認証情報」で「OAuth クライアント ID」を作ります。種類は「ウェブ アプリケーション」です。
+3. 「承認済みのリダイレクト URI」に `{WEB_ORIGIN}/api/auth/callback/google` を足します。ローカルは `http://localhost:3000/api/auth/callback/google`、本番は `https://{公開のドメイン}/api/auth/callback/google` です。「承認済みの JavaScript 生成元」は要りません。
+4. 表示されたクライアント ID と秘密を `.env` の `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` に書き、`docker compose up -d` で読み直します。
+
+#### 管理者の識別子（sub）を調べる
+
+管理者は、Google のアカウントの識別子（sub）を `ADMIN_GOOGLE_SUBS` に書いて決めます。sub は画面に出さないので、DB から調べます。
+
+1. 管理者にするアカウントで一度ログインし、「設定」の画面で表示名を、ほかの会員と重ならない一時的な名前（例：`admin-check-7f3a`）に変えて保存します。
+2. DB で、その表示名の会員の Google のアカウントの識別子を読みます。
+
+   ```bash
+   docker compose exec db psql -U app -d menehune -c \
+     "select a.account_id from accounts a join users u on u.id = a.user_id where a.provider_id = 'google' and u.name = 'admin-check-7f3a';"
+   ```
+
+   （`-U` と `-d` は `.env` の `POSTGRES_USER`、`POSTGRES_DB`）
+3. 出た値を `ADMIN_GOOGLE_SUBS` に足し（複数ならカンマ区切り）、`docker compose up -d` で読み直します。次の要求から、その会員は管理者になります。一覧から外すと、次の要求から一般の会員に戻ります。
+4. 表示名を元に戻します。
+
+#### テスト専用のログイン
+
+`AUTH_TEST_LOGIN=enabled` のとき、Google を通さずに、決めた sub と名前で会員としてログインする窓口を開きます。E2E が使います（ローカルの `.env.example` は `enabled`）。
+
+- **本番では有効にしません**。有効にできるのは `NODE_ENV` が `development` か `test` のときだけです。それ以外（未設定や `production`）で `enabled` にすると、API は `AUTH_TEST_LOGIN` の名前を出して起動を止めます。compose の api は `NODE_ENV=development` で動きます。
+- 本番の `.env` では、`AUTH_TEST_LOGIN` を書かないか `disabled` にします。
+
+#### 手動のログインの確認
+
+本物の Google のクライアント（上の手順）で、次を確かめます。`better-auth` の版を上げたときもやり直します。
+
+1. **初回のログイン**：未ログインで「ログイン」の画面から Google でログインします。Google の同意の画面に、名前と基本のプロフィールだけが出る（メールアドレスの取得を求めない）ことを確かめます。ログインのあと、元の画面に戻り、ヘッダーに表示名（Google の名前）が出ます。
+2. **2 回目のログイン**：ログアウトして、同じアカウントで再びログインします。新しい会員は作られず、設定の画面で変えた表示名が保たれます。
+3. **Google の画面での取り消し**：ログインの途中、Google の画面で取り消すか、閉じて戻ります。会員は作られず、ログインの画面（`/login?error=access_denied`）に、取り消したことの文言が出ます。
+4. **保存しない値**：DB で、`users` の `email` が `{UUID}@member.invalid`、`image` が空、`accounts` のトークンと `scope` が空、`sessions` の `ip_address` と `user_agent` が空であることを確かめます。
 
 ### 起動の順とサービス
 
@@ -203,4 +272,5 @@ docker compose run --rm --no-deps deps pnpm add <パッケージ>@<版> --filter
 | `migrate` が `migration failed: {tag}` で止まる | その変更の SQL を直す。適用済みの変更のファイルを書き換えた場合は checksum が合わないので、元に戻して新しい変更を足す |
 | E2E で、ブラウザの実行ファイルが見つからない | `@playwright/test` の版と、`compose.yaml` の `e2e` のイメージの版がずれている |
 | `EACCES`（権限のエラー）で `node_modules`、`.next`、`test-results/` に書けない | ホストの利用者の uid が 1000 でない（「必要なもの」）。`id -u` を確かめ、uid 1000 の利用者で作業するか、そのファイルの持ち主を直す |
+| `api` の起動が `missing environment variable: …` で止まる | `.env` にその変数がない（「既存の `.env` を直す」）。`.env.example` と見比べて足し、`docker compose up -d` |
 | Web の起動が `API_INTERNAL_URL` の検証で止まる | `.env` に `API_INTERNAL_URL` がない。`.env.example` と見比べる |

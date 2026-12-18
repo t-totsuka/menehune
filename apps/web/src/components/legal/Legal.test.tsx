@@ -153,7 +153,7 @@ describe('章立てのデータ (9.1, 9.2)', () => {
     expect(starChart?.noteKey).toBe('attribution.star-chart.note');
   });
 
-  it('プライバシーポリシーはモック集と同じ 7 章で、本 spec では文面がない', () => {
+  it('プライバシーポリシーはモック集と同じ 7 章で、4 章に会員の文面を結び付け、3 章は文面がない (060 の 2.4, 2.5)', () => {
     expect(PRIVACY_SECTIONS.map((s) => [s.id, s.headingKey])).toEqual([
       ['collected', 'screen.privacy.collected'],
       ['purpose', 'screen.privacy.purpose'],
@@ -163,7 +163,15 @@ describe('章立てのデータ (9.1, 9.2)', () => {
       ['cookies', 'screen.privacy.cookies'],
       ['contact', 'screen.privacy.contact'],
     ]);
-    expect(PRIVACY_SECTIONS.every((s) => s.bodyKey === null)).toBe(true);
+    expect(PRIVACY_SECTIONS.map((s) => [s.id, s.bodyKey])).toEqual([
+      ['collected', 'privacy.collected.body'],
+      ['purpose', 'privacy.purpose.body'],
+      ['location', null],
+      ['sharing', null],
+      ['retention', 'privacy.retention.body'],
+      ['cookies', 'privacy.cookies.body'],
+      ['contact', null],
+    ]);
   });
 });
 
@@ -322,17 +330,38 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
   });
 });
 
-describe('プライバシーポリシーのページ (9.2, 9.3, 9.4)', () => {
-  it('題名と 7 章の見出しを出し、すべての章に準備中の表示を出す', async () => {
-    const { default: Page } = await import('../../app/privacy/page');
-    renderWithI18n(<Page />);
-    expect(headingsOf(1)).toEqual([ja['screen.privacy.title']]);
-    expect(headingsOf(2)).toEqual(PRIVACY_SECTIONS.map((s) => ja[s.headingKey]));
-    const regions = screen.getAllByRole('region');
-    expect(regions).toHaveLength(7);
-    for (const region of regions) {
-      expect(within(region).getByText(PENDING_SECTION)).toBeTruthy();
-    }
+// 060 の 2.4 で文面を出す 4 章と、2.5 で準備中のままの 3 章
+const PRIVACY_FILLED = ['collected', 'purpose', 'retention', 'cookies'] as const;
+const PRIVACY_PENDING = ['location', 'sharing', 'contact'] as const;
+
+describe('プライバシーポリシーのページ (9.2, 9.3, 9.4、060 の 2.4, 2.5)', () => {
+  it.each(['ja', 'en'] as const)(
+    '%s：題名と 7 章の見出しを出し、4 章に会員の文面を、3 章に準備中の表示を出す',
+    async (locale) => {
+      const messages = loadMessages(locale);
+      const { default: Page } = await import('../../app/privacy/page');
+      renderWithI18n(<Page />, { locale });
+      expect(headingsOf(1)).toEqual([messages['screen.privacy.title']]);
+      expect(headingsOf(2)).toEqual(PRIVACY_SECTIONS.map((s) => messages[s.headingKey]));
+      expect(screen.getAllByRole('region')).toHaveLength(7);
+      for (const id of PRIVACY_FILLED) {
+        const region = screen.getByRole('region', { name: messages[`screen.privacy.${id}`] });
+        expect(within(region).getByText(messages[`privacy.${id}.body`])).toBeTruthy();
+        expect(within(region).queryByText(messages['pending.section'])).toBeNull();
+      }
+      for (const id of PRIVACY_PENDING) {
+        const region = screen.getByRole('region', { name: messages[`screen.privacy.${id}`] });
+        expect(within(region).getByText(messages['pending.section'])).toBeTruthy();
+      }
+      expect(screen.getAllByText(messages['pending.section'])).toHaveLength(3);
+    },
+  );
+
+  it('2.4 の文面は、保存する情報（識別子、表示名、設定）、目的、退会での消去、ログインの Cookie を述べる', () => {
+    expect(ja['privacy.collected.body']).toMatch(/識別子.*表示名.*設定/);
+    expect(ja['privacy.purpose.body']).toContain('表示名');
+    expect(ja['privacy.retention.body']).toMatch(/退会.*消去/);
+    expect(ja['privacy.cookies.body']).toContain('menehune.session_token');
   });
 
   it('文面のある章は文面を出し、準備中の表示を出さない', () => {

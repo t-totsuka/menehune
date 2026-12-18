@@ -11,7 +11,8 @@
 //   packages/star-catalog            -> nothing (no workspace package); its src/ uses no Node built-in
 //                                       modules or globals, because the web app bundles it (050 design.md;
 //                                       scripts/ and tests may use Node)
-//   apps/api                         -> shared, db, i18n (types only), astro-core, almanac-core
+//   apps/api                         -> shared, db, i18n (runtime too: negotiateLocale, isLocale,
+//                                       loadMessages; 060 design.md), astro-core, almanac-core
 //   apps/web                         -> shared, i18n, design-tokens, star-catalog, astro-core/contract and
 //                                       almanac-core/contract only (not the computing entries; the almanac
 //                                       and the sky come from the API), api (`import type` of the app only)
@@ -113,7 +114,6 @@ export default defineConfig(
     files: ['apps/api/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [{ group: ['**/apps/web/**', '../../web/**', '../web/**', '@menehune/web', '@menehune/web/*'], message: 'apps/api must not depend on apps/web.' }, { group: ['@menehune/design-tokens', '@menehune/design-tokens/*'], message: 'apps/api must not depend on design tokens (UI only).' }] }],
-      '@typescript-eslint/no-restricted-imports': ['error', { paths: [{ name: '@menehune/i18n', message: 'apps/api may import types only from @menehune/i18n.', allowTypeImports: true }] }],
     },
   },
   {

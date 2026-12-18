@@ -6,7 +6,7 @@ TypeScript だけで書くモノレポ（pnpm のワークスペース）にす�
 
 Web は API のソースを読まず、API のアプリの型（`AppType`）を `import type` して、型付きのクライアントで呼ぶ。API のエラーの応答は共通の形（`@menehune/shared` の `ApiErrorBody`。コードと文言のキー）にそろえ、画面がキーを文言に直す。
 
-platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。star-chart（2026-12-16 の時点）で、星表のパッケージ `@menehune/star-catalog`、空の様子の API（`/api/astronomy/sky`）、「星図」の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
+platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。star-chart（2026-12-16 の時点）で、星表のパッケージ `@menehune/star-catalog`、空の様子の API（`/api/astronomy/sky`）、「星図」の画面ができている。auth-users（2026-12-18 の時点）で、Google でのログイン、会員とセッション、設定（表示名、投稿の既定値、お知らせ、言語とテーマ）、ログアウトと退会、ログイン・設定の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
 
 ## Core Technologies
 
@@ -21,7 +21,7 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 ## Key Libraries
 
 - **astronomy-engine 2.1.19**（MIT）: 暦と天文の計算の基盤。版を固定し、`@menehune/astro-core` だけが依存する。国立天文台 暦計算室と定義が違う所（出没の高度、合・衝、留、月の最北・最南など）は、ライブラリの位置の関数と汎用の探索で自前に求める。版を変えるときは、国立天文台の資料との照合のテスト（`packages/astro-core/src/naoj.test.ts`）が通ることを確かめる。例外を Error ではなく文字列で投げるので、astro-core が `AstroResult` に包む
-- **Better Auth**: Google OAuth2（スコープは `openid email profile` 以内）とセッション
+- **Better Auth 1.7.29**: Google OAuth2 とセッションだけに使う（API の `apps/api/src/auth/better-auth.ts` だけが読む）。Google には `openid profile` だけを求め、メールと画像は受け取らない（作成の前のフックで、メールを識別子を含まない仮の値 `{UUID}@member.invalid` に、画像を null にする。トークン、scope、IP、User-Agent も保存しない）。Drizzle のアダプタはトランザクション付き、id は DB の既定値（`gen_random_uuid()`）。セッションは 30 日と 1 時間で、1 時間ごとに延ばす。Cookie は `menehune.session_token`（https では `__Secure-` 付き）。Better Auth の窓口は許可の一覧（ログインの開始、Google からの戻り、ログアウト、有効なときだけテスト専用のログイン）だけを API に通し、会員の読み書きは自前の窓口（`/api/me` など）にする。`NODE_ENV=test` では Origin の検査を既定で止めるので、`disableOriginCheck: false` を明示する。テスト専用のログインは `AUTH_TEST_LOGIN=enabled` のときだけで、`NODE_ENV` が `development` か `test` でなければ（未設定も含む）起動を拒む（compose の api は `NODE_ENV=development`）。管理者は DB に持たず、`.env` の `ADMIN_GOOGLE_SUBS` から読むたびに決める
 - **d3-geo / d3-geo-projection または Canvas**: 星図を自作する。恒星は Yale Bright Star Catalogue、星座線は BSD の GeoJSON
 - **Leaflet 1.9.x**: 地図（クライアントだけ）。タイルは地理院タイル（出典を表示する）
 
@@ -36,13 +36,14 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 - **旧暦の 2033 年問題**: 明示的に扱い、回帰テストで確かめる。閏 11 月を置く案（暦Wiki の案 1）に合わせ、その期間の日は画面に注記する
 - **祝日は法律の改正の歴史を表で持つ**: 期間つきの規則の表と一度きりの祝日の表で求め、国立天文台の暦要項と内閣府の「国民の祝日」の表と照合する。法律が変わったら表に行を足し、内閣府の表を取り込み直す（手順は `packages/almanac-core/README.md`）。翌年以降の祝日は確定していないので「予定」の印を付ける
 - **DB の構造の変更は自前の仕組みで適用する**: `drizzle-kit generate` で SQL を作り、`pnpm db:migrate` で適用して `platform.schema_migrations` に記録する。`drizzle-kit migrate` と `push` は記録を飛ばすので使わない
-- **利用回数の制限はメモリに置く**: API は 1 台なので、hono-rate-limiter の保存先はメモリにする。送り手の IP は、信頼する転送元（`TRUSTED_PROXIES`）からの `X-Forwarded-For` だけで判定する
+- **利用回数の制限はメモリに置く**: API は 1 台なので、hono-rate-limiter の保存先はメモリにする。送り手の IP は、信頼する転送元（`TRUSTED_PROXIES`）からの `X-Forwarded-For` だけで判定する。開発と E2E は同じ API を使い、どちらも Web のコンテナの IP として数えられるので、`.env.example` の上限は大きく（読み取り 3000/60、書き込み 600/60）、本番では小さくする
 
 ## Development Standards
 
 ### Type Safety
 - strict にする。ワークスペースは `tsconfig.base.json` を共有し、`noUncheckedIndexedAccess` と `exactOptionalPropertyTypes` も有効にする。モック集は JS だが、`checkJs` と `strict` で型を検査する（契約は `mockups/types.d.ts`）
 - 型の契約は 1 か所に置き、データ、部品、画面が同じ型を参照する（例：文言のキーの型 `MessageKey` は `ja.json` から作る。エラーのコードは `@menehune/shared` が持つ）
+- `apps/api` は drizzle-orm を直接の依存に持たない（better-auth の peer 付きの別のコピーになり、表と型が合わない）。演算子（`and`、`eq`）は `@menehune/db` から読む
 - 外から来る値（環境変数、API の入力）は zod で検証する。環境変数は起動時に 1 度だけ検証し、足りなければ変数の名前を出して止める（値は出さない）
 
 ### i18n
@@ -65,13 +66,15 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 - ワークスペースでは Vitest の 3 つのプロジェクトに分ける。単体は `*.test.ts`（外部のサービスなし）、Web の部品は `apps/web/**/*.test.tsx`（jsdom）、結合は `*.int.test.ts`（Compose の DB が要る）。どれもコードの隣に置く。型テストは `*.test-d.ts`。モック集は `node --test` のまま
 - ワークスペースの E2E は `e2e/*.spec.ts`。Compose のプロファイル `e2e` のサービス（Playwright のイメージ）が、Web が healthy になってから `http://web:3000` を開く。文言は辞書の JSON から引き、テストに書き写さない。はみ出しの検査の補助は `e2e/helpers/layout-checks.ts`（モック集から移した）
 - 画面の E2E では、コンソールの警告もテストの失敗として扱う。外部へのリクエストは遮断する
+- 会員の E2E は、テスト専用のログイン（`e2e/helpers/auth.ts` の `loginAs`）で Cookie を作る。Google との実際の通信は自動のテストで確かめない
+- サーバのページから呼ぶ関数を `'use client'` のファイルに置くと、jsdom の部品のテストでは通るのに実際の描画が 500 になる。画面を変えたら E2E か curl でも確かめる
 - はみ出しは、360〜1920px の幅、日英、ライトとダークの組み合わせで検査する
 
 ## Development Environment
 
 ### Required Tools
 - 開発は WSL2（Ubuntu）で行う。アプリはコンテナの中で動かし、ホストに要るのは Docker Compose だけにする（Node と pnpm はイメージ `docker/dev.Dockerfile` の中）。起動、検査、機能の足し方、規約は手順書 `docs/development.md` にある。モック集は WSL の Node v24、npm 11 で動かす（`engines` は `>=22`）
-- Compose の起動の順は、依存のインストール（`deps`）と DB（`db`、healthy）→ 構造の変更の適用（`migrate`、一度きり）→ API（`api`、healthy）→ Web（`web`、healthy）→ E2E（`e2e`、プロファイル `e2e` のときだけ）。`.env` は `.env.example` から作る
+- Compose の起動の順は、依存のインストール（`deps`）と DB（`db`、healthy）→ 構造の変更の適用（`migrate`、一度きり）→ API（`api`、healthy）→ Web（`web`、healthy）→ E2E（`e2e`、プロファイル `e2e` のときだけ）。`.env` は `.env.example` から作る。`.env` を変えたら `docker compose restart` ではなく `docker compose up -d` で作り直す（restart は `.env` を読み直さない）
 - ホストの pnpm とコンテナの pnpm はストアの場所が違うので、ホストで `pnpm install` や `pnpm -r` を呼ぶコマンドを実行すると `node_modules` が入れ直され、動いている `api` と `web` が落ちる（`docker compose restart api web` で戻る）。検査はコンテナの中で実行し、依存はコンテナの中で足す
 - リポジトリと PGDATA は Linux のファイルシステム側に置く（`/mnt/c` の下は避ける）。PGDATA は named volume にする
 
@@ -117,3 +120,4 @@ _updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web（N
 _updated_at: 2026-12-12（astronomy-events の完了に合わせた。astronomy-engine 2.1.19 と `@menehune/astro-core`、天文計算を Web の束に入れない方針、国立天文台との照合）_
 _updated_at: 2026-12-13（almanac-calendar の完了に合わせた。`@menehune/almanac-core` と暦の API、暦の計算も Web の束に入れない方針、祝日の表と照合の fixture の取り直し）_
 _updated_at: 2026-12-16（star-chart の完了に合わせた。`@menehune/star-catalog` と空の様子の API、星図の計算の分け方（API が行列を返す）、Horizons との照合）_
+_updated_at: 2026-12-18（auth-users の完了に合わせた。Better Auth 1.7.29 の構成、管理者の決め方、API が drizzle-orm を直接持たないこと、開発と E2E の利用回数の上限、会員の E2E、`.env` を変えたあとの作り直し）_

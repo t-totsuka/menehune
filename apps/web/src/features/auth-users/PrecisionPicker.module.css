@@ -1,0 +1,48 @@
+/*
+ * 位置の精度の選択の見た目。モック集の components.css の mk-precision-picker を移した。
+ * 値はトークンだけを使う
+ */
+
+.picker {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.options {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+/* 1 列目にラジオ、2 列目に名前とその説明 */
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-sm);
+  row-gap: var(--space-2xs);
+  align-items: baseline;
+  padding: var(--space-sm);
+  border: var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+}
+
+/* 選んだ段階は、塗ったラジオに加えて、太いアクセントの縁で示す */
+.option:has(input:checked) {
+  border-color: var(--color-accent);
+  box-shadow: inset var(--border-width-focus) 0 0 var(--color-accent);
+}
+
+.option input {
+  margin: 0;
+}
+
+.label {
+  font-weight: var(--font-weight-bold);
+}
+
+.description {
+  grid-column: 2;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

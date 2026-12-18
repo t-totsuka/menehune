@@ -1,6 +1,8 @@
 // 共通レイアウトとエラーのページの E2E（5.2。7.1–7.4、7.8、7.9、7.11、10.1、10.2）。
-// 未ログインの状態（Cookie なし）で、日本語（設定の既定の locale）で確かめる
+// 未ログインの状態（Cookie なし）で、日本語（設定の既定の locale）で確かめる。
+// 最後の「閲覧の画面」だけは、060-auth-users の 5.3（9.8、2.4、2.5）で、未ログインと会員を比べる
 import { expect, test, type Page } from '@playwright/test';
+import { loginAs } from './helpers/auth';
 import { msg } from './helpers/messages';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -101,12 +103,11 @@ test.describe('共通レイアウト（広い幅）', () => {
     );
   });
 
-  // メニューとヘッダーのリンクの行き先（ログイン、設定、お知らせを含む。7.11）。星図は 050 で本物の画面にした
+  // メニューとヘッダーのリンクの行き先のうち、まだ準備中のもの（7.11）。暦と星図は 040 と 050 が、ログインと設定は
+  // 060-auth-users が本物の画面にしたので、ログインと設定は下の「本物の画面」で確かめる
   const PENDING: [string, string][] = [
     ['/', 'screen.top.title'],
     ['/my-posts', 'screen.my-posts.title'],
-    ['/settings', 'screen.settings.title'],
-    ['/login', 'screen.login.title'],
     ['/admin', 'screen.admin.title'],
   ];
   for (const [path, titleKey] of PENDING) {
@@ -118,6 +119,24 @@ test.describe('共通レイアウト（広い幅）', () => {
       const main = page.locator('main#main-content');
       await expect(main.getByRole('heading', { level: 1 })).toHaveText(msg(titleKey));
       await expect(main).toContainText(msg('pending.body'));
+    });
+  }
+
+  // ログインと設定（060-auth-users の 1.8、5.5）。未ログインでも共通レイアウトの中に本物の画面を出し、準備中を出さない
+  const REAL: [string, string, string][] = [
+    ['/login', 'screen.login.title', 'screen.login.google'],
+    ['/settings', 'screen.settings.title', 'screen.settings.login-required'],
+  ];
+  for (const [path, titleKey, contentKey] of REAL) {
+    test(`${path} は共通レイアウトの中で本物の画面を示し、準備中を出さない (7.11)`, async ({ page }) => {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('header')).toBeVisible();
+      await expect(page.getByRole('contentinfo')).toBeVisible();
+      const main = page.locator('main#main-content');
+      await expect(main.getByRole('heading', { level: 1 })).toHaveText(msg(titleKey));
+      await expect(main).toContainText(msg(contentKey));
+      await expect(main).not.toContainText(msg('pending.body'));
     });
   }
 
@@ -186,4 +205,75 @@ test.describe('エラーのページ', () => {
       await expect(part).not.toContainText('thrown on purpose');
     }
   });
+});
+
+// ---- 閲覧の画面（060-auth-users の 5.3。9.8、2.4、2.5） ----
+
+// 本文（main）の見出しを、DOM の順に「h{レベル} 文字」で並べる
+async function mainHeadings(page: Page): Promise<string[]> {
+  return page
+    .locator('main#main-content')
+    .evaluate((main) =>
+      [...main.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((h) => `${h.tagName.toLowerCase()} ${(h.textContent ?? '').trim()}`),
+    );
+}
+
+// プライバシーポリシーの章：本 spec が文面を入れた 4 章 (2.4) と、準備中のままの 3 章 (2.5)
+const PRIVACY_WITH_BODY = ['collected', 'purpose', 'retention', 'cookies'] as const;
+const PRIVACY_PENDING = ['location', 'sharing', 'contact'] as const;
+
+async function expectPrivacyChapters(page: Page) {
+  const main = page.locator('main#main-content');
+  for (const id of PRIVACY_WITH_BODY) {
+    const section = main.getByRole('region', { name: msg(`screen.privacy.${id}`), exact: true });
+    await expect(section).toContainText(msg(`privacy.${id}.body`));
+    await expect(section).not.toContainText(msg('pending.section'));
+  }
+  for (const id of PRIVACY_PENDING) {
+    const section = main.getByRole('region', { name: msg(`screen.privacy.${id}`), exact: true });
+    await expect(section).toContainText(msg('pending.section'));
+  }
+}
+
+test.describe('閲覧の画面は未ログインと会員で同じ (9.8)', () => {
+  test.use({ viewport: DESKTOP });
+
+  const BROWSING: [string, string][] = [
+    ['/', 'screen.top.title'],
+    ['/calendar', 'screen.calendar-month.title'],
+    ['/astro-events', 'screen.astro-events.title'],
+    ['/star-chart', 'screen.star-chart.title'],
+    ['/attribution', 'screen.attribution.title'],
+    ['/privacy', 'screen.privacy.title'],
+  ];
+  for (const [path, titleKey] of BROWSING) {
+    test(`${path} は未ログインでも会員でも同じ見出しで表示される`, async ({ page, browser }) => {
+      // 未ログイン（Cookie のない新しいコンテキスト）
+      const guestResponse = await page.goto(path);
+      expect(guestResponse?.status()).toBe(200);
+      await expect(page.locator('main#main-content').getByRole('heading', { level: 1 })).toHaveText(msg(titleKey));
+      await expect(page.getByRole('region', { name: msg('guest-notice.band-label') })).toBeVisible();
+      const guestHeadings = await mainHeadings(page);
+      if (path === '/privacy') await expectPrivacyChapters(page);
+
+      // 会員（別のコンテキストでテスト専用のログイン）
+      const memberContext = await browser.newContext();
+      try {
+        const member = await loginAs(memberContext);
+        const memberPage = await memberContext.newPage();
+        const memberResponse = await memberPage.goto(path);
+        expect(memberResponse?.status()).toBe(200);
+        // 会員として描かれている（ヘッダーに表示名、帯がない）ことを確かめてから比べる
+        await expect(
+          memberPage.locator('header').getByText(msg('header.signed-in-as').replace('{name}', member.name), { exact: true }),
+        ).toBeVisible();
+        await expect(memberPage.getByRole('region', { name: msg('guest-notice.band-label') })).toHaveCount(0);
+        await expect(memberPage.locator('main#main-content').getByRole('heading', { level: 1 })).toHaveText(msg(titleKey));
+        expect(await mainHeadings(memberPage)).toEqual(guestHeadings);
+        if (path === '/privacy') await expectPrivacyChapters(memberPage);
+      } finally {
+        await memberContext.close();
+      }
+    });
+  }
 });
