@@ -193,7 +193,7 @@
   - _Depends: 2.4, 2.6_
   - _Requirements: 7.2, 7.3, 7.5, 7.11, 7.13, 8.2, 8.4, 8.8, 10.1, 10.2, 11.2, 11.3, 11.5, 13.3_
 
-- [ ] 2.8 (P) 退会の手順を作る
+- [x] 2.8 (P) 退会の手順を作る
   - 060 の退会のトランザクションの中で、次を行う
     - 会員の削除済みでない投稿とコメントに、削除の日時と理由 `withdrawal` を付ける
     - 会員のコメントについてのお知らせを消す
@@ -511,3 +511,4 @@
 - 2.5：PostStore のインタフェースは、2.6 と 2.7 が同じ型と createPostStore に読み取りとコメントのメソッドを足す。UUID_PATTERN が notice-store.ts と post-store.ts に重複しているので、2.6 で posts/page.ts などの共通の部品にまとめる。書き込みの条件（削除済みでない、本人）は表示の判定ではないので post-store.ts に直接書いてよい
 - 2.6：id の検査は posts/ids.ts の isUuid()、ページの番号は posts/page.ts の pageNumber() を使う。PostView、PostSummary、MyPostSummary、PostDetail は post-store.ts から書き出している。自分の投稿のコメントの件数は shownCommentsCondition() の SQL の count で数える（countShownComments は本番では使っていない）
 - 2.7：コメントの作成のロックの順は、投稿の行（FOR UPDATE）→ 会員の advisory lock → 返信先のコメント（FOR SHARE）。removeComment は投稿の状態を見ない（削除済みや一時非表示の投稿の下でも、自分のコメントは消せる）。ログは comment created と comment removed に { commentId, postId, memberId }
+- 2.8：postsWithdrawalStep は deleted_at に DB の now()（トランザクションの開始の時刻）を使い、ログは出さない（060 の withdraw が member withdrawn を出す）。3.3 で server.ts につなぐとき、test-support.ts の testAppDeps の withdrawalSteps にも入れるかを決める
