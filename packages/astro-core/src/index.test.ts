@@ -13,6 +13,7 @@ describe('@menehune/astro-core entry', () => {
         'PLANETS',
         'TOKYO_OBSERVER',
         'VERIFIED_YEAR_RANGE',
+        'computeSky',
         'findEvents',
         'findNewMoons',
         'findRiseSet',

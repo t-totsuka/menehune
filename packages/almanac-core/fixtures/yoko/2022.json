@@ -1,0 +1,324 @@
+{
+  "year": 2022,
+  "sources": [
+    {
+      "section": "yoko-holidays",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2022/rekiyou221.html",
+      "fetchedAt": "2026-12-12T10:06:15.935Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2022/rekiyou222.html",
+      "fetchedAt": "2026-12-12T10:06:17.143Z"
+    },
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2022/rekiyou223.html",
+      "fetchedAt": "2026-12-12T10:06:20.117Z"
+    }
+  ],
+  "sekki": [
+    {
+      "id": "shokan",
+      "longitude": 285,
+      "jst": "2022-01-05T18:14"
+    },
+    {
+      "id": "daikan",
+      "longitude": 300,
+      "jst": "2022-01-20T11:39"
+    },
+    {
+      "id": "risshun",
+      "longitude": 315,
+      "jst": "2022-02-04T05:51"
+    },
+    {
+      "id": "usui",
+      "longitude": 330,
+      "jst": "2022-02-19T01:43"
+    },
+    {
+      "id": "keichitsu",
+      "longitude": 345,
+      "jst": "2022-03-05T23:44"
+    },
+    {
+      "id": "shunbun",
+      "longitude": 0,
+      "jst": "2022-03-21T00:33"
+    },
+    {
+      "id": "seimei",
+      "longitude": 15,
+      "jst": "2022-04-05T04:20"
+    },
+    {
+      "id": "kokuu",
+      "longitude": 30,
+      "jst": "2022-04-20T11:24"
+    },
+    {
+      "id": "rikka",
+      "longitude": 45,
+      "jst": "2022-05-05T21:26"
+    },
+    {
+      "id": "shoman",
+      "longitude": 60,
+      "jst": "2022-05-21T10:23"
+    },
+    {
+      "id": "boshu",
+      "longitude": 75,
+      "jst": "2022-06-06T01:26"
+    },
+    {
+      "id": "geshi",
+      "longitude": 90,
+      "jst": "2022-06-21T18:14"
+    },
+    {
+      "id": "shousho",
+      "longitude": 105,
+      "jst": "2022-07-07T11:38"
+    },
+    {
+      "id": "taisho",
+      "longitude": 120,
+      "jst": "2022-07-23T05:07"
+    },
+    {
+      "id": "risshu",
+      "longitude": 135,
+      "jst": "2022-08-07T21:29"
+    },
+    {
+      "id": "shosho",
+      "longitude": 150,
+      "jst": "2022-08-23T12:16"
+    },
+    {
+      "id": "hakuro",
+      "longitude": 165,
+      "jst": "2022-09-08T00:32"
+    },
+    {
+      "id": "shubun",
+      "longitude": 180,
+      "jst": "2022-09-23T10:04"
+    },
+    {
+      "id": "kanro",
+      "longitude": 195,
+      "jst": "2022-10-08T16:22"
+    },
+    {
+      "id": "soko",
+      "longitude": 210,
+      "jst": "2022-10-23T19:36"
+    },
+    {
+      "id": "ritto",
+      "longitude": 225,
+      "jst": "2022-11-07T19:45"
+    },
+    {
+      "id": "shosetsu",
+      "longitude": 240,
+      "jst": "2022-11-22T17:20"
+    },
+    {
+      "id": "taisetsu",
+      "longitude": 255,
+      "jst": "2022-12-07T12:46"
+    },
+    {
+      "id": "toji",
+      "longitude": 270,
+      "jst": "2022-12-22T06:48"
+    }
+  ],
+  "zassetsu": [
+    {
+      "id": "doyo-winter",
+      "date": "2022-01-17",
+      "jst": "2022-01-17T12:54"
+    },
+    {
+      "id": "setsubun",
+      "date": "2022-02-03",
+      "jst": null
+    },
+    {
+      "id": "higan-spring",
+      "date": "2022-03-18",
+      "jst": null
+    },
+    {
+      "id": "doyo-spring",
+      "date": "2022-04-17",
+      "jst": "2022-04-17T09:43"
+    },
+    {
+      "id": "hachijuhachiya",
+      "date": "2022-05-02",
+      "jst": null
+    },
+    {
+      "id": "nyubai",
+      "date": "2022-06-11",
+      "jst": "2022-06-11T06:53"
+    },
+    {
+      "id": "hangesho",
+      "date": "2022-07-02",
+      "jst": "2022-07-02T05:47"
+    },
+    {
+      "id": "doyo-summer",
+      "date": "2022-07-20",
+      "jst": "2022-07-20T01:41"
+    },
+    {
+      "id": "nihyakutoka",
+      "date": "2022-09-01",
+      "jst": null
+    },
+    {
+      "id": "higan-autumn",
+      "date": "2022-09-20",
+      "jst": null
+    },
+    {
+      "id": "doyo-autumn",
+      "date": "2022-10-20",
+      "jst": "2022-10-20T19:13"
+    }
+  ],
+  "newMoons": [
+    {
+      "jst": "2022-01-03T03:33"
+    },
+    {
+      "jst": "2022-02-01T14:46"
+    },
+    {
+      "jst": "2022-03-03T02:35"
+    },
+    {
+      "jst": "2022-04-01T15:24"
+    },
+    {
+      "jst": "2022-05-01T05:28"
+    },
+    {
+      "jst": "2022-05-30T20:30"
+    },
+    {
+      "jst": "2022-06-29T11:52"
+    },
+    {
+      "jst": "2022-07-29T02:55"
+    },
+    {
+      "jst": "2022-08-27T17:17"
+    },
+    {
+      "jst": "2022-09-26T06:55"
+    },
+    {
+      "jst": "2022-10-25T19:49"
+    },
+    {
+      "jst": "2022-11-24T07:57"
+    },
+    {
+      "jst": "2022-12-23T19:17"
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2022-01-01",
+      "name": "元日",
+      "id": "ganjitsu"
+    },
+    {
+      "date": "2022-01-10",
+      "name": "成人の日",
+      "id": "seijin-no-hi"
+    },
+    {
+      "date": "2022-02-11",
+      "name": "建国記念の日",
+      "id": "kenkoku-kinen-no-hi"
+    },
+    {
+      "date": "2022-02-23",
+      "name": "天皇誕生日",
+      "id": "tenno-tanjobi"
+    },
+    {
+      "date": "2022-03-21",
+      "name": "春分の日",
+      "id": "shunbun-no-hi"
+    },
+    {
+      "date": "2022-04-29",
+      "name": "昭和の日",
+      "id": "showa-no-hi"
+    },
+    {
+      "date": "2022-05-03",
+      "name": "憲法記念日",
+      "id": "kenpo-kinenbi"
+    },
+    {
+      "date": "2022-05-04",
+      "name": "みどりの日",
+      "id": "midori-no-hi"
+    },
+    {
+      "date": "2022-05-05",
+      "name": "こどもの日",
+      "id": "kodomo-no-hi"
+    },
+    {
+      "date": "2022-07-18",
+      "name": "海の日",
+      "id": "umi-no-hi"
+    },
+    {
+      "date": "2022-08-11",
+      "name": "山の日",
+      "id": "yama-no-hi"
+    },
+    {
+      "date": "2022-09-19",
+      "name": "敬老の日",
+      "id": "keiro-no-hi"
+    },
+    {
+      "date": "2022-09-23",
+      "name": "秋分の日",
+      "id": "shubun-no-hi"
+    },
+    {
+      "date": "2022-10-10",
+      "name": "スポーツの日",
+      "id": "sports-no-hi"
+    },
+    {
+      "date": "2022-11-03",
+      "name": "文化の日",
+      "id": "bunka-no-hi"
+    },
+    {
+      "date": "2022-11-23",
+      "name": "勤労感謝の日",
+      "id": "kinro-kansha-no-hi"
+    }
+  ],
+  "notedHolidays": [],
+  "holidayNotes": []
+}

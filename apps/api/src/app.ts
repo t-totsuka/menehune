@@ -13,6 +13,7 @@ import { errorHandler, handleNotFound } from './http/errors';
 import { requestLogger, type Logger } from './http/logger';
 import type { MemberEnv } from './http/member';
 import { rateLimitMiddleware, type RateLimitConfig } from './http/rate-limit';
+import { almanacRoute } from './routes/almanac';
 import { astronomyEventsRoute } from './routes/astronomy-events';
 import { authUsersRoute } from './routes/auth-users';
 import { healthRoute } from './routes/health';
@@ -44,6 +45,7 @@ export function createApp(deps: AppDeps) {
   return app
     .route('/health', healthRoute(deps))
     .route('/astronomy', astronomyEventsRoute({ logger: deps.logger }))
+    .route('/almanac', almanacRoute({ logger: deps.logger }))
     .route('/', authUsersRoute(deps));
 }
 

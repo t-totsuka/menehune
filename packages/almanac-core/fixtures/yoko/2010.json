@@ -1,0 +1,320 @@
+{
+  "year": 2010,
+  "sources": [
+    {
+      "section": "yoko-holidays",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2010/rekiyou101.html",
+      "fetchedAt": "2026-12-12T10:05:20.437Z"
+    },
+    {
+      "section": "yoko-sekki",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2010/rekiyou102.html",
+      "fetchedAt": "2026-12-12T10:05:22.026Z"
+    },
+    {
+      "section": "yoko-phases",
+      "url": "https://eco.mtk.nao.ac.jp/koyomi/yoko/2010/rekiyou103.html",
+      "fetchedAt": "2026-12-12T10:05:23.439Z"
+    }
+  ],
+  "sekki": [
+    {
+      "id": "shokan",
+      "longitude": 285,
+      "jst": "2010-01-05T20:09"
+    },
+    {
+      "id": "daikan",
+      "longitude": 300,
+      "jst": "2010-01-20T13:28"
+    },
+    {
+      "id": "risshun",
+      "longitude": 315,
+      "jst": "2010-02-04T07:48"
+    },
+    {
+      "id": "usui",
+      "longitude": 330,
+      "jst": "2010-02-19T03:36"
+    },
+    {
+      "id": "keichitsu",
+      "longitude": 345,
+      "jst": "2010-03-06T01:46"
+    },
+    {
+      "id": "shunbun",
+      "longitude": 0,
+      "jst": "2010-03-21T02:32"
+    },
+    {
+      "id": "seimei",
+      "longitude": 15,
+      "jst": "2010-04-05T06:30"
+    },
+    {
+      "id": "kokuu",
+      "longitude": 30,
+      "jst": "2010-04-20T13:30"
+    },
+    {
+      "id": "rikka",
+      "longitude": 45,
+      "jst": "2010-05-05T23:44"
+    },
+    {
+      "id": "shoman",
+      "longitude": 60,
+      "jst": "2010-05-21T12:34"
+    },
+    {
+      "id": "boshu",
+      "longitude": 75,
+      "jst": "2010-06-06T03:49"
+    },
+    {
+      "id": "geshi",
+      "longitude": 90,
+      "jst": "2010-06-21T20:28"
+    },
+    {
+      "id": "shousho",
+      "longitude": 105,
+      "jst": "2010-07-07T14:02"
+    },
+    {
+      "id": "taisho",
+      "longitude": 120,
+      "jst": "2010-07-23T07:21"
+    },
+    {
+      "id": "risshu",
+      "longitude": 135,
+      "jst": "2010-08-07T23:49"
+    },
+    {
+      "id": "shosho",
+      "longitude": 150,
+      "jst": "2010-08-23T14:27"
+    },
+    {
+      "id": "hakuro",
+      "longitude": 165,
+      "jst": "2010-09-08T02:45"
+    },
+    {
+      "id": "shubun",
+      "longitude": 180,
+      "jst": "2010-09-23T12:09"
+    },
+    {
+      "id": "kanro",
+      "longitude": 195,
+      "jst": "2010-10-08T18:26"
+    },
+    {
+      "id": "soko",
+      "longitude": 210,
+      "jst": "2010-10-23T21:35"
+    },
+    {
+      "id": "ritto",
+      "longitude": 225,
+      "jst": "2010-11-07T21:42"
+    },
+    {
+      "id": "shosetsu",
+      "longitude": 240,
+      "jst": "2010-11-22T19:15"
+    },
+    {
+      "id": "taisetsu",
+      "longitude": 255,
+      "jst": "2010-12-07T14:38"
+    },
+    {
+      "id": "toji",
+      "longitude": 270,
+      "jst": "2010-12-22T08:38"
+    }
+  ],
+  "zassetsu": [
+    {
+      "id": "doyo-winter",
+      "date": "2010-01-17",
+      "jst": "2010-01-17T14:45"
+    },
+    {
+      "id": "setsubun",
+      "date": "2010-02-03",
+      "jst": null
+    },
+    {
+      "id": "higan-spring",
+      "date": "2010-03-18",
+      "jst": null
+    },
+    {
+      "id": "doyo-spring",
+      "date": "2010-04-17",
+      "jst": "2010-04-17T11:51"
+    },
+    {
+      "id": "hachijuhachiya",
+      "date": "2010-05-02",
+      "jst": null
+    },
+    {
+      "id": "nyubai",
+      "date": "2010-06-11",
+      "jst": "2010-06-11T09:14"
+    },
+    {
+      "id": "hangesho",
+      "date": "2010-07-02",
+      "jst": "2010-07-02T08:11"
+    },
+    {
+      "id": "doyo-summer",
+      "date": "2010-07-20",
+      "jst": "2010-07-20T03:55"
+    },
+    {
+      "id": "nihyakutoka",
+      "date": "2010-09-01",
+      "jst": null
+    },
+    {
+      "id": "higan-autumn",
+      "date": "2010-09-20",
+      "jst": null
+    },
+    {
+      "id": "doyo-autumn",
+      "date": "2010-10-20",
+      "jst": "2010-10-20T21:11"
+    }
+  ],
+  "newMoons": [
+    {
+      "jst": "2010-01-15T16:11"
+    },
+    {
+      "jst": "2010-02-14T11:51"
+    },
+    {
+      "jst": "2010-03-16T06:01"
+    },
+    {
+      "jst": "2010-04-14T21:29"
+    },
+    {
+      "jst": "2010-05-14T10:04"
+    },
+    {
+      "jst": "2010-06-12T20:15"
+    },
+    {
+      "jst": "2010-07-12T04:40"
+    },
+    {
+      "jst": "2010-08-10T12:08"
+    },
+    {
+      "jst": "2010-09-08T19:30"
+    },
+    {
+      "jst": "2010-10-08T03:44"
+    },
+    {
+      "jst": "2010-11-06T13:52"
+    },
+    {
+      "jst": "2010-12-06T02:36"
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2010-01-01",
+      "name": "元日",
+      "id": "ganjitsu"
+    },
+    {
+      "date": "2010-01-11",
+      "name": "成人の日",
+      "id": "seijin-no-hi"
+    },
+    {
+      "date": "2010-02-11",
+      "name": "建国記念の日",
+      "id": "kenkoku-kinen-no-hi"
+    },
+    {
+      "date": "2010-03-21",
+      "name": "春分の日",
+      "id": "shunbun-no-hi"
+    },
+    {
+      "date": "2010-04-29",
+      "name": "昭和の日",
+      "id": "showa-no-hi"
+    },
+    {
+      "date": "2010-05-03",
+      "name": "憲法記念日",
+      "id": "kenpo-kinenbi"
+    },
+    {
+      "date": "2010-05-04",
+      "name": "みどりの日",
+      "id": "midori-no-hi"
+    },
+    {
+      "date": "2010-05-05",
+      "name": "こどもの日",
+      "id": "kodomo-no-hi"
+    },
+    {
+      "date": "2010-07-19",
+      "name": "海の日",
+      "id": "umi-no-hi"
+    },
+    {
+      "date": "2010-09-20",
+      "name": "敬老の日",
+      "id": "keiro-no-hi"
+    },
+    {
+      "date": "2010-09-23",
+      "name": "秋分の日",
+      "id": "shubun-no-hi"
+    },
+    {
+      "date": "2010-10-11",
+      "name": "体育の日",
+      "id": "taiiku-no-hi"
+    },
+    {
+      "date": "2010-11-03",
+      "name": "文化の日",
+      "id": "bunka-no-hi"
+    },
+    {
+      "date": "2010-11-23",
+      "name": "勤労感謝の日",
+      "id": "kinro-kansha-no-hi"
+    },
+    {
+      "date": "2010-12-23",
+      "name": "天皇誕生日",
+      "id": "tenno-tanjobi"
+    }
+  ],
+  "notedHolidays": [
+    "2010-03-22"
+  ],
+  "holidayNotes": [
+    "3月22日は休日になる。"
+  ]
+}

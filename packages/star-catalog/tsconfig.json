@@ -1,0 +1,11 @@
+// src/ の型の検査。src/ は Web の束に入るので Node の型を読まない（Node のモジュールとグローバルは ESLint でも止める）
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // data/*.json を import する（2.2）
+    "resolveJsonModule": true,
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}

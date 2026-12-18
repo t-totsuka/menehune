@@ -1,0 +1,105 @@
+/* 全天図（モック集の mk-star-chart に合わせる）。SVG の色はトークンを参照するクラスで付ける。
+   名前の文字の大きさは viewBox の単位で、部品が属性で付ける（図と一緒に拡大縮小し、名前の配置の見積もりに使う） */
+.figure {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+/* 正方形で、入れ物の幅と画面の高さの 80% を超えない（13.2, 13.3） */
+.frame {
+  position: relative;
+  inline-size: min(100%, 80vh);
+  max-inline-size: 100%;
+  aspect-ratio: 1;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.horizon {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+
+.starLabel,
+.constellationLabel,
+.bodyLabel,
+.cardinal {
+  font-family: var(--font-body);
+}
+
+/* 名前の文字は空の色の縁取りで、線や星の上でも読めるようにする */
+.starLabel,
+.constellationLabel,
+.bodyLabel {
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.starLabel {
+  fill: var(--color-text);
+}
+
+/* 星座名は控えめに（6.6） */
+.constellationLabel {
+  fill: var(--color-text-muted);
+  font-style: italic;
+}
+
+.cardinal {
+  fill: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.bodyLabel {
+  font-weight: var(--font-weight-bold);
+}
+
+.body[data-kind="moon"] .bodyMark,
+.body[data-kind="moon"] .bodyLabel {
+  fill: var(--color-event-moon);
+}
+
+.body[data-kind="planet"] .bodyMark,
+.body[data-kind="planet"] .bodyLabel {
+  fill: var(--color-event-planet);
+}
+
+.body[data-kind="sun"] .bodyMark,
+.body[data-kind="sun"] .bodyLabel {
+  fill: var(--color-event-sun);
+}
+
+.sunRays {
+  fill: none;
+  stroke: var(--color-event-sun);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* 昼間（8.1）は、恒星と星座の名前のまとまりと、Canvas の恒星と線を、夜と同じ色のまま不透明度を下げて淡くする
+   （不透明度は SkyView.tsx の DAYTIME_OPACITY。ここでは色を変えない） */
+
+.caption,
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.loading {
+  margin: 0;
+  color: var(--color-text-muted);
+}

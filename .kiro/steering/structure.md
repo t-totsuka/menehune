@@ -45,7 +45,7 @@ Web（`apps/web/src/`）の置き場所:
 
 ### 共有パッケージ（`packages/`）
 **Location**: `packages/{name}/`（パッケージ名は `@menehune/{name}`。ビルドせず、`exports` で `src/*.ts` を直接公開する）
-**Purpose**: アプリが共有するコードとデータ。`shared`（環境変数の検証、エラーの形）、`i18n`（辞書と `t`、日付の書式、言語の決定）、`design-tokens`（`tokens.css` と検査）、`db`（接続、スキーマ、構造の変更）、`astro-core`（天文現象と日月の出没の計算。入口は本体 `.` と型と定数だけの `./contract`。国立天文台の照合の資料は `fixtures/naoj/{year}.json`）。ほかの共有の計算なども、ここに `packages/{name}/` を足す
+**Purpose**: アプリが共有するコードとデータ。`shared`（環境変数の検証、エラーの形）、`i18n`（辞書と `t`、日付の書式、言語の決定）、`design-tokens`（`tokens.css` と検査）、`db`（接続、スキーマ、構造の変更）、`astro-core`（天文現象と日月の出没の計算。入口は本体 `.` と型と定数だけの `./contract`。国立天文台の照合の資料は `fixtures/naoj/{year}.json`）、`almanac-core`（日付ごとの暦の計算。入口は本体 `.` と型と定数だけの `./contract`。照合の資料は `fixtures/`、取り込みのスクリプトは `scripts/fetch-fixtures.ts`）、`star-catalog`（星図の星表。元のデータは `sources/`、前処理で作る JSON は `data/`、前処理のスクリプトは `scripts/`、読み込みの関数は `src/`）。astro-core の空の様子（`computeSky`）の照合の資料は `fixtures/horizons/`、取り込みのスクリプトは `scripts/fetch-horizons-fixtures.ts`。ほかの共有の計算なども、ここに `packages/{name}/` を足す
 **Example**: 機能の仕様は、テーブルを `packages/db/src/schema/{spec}.ts` に書いて `schema/index.ts` から書き出す（PostgreSQL の schema は `public`。`platform` は platform-foundation だけが使う）。文言は `packages/i18n/messages/{ja,en}.json` の両方に足す。パッケージの検査のスクリプトは `scripts/` に置き、`check` から呼ぶ
 
 ### E2E（`e2e/`）
@@ -76,9 +76,11 @@ Web（`apps/web/src/`）の置き場所:
 ### ワークスペースの依存の向き（ESLint の `no-restricted-imports` で検査する）
 - `packages/shared` はどこにも依存しない。`i18n`、`design-tokens`、`db` は `shared` にだけ依存する
 - `packages/astro-core` は astronomy-engine だけに依存し、`@menehune/*` には依存しない。`src/` は Node 固有のモジュールとグローバルを使わない
+- `packages/almanac-core` は `astro-core`（本体と契約）だけに依存する。`src/` は Node 固有のモジュールとグローバルを使わない
+- `packages/star-catalog` はどこにも依存しない。`src/` は Node 固有のモジュールとグローバルを使わない（Web の束に入るため。`scripts/` とテストは Node を使ってよい）
 - `packages/*` は `apps/*` に依存しない
-- `apps/api` は `shared`、`db`、`i18n`、`astro-core`（本体）、`better-auth` に依存する（`better-auth` を読むのは `src/auth/` だけ）。`design-tokens` と `apps/web` には依存しない
-- `apps/web` は `shared`、`i18n`、`design-tokens`、`astro-core/contract`（型と定数だけ）に依存し、API はアプリの型を `import type` するだけにする。`db`、`astro-core` の本体、`better-auth` には依存しない（計算の結果と会員は API から受け取る）
+- `apps/api` は `shared`、`db`、`i18n`、`astro-core`（本体）、`almanac-core`（本体）、`better-auth` に依存する（`better-auth` を読むのは `src/auth/` だけ）。`design-tokens` と `apps/web` には依存しない
+- `apps/web` は `shared`、`i18n`、`design-tokens`、`star-catalog`、`astro-core/contract`、`almanac-core/contract`（どちらも型と定数だけ）に依存し、API はアプリの型を `import type` するだけにする。`db`、`astro-core` と `almanac-core` の本体、`better-auth` には依存しない（計算の結果と会員は API から受け取る。星図の空の様子も `/api/astronomy/sky` の行列を使う）
 
 ### 正本を 1 つにする
 - 画面の一覧と各画面のレビュー状態は、画面の登録（モック集では `data/screens.js`）が正本
@@ -95,4 +97,6 @@ _updated_at: 2026-12-10（仕様のフォルダに作業の順の番号を付け
 _updated_at: 2026-12-10（platform-foundation の 3.3 までの実装に合わせた。apps と packages のパターン、ワークスペースの依存の向き、テストとパッケージの名前、文言とトークンの正本の移動）_
 _updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web の置き場所（app、components、platform、content、styles）、E2E の置き場所、手順書、部品のファイル名）_
 _updated_at: 2026-12-12（astronomy-events の完了に合わせた。`packages/astro-core` の置き場所と入口、ワークスペースの依存の向き）_
+_updated_at: 2026-12-13（almanac-calendar の完了に合わせた。`packages/almanac-core` の置き場所と入口、照合の資料と取り込みのスクリプト、ワークスペースの依存の向き）_
+_updated_at: 2026-12-16（star-chart の完了に合わせた。`packages/star-catalog` の置き場所、Horizons の照合の資料、Web が star-catalog を読む依存の向き）_
 _updated_at: 2026-12-18（auth-users の完了に合わせた。API の `src/auth/` と会員の制限の部品、退会の `WithdrawalStep`、Web の会員の読み取りと `features/{spec}/index.ts`、E2E の `loginAs`、API の i18n への実行時の依存）_

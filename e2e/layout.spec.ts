@@ -103,12 +103,10 @@ test.describe('共通レイアウト（広い幅）', () => {
     );
   });
 
-  // メニューとヘッダーのリンクの行き先のうち、まだ準備中のもの（7.11）。ログインと設定は 060-auth-users が
-  // 本物の画面にしたので、下の「本物の画面」で確かめる
+  // メニューとヘッダーのリンクの行き先のうち、まだ準備中のもの（7.11）。暦と星図は 040 と 050 が、ログインと設定は
+  // 060-auth-users が本物の画面にしたので、ログインと設定は下の「本物の画面」で確かめる
   const PENDING: [string, string][] = [
     ['/', 'screen.top.title'],
-    ['/calendar', 'screen.calendar-month.title'],
-    ['/star-chart', 'screen.star-chart.title'],
     ['/my-posts', 'screen.my-posts.title'],
     ['/admin', 'screen.admin.title'],
   ];

@@ -13,7 +13,7 @@
 | `phenomena`（天象） | 暦象年表「天象」 `https://eco.mtk.nao.ac.jp/cgi-bin/koyomi/cande/phenomena_f.cgi`（フォームの POST） | EUC-JP | 2019〜2027 |
 | `tokyoRiseSet`（東京の毎日の日の出入り・月の出入り） | `https://eco.mtk.nao.ac.jp/koyomi/dni/{year}/s13MM.html`（日）、`m13MM.html`（月） | EUC-JP | 2025〜2027 |
 
-- 暦要項の HTML は 2019 年以降にしかありません（2018 年以前は PDF だけ）。そのため fixture は 2019 年からです
+- fixture は 2019 年からです（030 で照合の範囲をそこからと決めたため）。暦要項の HTML は 2004 年からあり（2001〜2003 年は 404、それより前は PDF だけ）、040 の `packages/almanac-core/fixtures/` は 2004 年から取り込んでいます
 - 天象の `sources` の URL は `phenomena_f.cgi?year={year}` と書いていますが、実際には次のフォームを POST して取り込みました：`year={year}`、`lst=9`（中央標準時）、天体 `body` = 1〜8（月、水星〜海王星）、現象 `phenom` = 0（合）、2（衝）、4（内合）、5（外合）、6（留）、7・8（東方・西方最大離角）、23・24（最北・最南）、34・35（最近・最遠）
 - 東京の地点は、緯度 35.6581°、経度 139.7414°、標高 0 m（`TOKYO_OBSERVER` と同じ）
 

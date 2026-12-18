@@ -2,10 +2,11 @@
 // 東京の日の 4 つの時刻を国立天文台 暦計算室の値（fixtures/naoj/2027.json の tokyoRiseSet）と 2 分以内で比べ (10.2)、
 // 北緯 70° の夏至（白夜）と冬至（極夜）、月の出・月の入りのない日が null になること、
 // 日の始まりに地平線の上にあるか、範囲の外の入力が invalid-input になることを確かめる
+import { Body, Equator, Horizon, Observer as EngineObserver } from 'astronomy-engine';
 import { describe, expect, it } from 'vitest';
 import { TOKYO_OBSERVER, type Observer, type RiseSetDay } from './contract';
 import type { AstroResult } from './result';
-import { findRiseSet } from './rise-set';
+import { findRiseSet, sunHorizonAltitudeDeg } from './rise-set';
 import { zonedDate } from './time';
 
 const TOKYO = 'Asia/Tokyo';
@@ -122,5 +123,30 @@ describe('findRiseSet', () => {
   it('accepts the boundary values of latitude and longitude (4.5)', () => {
     expect(findRiseSet('2027-06-21', { latitude: 90, longitude: 180, heightMeters: 0 }, 'UTC').ok).toBe(true);
     expect(findRiseSet('2027-06-21', { latitude: -90, longitude: -180, heightMeters: 0 }, 'UTC').ok).toBe(true);
+  });
+});
+
+// 星図の昼間の判定（050 の design.md「AstroSky」）が日の出・日の入りと同じ定義を使うための書き出し
+describe('sunHorizonAltitudeDeg', () => {
+  /** 地表から見た太陽の中心の高度（度。大気差を含まない） */
+  function sunCenterAltitude(at: Date, observer: Observer): number {
+    const engine = new EngineObserver(observer.latitude, observer.longitude, observer.heightMeters);
+    const ofDate = Equator(Body.Sun, at, engine, true, true);
+    return Horizon(at, engine, ofDate.ra, ofDate.dec).altitude;
+  }
+
+  it.each(['2027-01-10', '2027-06-21'])('equals the sun center altitude at sunrise and sunset in Tokyo on %s within 0.01°', (date) => {
+    const day = valueOf(findRiseSet(date, TOKYO_OBSERVER, TOKYO));
+    for (const at of [day.sun.rise, day.sun.set]) {
+      const time = new Date(at ?? '');
+      expect(Math.abs(sunHorizonAltitudeDeg(time, TOKYO_OBSERVER) - sunCenterAltitude(time, TOKYO_OBSERVER))).toBeLessThanOrEqual(0.01);
+    }
+  });
+
+  it('lies a little more than 35′ plus the solar semidiameter below the horizon at sea level', () => {
+    const altitude = sunHorizonAltitudeDeg(new Date('2027-01-10T00:00:00Z'), TOKYO_OBSERVER);
+    // 35′8″ + 視半径（およそ 16′）
+    expect(altitude).toBeLessThan(-0.8);
+    expect(altitude).toBeGreaterThan(-0.9);
   });
 });

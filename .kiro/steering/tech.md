@@ -6,7 +6,7 @@ TypeScript だけで書くモノレポ（pnpm のワークスペース）にす�
 
 Web は API のソースを読まず、API のアプリの型（`AppType`）を `import type` して、型付きのクライアントで呼ぶ。API のエラーの応答は共通の形（`@menehune/shared` の `ApiErrorBody`。コードと文言のキー）にそろえ、画面がキーを文言に直す。
 
-platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。auth-users（2026-12-18 の時点）で、Google でのログイン、会員とセッション、設定（表示名、投稿の既定値、お知らせ、言語とテーマ）、ログアウトと退会、ログイン・設定の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
+platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。star-chart（2026-12-16 の時点）で、星表のパッケージ `@menehune/star-catalog`、空の様子の API（`/api/astronomy/sky`）、「星図」の画面ができている。auth-users（2026-12-18 の時点）で、Google でのログイン、会員とセッション、設定（表示名、投稿の既定値、お知らせ、言語とテーマ）、ログアウトと退会、ログイン・設定の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
 
 ## Core Technologies
 
@@ -28,11 +28,13 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 ## Key Technical Decisions
 
 - **TypeScript で統一する**: astronomy-engine がサーバとブラウザの両方で動き、暦・天文・星図で計算を共有できる。Python と TS の 2 言語構成は、計算ロジックが分散するので採らなかった
-- **天文計算は API が行い、Web の束に入れない**: Web は `@menehune/astro-core/contract`（型と定数だけ）を読み、計算の結果は API から受け取る（ESLint で検査し、本番の build の Client の束に astronomy-engine がないことを確かめた）。astro-core の `src/` は Node に依存しないので、星図などブラウザで計算が要る仕様は本体をそのまま使える。精度は国立天文台の資料（fixture）と照合し、照合した年の範囲（`VERIFIED_YEAR_RANGE`）の外は画面に注記する
-- **採らなかったもの**: Lucia（非推奨）、Auth.js（保守モード）、d3-celestial（d3 v3 依存で SSR に非対応）、tile.openstreetmap.org（公開サービスに不向き）、Nominatim などの外部の逆ジオコーディング
+- **天文と暦の計算は API が行い、Web の束に入れない**: Web は `@menehune/astro-core/contract` と `@menehune/almanac-core/contract`（型と定数だけ）を読み、計算の結果は API から受け取る（ESLint で検査し、本番の build の Client の束に astronomy-engine と暦の計算がないことを確かめた）。暦の計算（`@menehune/almanac-core`）は astro-core の太陽黄経、朔、月の相の上に作り、astronomy-engine を直接は使わない。astro-core の `src/` は Node に依存しない。精度は国立天文台の資料（fixture）と照合し、照合した年の範囲（`VERIFIED_YEAR_RANGE`、暦は `ALMANAC_VERIFIED_YEAR_RANGE`）の外は画面に注記する。fixture は取り込みのスクリプト（各パッケージの `scripts/`）で手で取り直し、テストはネットワークに出ない。照合が落ちたら fixture を計算に合わせて書き換えず、計算か表を直す
+- **星図は API が行列を返し、ブラウザは星表に掛けるだけ**: 時刻と地点に依存する計算（太陽、月、惑星の高度と方位、J2000 の赤道座標から地平座標への回転の行列、昼間かどうか）は API（`/api/astronomy/sky`、astro-core の `computeSky`）が行う。星表（`@menehune/star-catalog`、J2000 の単位ベクトルの JSON）は時刻と地点によらないので Web が持ち、動的な import で別の束にして読む。Web は行列を掛け、ステレオ投影で Canvas（星と線）と SVG（地平線、方位、天体、名前）に描く。精度は JPL Horizons の値（fixture）と照合する。星表のデータは前処理のスクリプトで作って commit し、継承の義務のあるライセンス（CC BY-SA など）のデータは使わない
+- **採らなかったもの**: Lucia（非推奨）、Auth.js（保守モード）、d3-celestial のライブラリ（d3 v3 依存で SSR に非対応。星座線のデータは BSD-3-Clause で使う）、tile.openstreetmap.org（公開サービスに不向き）、Nominatim などの外部の逆ジオコーディング
 - **逆ジオコーディングはオフラインで行う**: 国土数値情報 N03（行政区域）を PostGIS に取り込んで判定する
 - **天気は Open-Meteo**: 無料枠は非商用で CC BY 4.0 なので、サーバ側でキャッシュする。商用化するときは有料プランかセルフホストに切り替える
-- **旧暦の 2033 年問題**: 明示的に扱い、回帰テストで確かめる
+- **旧暦の 2033 年問題**: 明示的に扱い、回帰テストで確かめる。閏 11 月を置く案（暦Wiki の案 1）に合わせ、その期間の日は画面に注記する
+- **祝日は法律の改正の歴史を表で持つ**: 期間つきの規則の表と一度きりの祝日の表で求め、国立天文台の暦要項と内閣府の「国民の祝日」の表と照合する。法律が変わったら表に行を足し、内閣府の表を取り込み直す（手順は `packages/almanac-core/README.md`）。翌年以降の祝日は確定していないので「予定」の印を付ける
 - **DB の構造の変更は自前の仕組みで適用する**: `drizzle-kit generate` で SQL を作り、`pnpm db:migrate` で適用して `platform.schema_migrations` に記録する。`drizzle-kit migrate` と `push` は記録を飛ばすので使わない
 - **利用回数の制限はメモリに置く**: API は 1 台なので、hono-rate-limiter の保存先はメモリにする。送り手の IP は、信頼する転送元（`TRUSTED_PROXIES`）からの `X-Forwarded-For` だけで判定する。開発と E2E は同じ API を使い、どちらも Web のコンテナの IP として数えられるので、`.env.example` の上限は大きく（読み取り 3000/60、書き込み 600/60）、本番では小さくする
 
@@ -116,4 +118,6 @@ _updated_at: 2026-12-10（Development Standards に Code Comments を足した�
 _updated_at: 2026-12-10（platform-foundation の 3.3 までの実装に合わせた。API は Hono、i18n は自前のパッケージ、Vitest の単体と結合、Compose の起動の順、DB の変更の適用の仕組み。Web と E2E は platform-foundation の 5.5 で見直す）_
 _updated_at: 2026-12-11（platform-foundation の完了に合わせた。Web（Next.js 16、React 19、Cookie での言語とテーマ、型付きのクライアント）、版、Vitest の 3 つのプロジェクト、Compose での E2E、検査をコンテナの中で実行するコマンド、ホストの pnpm の注意、手順書 docs/development.md）_
 _updated_at: 2026-12-12（astronomy-events の完了に合わせた。astronomy-engine 2.1.19 と `@menehune/astro-core`、天文計算を Web の束に入れない方針、国立天文台との照合）_
+_updated_at: 2026-12-13（almanac-calendar の完了に合わせた。`@menehune/almanac-core` と暦の API、暦の計算も Web の束に入れない方針、祝日の表と照合の fixture の取り直し）_
+_updated_at: 2026-12-16（star-chart の完了に合わせた。`@menehune/star-catalog` と空の様子の API、星図の計算の分け方（API が行列を返す）、Horizons との照合）_
 _updated_at: 2026-12-18（auth-users の完了に合わせた。Better Auth 1.7.29 の構成、管理者の決め方、API が drizzle-orm を直接持たないこと、開発と E2E の利用回数の上限、会員の E2E、`.env` を変えたあとの作り直し）_

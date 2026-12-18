@@ -1,0 +1,17 @@
+{
+  "description": "旧暦 2033 年問題の案 1（閏 11 月。日本カレンダー暦文化振興協会が推奨）の月の並び。暦Wiki「旧暦2033年問題」の表の朔（日本時間の日付）、中気、案 1 の列を書き写したもの",
+  "source": "https://eco.mtk.nao.ac.jp/koyomi/wiki/C2C0B1A2C2C0CDDBCEF12F2033C7AFCCE4C2EA.html",
+  "fetchedAt": "2026-12-12",
+  "plan": 1,
+  "months": [
+    { "newMoon": "2033-07-26", "month": 7, "leap": false, "chuki": [{ "id": "shosho", "date": "2033-08-23" }] },
+    { "newMoon": "2033-08-25", "month": 8, "leap": false, "chuki": [] },
+    { "newMoon": "2033-09-23", "month": 9, "leap": false, "chuki": [{ "id": "shubun", "date": "2033-09-23" }] },
+    { "newMoon": "2033-10-23", "month": 10, "leap": false, "chuki": [{ "id": "soko", "date": "2033-10-23" }] },
+    { "newMoon": "2033-11-22", "month": 11, "leap": false, "chuki": [{ "id": "shosetsu", "date": "2033-11-22" }, { "id": "toji", "date": "2033-12-21" }] },
+    { "newMoon": "2033-12-22", "month": 11, "leap": true, "chuki": [] },
+    { "newMoon": "2034-01-20", "month": 12, "leap": false, "chuki": [{ "id": "daikan", "date": "2034-01-20" }, { "id": "usui", "date": "2034-02-18" }] },
+    { "newMoon": "2034-02-19", "month": 1, "leap": false, "chuki": [] },
+    { "newMoon": "2034-03-20", "month": 2, "leap": false, "chuki": [{ "id": "shunbun", "date": "2034-03-20" }] }
+  ]
+}

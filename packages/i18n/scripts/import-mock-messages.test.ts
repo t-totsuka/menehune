@@ -48,9 +48,83 @@ const LATER_SPEC_KEYS: readonly string[] = [
   'privacy.purpose.body',
   'privacy.retention.body',
   'privacy.cookies.body',
+  // 040-almanac-calendar（design.md「文言のキー（本 spec が足すもの、ja と en）」）
+  'holiday.taiiku-no-hi',
+  'holiday.kekkon-no-gi-1959',
+  'holiday.taiso-no-rei',
+  'holiday.sokuirei-seiden-no-gi',
+  'holiday.kekkon-no-gi-1993',
+  'holiday.sokui-no-hi',
+  'almanac.note.unverified',
+  'almanac.note.lunar-2033',
+  'calendar.month-invalid',
+  'calendar.events-unavailable',
+  'calendar.legend.kou-start',
+  'error.almanac-not-computable',
+  'attribution.almanac.yoko.name',
+  'attribution.almanac.yoko.provider',
+  'attribution.almanac.nenpyo.name',
+  'attribution.almanac.nenpyo.provider',
+  'attribution.almanac.note',
+  'attribution.holidays.cao.name',
+  'attribution.holidays.cao.provider',
+  'attribution.holidays.note',
+  // 050-star-chart（design.md「文言のキー（本 spec が足すもの、ja と en）」）。星座は IAU の略号の小文字、
+  // 恒星は契約の NAMED_STAR_HRS、地点は都道府県コード（i18n は star-catalog と Web を読めないので書き写す）
+  ...'and ant aps aqr aql ara ari aur boo cae cam cnc cvn cma cmi cap car cas cen cep cet cha cir col com cra crb crv crt cru cyg del dor dra equ eri for gem gru her hor hya hyi ind lac leo lmi lep lib lup lyn lyr men mic mon mus nor oct oph ori pav peg per phe pic psc psa pup pyx ret sge sgr sco scl sct ser sex tau tel tri tra tuc uma umi vel vir vol vul'
+    .split(' ')
+    .map((id) => `constellation.${id}`),
+  ...'424 2491 2326 5340 5459 5460 7001 1708 1713 2943 472 2061 5267 7557 4730 1457 6134 5056 2990 8728 7924 4853 3982'
+    .split(' ')
+    .map((hr) => `star.hr${hr}`),
+  ...Array.from({ length: 47 }, (_, i) => `place.capital.${String(i + 1).padStart(2, '0')}`),
+  'screen.star-chart.latitude',
+  'screen.star-chart.longitude',
+  'screen.star-chart.coordinates-hint',
+  'screen.star-chart.preset',
+  'screen.star-chart.preset-none',
+  'screen.star-chart.current-location',
+  'screen.star-chart.geolocation-failed',
+  'screen.star-chart.limit',
+  'screen.star-chart.limit.4',
+  'screen.star-chart.limit.5',
+  'screen.star-chart.limit.6-5',
+  'screen.star-chart.submit',
+  'screen.star-chart.url-invalid',
+  'screen.star-chart.invalid-datetime',
+  'screen.star-chart.invalid-latitude',
+  'screen.star-chart.invalid-longitude',
+  'sky.loading',
+  'sky.accuracy-unverified',
+  'sky.place.coordinates.ne',
+  'sky.place.coordinates.nw',
+  'sky.place.coordinates.se',
+  'sky.place.coordinates.sw',
+  'sky.place.named',
+  'attribution.star-chart.bsc.name',
+  'attribution.star-chart.bsc.provider',
+  'attribution.star-chart.d3-celestial.name',
+  'attribution.star-chart.d3-celestial.provider',
+  'attribution.star-chart.iau-wgsn.name',
+  'attribution.star-chart.iau-wgsn.provider',
+  'attribution.star-chart.naoj-constellations.name',
+  'attribution.star-chart.naoj-constellations.provider',
+  'attribution.star-chart.gsi.name',
+  'attribution.star-chart.gsi.provider',
+  'attribution.star-chart.horizons.name',
+  'attribution.star-chart.horizons.provider',
+  'attribution.star-chart.note',
 ];
-// Mock keys that later specs removed from messages/*.json because the product no longer uses them.
+// モック集から移したが、後の spec が文言を直したキー（「モック集と同じ文言」の検査から除く）
+const LATER_SPEC_CHANGED_KEYS: readonly string[] = [
+  // 050-star-chart：地点は緯度経度で指定する。BSC5 はパブリックドメインと書かない (1.4, 12.5)
+  'screen.star-chart.place-hint',
+  'screen.attribution.star-chart.body',
+];
+// モック集から移したが、後の spec が消したキー（どちらの検査でも、移したキーから除く）
 const LATER_SPEC_REMOVED_KEYS: readonly string[] = [
+  // 050-star-chart：「固定のサンプル」の注記は本物の星図では出さない (1.4)
+  'screen.star-chart.fixed-sample',
   // 060-auth-users (6.11, design.md "LoginView"): the mockups' notes that login and saving are not real
   'screen.login.mock-note',
   'screen.settings.mock-note',
@@ -62,6 +136,25 @@ const mock = { ja: readMockMessages('ja'), en: readMockMessages('en') };
 describe('messages/*.json moved from the mockups', () => {
   it('has the same key set in ja and en', () => {
     expect(Object.keys(product.en).sort()).toEqual(Object.keys(product.ja).sort());
+  });
+
+  it('keeps the keys a later spec rewrote, with new copy (050)', () => {
+    for (const lang of LANGS) {
+      for (const key of LATER_SPEC_CHANGED_KEYS) {
+        expect(mock[lang]).toHaveProperty([key]);
+        expect(product[lang][key], `${lang} ${key}`).toBeTruthy();
+        expect(product[lang][key], `${lang} ${key}`).not.toBe(mock[lang][key]);
+      }
+    }
+  });
+
+  it('drops the keys a later spec removed (050)', () => {
+    for (const lang of LANGS) {
+      for (const key of LATER_SPEC_REMOVED_KEYS) {
+        expect(mock[lang]).toHaveProperty([key]);
+        expect(product[lang]).not.toHaveProperty([key]);
+      }
+    }
   });
 
   it('drops the mock-only keys', () => {
@@ -93,7 +186,7 @@ describe('messages/*.json moved from the mockups', () => {
 
   it('keeps every moved key with the same copy as the mockups', () => {
     for (const lang of LANGS) {
-      const moved = Object.entries(mock[lang]).filter(([key]) => isKept(key));
+      const moved = Object.entries(mock[lang]).filter(([key]) => isKept(key) && !LATER_SPEC_CHANGED_KEYS.includes(key));
       expect(moved.length).toBeGreaterThan(600);
       for (const [key, copy] of moved) expect(product[lang][key], `${lang} ${key}`).toBe(copy);
     }

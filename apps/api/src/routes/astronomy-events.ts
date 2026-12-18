@@ -1,8 +1,10 @@
 // 天文の窓口（design.md「AstronomyRoute」）(4.3–4.5, 6.8, 8.1–8.5, 9.1–9.4)。/api/astronomy の下に置き、認証を求めない。
+// GET /sky は 050 の星図の空（050 の design.md「SkyRoute」）。
 // DB を使わず、要求ごとに @menehune/astro-core で計算する（キャッシュしない）。時刻の分への丸めと、
 // 日本時間の日付での期間の切り出しはこのルートだけが行う（Web は返った at と date をそのまま使う）
 import { zValidator } from '@hono/zod-validator';
 import {
+  computeSky,
   findEvents,
   findRiseSet,
   roundToMinute,
@@ -14,11 +16,12 @@ import {
   type AstroEventType,
   type BodyId,
   type BodyRiseSet,
+  type SkySnapshot,
 } from '@menehune/astro-core';
 import { Hono } from 'hono';
 import { ApiError, validationHook } from '../http/errors';
 import type { Logger } from '../http/logger';
-import { DEFAULT_RISE_SET_TIME_ZONE, eventsQuerySchema, parseKinds, riseSetQuerySchema } from './astronomy-schemas';
+import { DEFAULT_RISE_SET_TIME_ZONE, eventsQuerySchema, jstDateTimeToUtc, parseKinds, riseSetQuerySchema, skyQuerySchema } from './astronomy-schemas';
 
 /** 天文現象の期間の日付を読むタイムゾーン（日本時間） */
 const EVENTS_TIME_ZONE = 'Asia/Tokyo';
@@ -58,6 +61,13 @@ export interface RiseSetResponse {
   readonly timeZone: string;
   readonly sun: BodyRiseSetDto;
   readonly moon: BodyRiseSetDto;
+  readonly accuracy: { readonly verified: boolean };
+}
+
+/** GET /sky の応答（050 の design.md「SkyRoute」）。数値は丸めない */
+export interface SkyResponse extends SkySnapshot {
+  readonly observer: { readonly latitude: number; readonly longitude: number };
+  /** at の日本時間の年が、照合で確かめた範囲に入るか (050 の 11.3) */
   readonly accuracy: { readonly verified: boolean };
 }
 
@@ -126,6 +136,20 @@ export function astronomyEventsRoute({ logger }: { logger: Logger }) {
         sun: toBodyRiseSetDto(found.value.sun),
         moon: toBodyRiseSetDto(found.value.moon),
         accuracy: { verified: isVerifiedYears(yearOf(date), yearOf(date)) },
+      };
+      return c.json(body, 200);
+    })
+    .get('/sky', zValidator('query', skyQuerySchema, validationHook), (c) => {
+      const { at, lat, lon } = c.req.valid('query');
+      // 検証に通った at は必ず読める。高さは受け取らないので 0 m
+      const utc = jstDateTimeToUtc(at) ?? new Date(Number.NaN);
+      const found = computeSky(utc, { latitude: lat, longitude: lon, heightMeters: 0 });
+      // 検索の引数（日時と地点）はログに書かない（050 の design.md「Security Considerations」、050 の 3.4）
+      if (!found.ok) throw toApiError(found.error, logger, {});
+      const body: SkyResponse = {
+        ...found.value,
+        observer: { latitude: lat, longitude: lon },
+        accuracy: { verified: isVerifiedYears(yearOf(at), yearOf(at)) },
       };
       return c.json(body, 200);
     });

@@ -1,7 +1,7 @@
 // はみ出しの E2E（5.4、7.10）。モック集の layout-overflow.spec.mjs と同じ作り。
-// ページ × 言語 × テーマごとに 1 つのテスト（9 × 2 × 2 = 36）を作り、その中で 5 つの幅を
+// ページ × 言語 × テーマごとに 1 つのテスト（12 × 2 × 2 = 48）を作り、その中で 5 つの幅を
 // それぞれ開き直して（その幅の端末で開いたのと同じに）確かめる。幅 × 言語 × テーマの 20 通りを
-// 9 つのページで、合わせて 180 通り。ログインと設定は、未ログインと会員の両方の画面を見る
+// 12 のページで、合わせて 240 通り。ログインと設定は、未ログインと会員の両方の画面を見る
 // （060-auth-users の 5.3。会員の表示名は、ヘッダーで最も長くなる 30 文字にする）。
 // 幅ごとの失敗は soft assertion で集め、全部を報告する：
 //   1. ページが横にスクロールしない
@@ -18,11 +18,17 @@ const THEMES = ['light', 'dark'] as const;
 const HEIGHT = 900;
 // 表示名の上限（30 文字）ちょうどの、空白のない（途中で折り返せない）名前
 const LONGEST_DISPLAY_NAME = 'W'.repeat(30);
-const PAGES: { name: string; path: string; member?: boolean }[] = [
+// ready：あとから描かれる部分（Client で読み込む全天図など）。測る前に、これが見えるまで待つ
+// member：テスト専用のログインで会員として開く
+const PAGES: readonly { name: string; path: string; ready?: string; member?: boolean }[] = [
   { name: 'top', path: '/' },
   { name: 'attribution', path: '/attribution' },
   { name: 'privacy', path: '/privacy' },
   { name: 'astro-events', path: '/astro-events' },
+  { name: 'calendar', path: '/calendar' },
+  { name: 'day-detail', path: '/calendar/2027-03-20' },
+  // 050 の 13.2。夜の空（名前が多い）の条件に固定する
+  { name: 'star-chart', path: '/star-chart?at=2026-11-16T20:00&lat=35.6895&lon=139.6917', ready: 'main [role="img"] svg text[data-label]' },
   { name: 'not-found', path: '/no-such-page' },
   { name: 'login (guest)', path: '/login' },
   { name: 'login (member)', path: '/login', member: true },
@@ -50,6 +56,7 @@ for (const target of PAGES) {
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           // 会員の画面として描かれていることを確かめる（ヘッダーに表示名がある。狭い幅ではメニューの中で隠れている）
           if (target.member) await expect(page.locator('header')).toContainText(LONGEST_DISPLAY_NAME);
+          if (target.ready !== undefined) await expect(page.locator(target.ready).first()).toBeAttached();
           // フォントの読み込みと、そのあとの描画が落ち着くのを待ってから測る（モック集の settle と同じ）
           await page.evaluate(async () => {
             await document.fonts.ready;

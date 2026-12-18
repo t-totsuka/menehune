@@ -1,0 +1,240 @@
+{
+  "description": "暦象年表（国立天文台）の「月」の表の「正午月齢」（中央標準時 12h の月齢）の列を書き写したもの。値は表のまま（小数第 1 位）。page は PDF のページ",
+  "fetchedAt": "2026-12-12T09:57:31Z",
+  "samples": [
+    {
+      "date": "2021-01-01",
+      "moonAge": 17.4,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2021.pdf",
+      "page": 8
+    },
+    {
+      "date": "2021-01-13",
+      "moonAge": 29.4,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2021.pdf",
+      "page": 8
+    },
+    {
+      "date": "2021-01-14",
+      "moonAge": 0.9,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2021.pdf",
+      "page": 8
+    },
+    {
+      "date": "2021-01-15",
+      "moonAge": 1.9,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2021.pdf",
+      "page": 8
+    },
+    {
+      "date": "2021-07-01",
+      "moonAge": 20.7,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2021.pdf",
+      "page": 20
+    },
+    {
+      "date": "2021-07-09",
+      "moonAge": 28.7,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2021.pdf",
+      "page": 20
+    },
+    {
+      "date": "2021-07-10",
+      "moonAge": 0.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2021.pdf",
+      "page": 20
+    },
+    {
+      "date": "2021-07-15",
+      "moonAge": 5.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2021.pdf",
+      "page": 20
+    },
+    {
+      "date": "2024-01-01",
+      "moonAge": 19.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2024.pdf",
+      "page": 7
+    },
+    {
+      "date": "2024-01-11",
+      "moonAge": 29.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2024.pdf",
+      "page": 7
+    },
+    {
+      "date": "2024-01-12",
+      "moonAge": 0.6,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2024.pdf",
+      "page": 7
+    },
+    {
+      "date": "2024-01-15",
+      "moonAge": 3.6,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2024.pdf",
+      "page": 7
+    },
+    {
+      "date": "2024-07-01",
+      "moonAge": 24.6,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2024.pdf",
+      "page": 19
+    },
+    {
+      "date": "2024-07-05",
+      "moonAge": 28.6,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2024.pdf",
+      "page": 19
+    },
+    {
+      "date": "2024-07-06",
+      "moonAge": 0.2,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2024.pdf",
+      "page": 19
+    },
+    {
+      "date": "2024-07-15",
+      "moonAge": 9.2,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2024.pdf",
+      "page": 19
+    },
+    {
+      "date": "2025-01-01",
+      "moonAge": 1.2,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2025.pdf",
+      "page": 7
+    },
+    {
+      "date": "2025-01-15",
+      "moonAge": 15.2,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2025.pdf",
+      "page": 7
+    },
+    {
+      "date": "2025-01-29",
+      "moonAge": 29.2,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2025.pdf",
+      "page": 7
+    },
+    {
+      "date": "2025-01-30",
+      "moonAge": 0.6,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2025.pdf",
+      "page": 7
+    },
+    {
+      "date": "2025-07-01",
+      "moonAge": 5.7,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2025.pdf",
+      "page": 19
+    },
+    {
+      "date": "2025-07-15",
+      "moonAge": 19.7,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2025.pdf",
+      "page": 19
+    },
+    {
+      "date": "2025-07-24",
+      "moonAge": 28.7,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2025.pdf",
+      "page": 19
+    },
+    {
+      "date": "2025-07-25",
+      "moonAge": 0.3,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2025.pdf",
+      "page": 19
+    },
+    {
+      "date": "2026-01-01",
+      "moonAge": 12.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2026.pdf",
+      "page": 7
+    },
+    {
+      "date": "2026-01-15",
+      "moonAge": 26.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2026.pdf",
+      "page": 7
+    },
+    {
+      "date": "2026-01-18",
+      "moonAge": 29.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2026.pdf",
+      "page": 7
+    },
+    {
+      "date": "2026-01-19",
+      "moonAge": 0.3,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2026.pdf",
+      "page": 7
+    },
+    {
+      "date": "2026-07-01",
+      "moonAge": 16.0,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2026.pdf",
+      "page": 19
+    },
+    {
+      "date": "2026-07-14",
+      "moonAge": 29.0,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2026.pdf",
+      "page": 19
+    },
+    {
+      "date": "2026-07-15",
+      "moonAge": 0.7,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2026.pdf",
+      "page": 19
+    },
+    {
+      "date": "2027-01-01",
+      "moonAge": 23.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2027.pdf",
+      "page": 7
+    },
+    {
+      "date": "2027-01-07",
+      "moonAge": 29.1,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2027.pdf",
+      "page": 7
+    },
+    {
+      "date": "2027-01-08",
+      "moonAge": 0.3,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2027.pdf",
+      "page": 7
+    },
+    {
+      "date": "2027-01-15",
+      "moonAge": 7.3,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2027.pdf",
+      "page": 7
+    },
+    {
+      "date": "2027-07-01",
+      "moonAge": 26.3,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2027.pdf",
+      "page": 19
+    },
+    {
+      "date": "2027-07-04",
+      "moonAge": 29.3,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2027.pdf",
+      "page": 19
+    },
+    {
+      "date": "2027-07-05",
+      "moonAge": 1.0,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2027.pdf",
+      "page": 19
+    },
+    {
+      "date": "2027-07-15",
+      "moonAge": 11.0,
+      "source": "https://eco.mtk.nao.ac.jp/koyomi/cande/pdf/cande2027.pdf",
+      "page": 19
+    }
+  ]
+}
