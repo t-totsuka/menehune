@@ -9,6 +9,11 @@ export interface Page<T> {
   pageSize: number;
 }
 
+/** ページの番号を 1 以上の整数にそろえる（窓口が確かめるが、念のため 1 に倒す） */
+export function pageNumber(page: number): number {
+  return Number.isInteger(page) && page >= 1 ? page : 1;
+}
+
 /** 本文の冒頭の長さ（コードポイント） */
 export const EXCERPT_LENGTH = 120;
 

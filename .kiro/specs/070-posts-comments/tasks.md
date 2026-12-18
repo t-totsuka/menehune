@@ -156,7 +156,7 @@
   - _Depends: 2.3_
   - _Requirements: 1.4, 1.6, 1.8, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.3, 3.6, 3.8, 11.1, 11.3, 13.6_
 
-- [ ] 2.6 投稿の読み取り（詳細、新しい投稿、日ごと、自分の投稿）を作る
+- [x] 2.6 投稿の読み取り（詳細、新しい投稿、日ごと、自分の投稿）を作る
   - 詳細：投稿を表示の判定で分類する
     - 見られるとき：投稿、投稿者かどうか、ほかの人には一時非表示かどうか、コメントの木、コメントできるか、上限に達したかを返す
     - それ以外：状態だけを返す（本文、投稿者、対象日、コメントを含めない）
@@ -509,3 +509,4 @@
 - 2.3：checkQuota は呼ぶ側のトランザクション（READ COMMITTED）で、作成の INSERT と同じトランザクションで呼ぶ。行を作るときは、checkQuota に渡した now を createdAt に明示する（DB の now() とのずれで少なく数えないため）。advisory lock の鍵は (70001|70002, hashtext(memberId))
 - 2.4：Page<T>、excerpt()、EXCERPT_LENGTH（120 コードポイント）は posts/page.ts にある。visibility.ts に shownCommentsCondition()、noticeablePostsCondition()、isPostNoticeable() を足した。後のタスクは deleted_at や hidden_at の条件を直接書かず、これらを使う。addComment は、コメントを INSERT してから createFor を呼ぶ（createFor はコメントの行を読み、なければ投げる）
 - 2.5：PostStore のインタフェースは、2.6 と 2.7 が同じ型と createPostStore に読み取りとコメントのメソッドを足す。UUID_PATTERN が notice-store.ts と post-store.ts に重複しているので、2.6 で posts/page.ts などの共通の部品にまとめる。書き込みの条件（削除済みでない、本人）は表示の判定ではないので post-store.ts に直接書いてよい
+- 2.6：id の検査は posts/ids.ts の isUuid()、ページの番号は posts/page.ts の pageNumber() を使う。PostView、PostSummary、MyPostSummary、PostDetail は post-store.ts から書き出している。自分の投稿のコメントの件数は shownCommentsCondition() の SQL の count で数える（countShownComments は本番では使っていない）

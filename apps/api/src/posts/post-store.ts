@@ -1,18 +1,27 @@
 // 投稿のストア（design.md「PostStore」）：投稿とコメントの読み書き。
-// いまあるのは、投稿の作成、編集、削除（1.4、1.6、1.8、2.2〜2.7、3.3、3.6、3.8、11.1、11.3、13.6）。
-// 読み取り（readDetail、recent、byTargetDate、mine）とコメント（addComment、removeComment）は、
-// 同じ PostStore と createPostStore に、メソッドとして足していく（design.md の Service Interface の形にそろえる）。
+// いまあるのは、投稿の作成、編集、削除（1.4、1.6、1.8、2.2〜2.7、3.3、3.6、3.8、11.1、11.3、13.6）と、
+// 読み取り（詳細、新しい投稿、日ごと、自分の投稿。3.3〜3.5、4.*、6.1〜6.4、7.10、7.11、9.2、9.5、9.8、9.9、13.1、13.2）。
+// コメント（addComment、removeComment）は、同じ PostStore と createPostStore に、メソッドとして足していく
+// （design.md の Service Interface の形にそろえる）。
 // 書き込みの規則：
 //   - 本人であることは、書き込みの SQL の条件に author_id を入れて確かめる（確かめてから書くまでの間の競合を避ける）
 //   - 削除済みの投稿は、編集も削除もできない（「見つからない」）。一時非表示の自分の投稿は、編集と削除ができる（13.6）
 //   - 結果は WriteResult で返し、HTTP の誤りへの写しは窓口が行う
 //   - ログには操作の種類と id だけを出し、本文と表示名は出さない（design.md「Monitoring」）
-import { and, eq, isNull, posts, type Db } from '@menehune/db';
-import { checkPostBody, isAllowedTargetDate, todayInJst } from '@menehune/shared';
+// 読み取りの規則：
+//   - 見せてよいかは visibility.ts で決める。詳細は classifyPost、一覧と件数は visiblePostsCondition
+//   - 自分の投稿は表示の判定を通さずに本人の行をすべて返し、状態を postStatus で付ける（9.2）
+//   - 時刻は UTC の ISO 8601 で返す。本文の冒頭は 120 コードポイント（page.ts）
+import { and, asc, comments, count, desc, eq, inArray, isNull, posts, users, type Db, type SQL } from '@menehune/db';
+import { checkPostBody, isAllowedTargetDate, LIST_PAGE_SIZE, MAX_COMMENTS_PER_POST, RECENT_POSTS_LIMIT, todayInJst } from '@menehune/shared';
 import type { Member } from '../auth/members';
 import type { Logger } from '../http/logger';
+import { buildCommentTree, type CommentNode } from './comment-tree';
+import { isUuid } from './ids';
 import type { NoticeStore } from './notice-store';
+import { excerpt, pageNumber, type Page } from './page';
 import { checkQuota } from './quota';
+import { classifyPost, postStatus, shownCommentsCondition, visiblePostsCondition, type PostStatus, type Viewer } from './visibility';
 
 export interface PostInput {
   targetDate: string;
@@ -29,6 +38,47 @@ export type WriteResult<T> =
   | { ok: false; error: 'not-found' | 'forbidden' }
   | { ok: false; error: 'unavailable' | 'comment-limit' };
 
+export interface PostView {
+  id: string;
+  authorName: string;
+  targetDate: string;
+  body: string;
+  guestVisible: boolean;
+  createdAt: string; // UTC の ISO 8601
+  editedAt: string | null;
+}
+
+export interface PostSummary {
+  id: string;
+  authorName: string;
+  targetDate: string;
+  excerpt: string; // 本文の冒頭 120 コードポイント
+  guestVisible: boolean;
+  createdAt: string;
+}
+
+export interface MyPostSummary {
+  id: string;
+  targetDate: string;
+  excerpt: string | null; // 削除済みは null（3.3）
+  guestVisible: boolean;
+  status: PostStatus;
+  commentCount: number | null; // 削除済みは null（9.9）
+  createdAt: string;
+}
+
+export type PostDetail =
+  | {
+      status: 'visible';
+      post: PostView;
+      isAuthor: boolean;
+      hiddenForOthers: boolean; // 13.2
+      comments: CommentNode[];
+      canComment: boolean; // 会員で、一時非表示でなく、上限未満
+      commentLimitReached: boolean; // 7.11
+    }
+  | { status: 'members-only' | 'hidden' | 'deleted' };
+
 export interface PostStore {
   /** 本文と対象日を確かめ、回数を確かめてから、前後の空白を除いた本文で作る（1.4、1.6、1.8、11.1、11.3） */
   create(member: Member, input: PostInput, now: Date): Promise<WriteResult<{ id: string }>>;
@@ -36,6 +86,14 @@ export interface PostStore {
   update(member: Member, postId: string, input: PostInput, now: Date): Promise<WriteResult<{ id: string }>>;
   /** 本人の削除済みでない投稿に、削除の日時と理由 author を付ける。元に戻す操作は持たない（3.3、3.6、3.8、13.6） */
   remove(member: Member, postId: string, now: Date): Promise<WriteResult<null>>;
+  /** 存在しないか、id が uuid でなければ null（4.8）。見られなければ状態だけを返す（3.4、4.5、13.1） */
+  readDetail(postId: string, viewer: Viewer): Promise<PostDetail | null>;
+  /** 見られる投稿を、作った日時の新しい順に 10 件まで（6.1） */
+  recent(viewer: Viewer): Promise<PostSummary[]>;
+  /** 対象日がその日で見られる投稿を、作った日時の新しい順に 30 件ごと（6.2、6.3、6.4）。date は YYYY-MM-DD（窓口が確かめる） */
+  byTargetDate(date: string, page: number, viewer: Viewer): Promise<Page<PostSummary>>;
+  /** 本人の投稿をすべて、対象日の新しい順、作った日時の新しい順に 30 件ごと（9.2、9.3、9.5、9.8、9.9） */
+  mine(member: Member, page: number): Promise<Page<MyPostSummary>>;
 }
 
 export interface PostStoreDeps {
@@ -43,8 +101,6 @@ export interface PostStoreDeps {
   notices: NoticeStore;
   logger: Logger;
 }
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** 本文の検査の結果を、欄ごとの誤りに足す。通れば前後の空白を除いた本文を返す */
 function checkBodyInto(fields: FieldErrors, body: string): string | null {
@@ -77,6 +133,51 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
     return and(eq(posts.id, postId), eq(posts.authorId, member.id), isNull(posts.deletedAt));
   }
 
+  /** 一覧の 1 ページ：見られる投稿を、作った日時の新しい順に読み、同じ条件の件数を数える */
+  async function summaries(condition: SQL, limit: number, offset: number): Promise<PostSummary[]> {
+    const rows = await db
+      .select({
+        id: posts.id,
+        authorName: users.name,
+        targetDate: posts.targetDate,
+        body: posts.body,
+        guestVisible: posts.guestVisible,
+        createdAt: posts.createdAt,
+      })
+      .from(posts)
+      // 見られる投稿の投稿者はふつういる（退会すると投稿は削除済みになる）。念のため、いなくても行を落とさない
+      .leftJoin(users, eq(users.id, posts.authorId))
+      .where(condition)
+      .orderBy(desc(posts.createdAt), desc(posts.id))
+      .limit(limit)
+      .offset(offset);
+    return rows.map((row) => ({
+      id: row.id,
+      authorName: row.authorName ?? '',
+      targetDate: row.targetDate,
+      excerpt: excerpt(row.body ?? ''),
+      guestVisible: row.guestVisible,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  async function countPosts(condition: SQL | undefined): Promise<number> {
+    const [row] = await db.select({ total: count() }).from(posts).where(condition);
+    return row?.total ?? 0;
+  }
+
+  /** 投稿ごとの見せるコメントの数。そのページの投稿の id だけで集計する（9.8、design.md「Performance & Scalability」） */
+  async function shownCommentCounts(postIds: string[]): Promise<Map<string, number>> {
+    if (postIds.length === 0) return new Map();
+    // countShownComments と同じ数え方：見せるコメントの行を数え、削除済みや一時非表示のコメントの下の返信も数える
+    const rows = await db
+      .select({ postId: comments.postId, total: count() })
+      .from(comments)
+      .where(and(inArray(comments.postId, postIds), shownCommentsCondition()))
+      .groupBy(comments.postId);
+    return new Map(rows.map((row) => [row.postId, row.total]));
+  }
+
   return {
     async create(member, input, now) {
       const fields: FieldErrors = {};
@@ -102,7 +203,7 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
 
     async update(member, postId, input, now) {
       // uuid でない id は、存在しないのと同じに扱う（DB に渡すと型の誤りになるため）
-      if (!UUID_PATTERN.test(postId)) return { ok: false, error: 'not-found' };
+      if (!isUuid(postId)) return { ok: false, error: 'not-found' };
       const [current] = await db
         .select({ authorId: posts.authorId, targetDate: posts.targetDate, deletedAt: posts.deletedAt })
         .from(posts)
@@ -131,7 +232,7 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
     },
 
     async remove(member, postId, now) {
-      if (!UUID_PATTERN.test(postId)) return { ok: false, error: 'not-found' };
+      if (!isUuid(postId)) return { ok: false, error: 'not-found' };
       // 本文は消さずに残す。保持の期間を過ぎたら、定期的な処理が消す（3.7）。
       // すでに削除済みなら書き換えず not-found にする（最初の削除の日時と理由を保つ）
       const removed = await db
@@ -142,6 +243,122 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
       if (removed.length === 0) return { ok: false, error: await refusal(member, postId) };
       logger.info('post removed', { postId, memberId: member.id });
       return { ok: true, value: null };
+    },
+
+    async readDetail(postId, viewer) {
+      if (!isUuid(postId)) return null;
+      // 問い合わせは、投稿 1 行とコメントの行の 2 回（design.md「Performance & Scalability」）
+      const [row] = await db
+        .select({
+          id: posts.id,
+          authorId: posts.authorId,
+          authorName: users.name,
+          targetDate: posts.targetDate,
+          body: posts.body,
+          guestVisible: posts.guestVisible,
+          createdAt: posts.createdAt,
+          editedAt: posts.editedAt,
+          deletedAt: posts.deletedAt,
+          hiddenAt: posts.hiddenAt,
+        })
+        .from(posts)
+        .leftJoin(users, eq(users.id, posts.authorId))
+        .where(eq(posts.id, postId));
+      if (!row) return null;
+      const access = classifyPost(row, viewer);
+      // 見られなければ、本文、投稿者、対象日、コメントを含めない（4.5）
+      if (access !== 'visible') return { status: access };
+
+      const commentRows = await db
+        .select({
+          id: comments.id,
+          parentId: comments.parentId,
+          authorId: comments.authorId,
+          authorName: users.name,
+          body: comments.body,
+          createdAt: comments.createdAt,
+          deletedAt: comments.deletedAt,
+          hiddenAt: comments.hiddenAt,
+        })
+        .from(comments)
+        .leftJoin(users, eq(users.id, comments.authorId))
+        .where(eq(comments.postId, postId))
+        .orderBy(asc(comments.createdAt), asc(comments.id));
+      const viewerId = viewer.kind === 'member' ? viewer.memberId : null;
+      // 上限は、削除済みと一時非表示を含めた行の数で決める（7.11）
+      const commentLimitReached = commentRows.length >= MAX_COMMENTS_PER_POST;
+      const hiddenForOthers = row.hiddenAt !== null;
+      return {
+        status: 'visible',
+        post: {
+          id: row.id,
+          authorName: row.authorName ?? '',
+          targetDate: row.targetDate,
+          body: row.body ?? '',
+          guestVisible: row.guestVisible,
+          createdAt: row.createdAt.toISOString(),
+          editedAt: row.editedAt?.toISOString() ?? null,
+        },
+        isAuthor: viewerId !== null && row.authorId === viewerId,
+        hiddenForOthers,
+        comments: buildCommentTree(commentRows, viewerId),
+        // 一時非表示の投稿には、投稿者本人もコメントできない（13.3）
+        canComment: viewerId !== null && !hiddenForOthers && !commentLimitReached,
+        commentLimitReached,
+      };
+    },
+
+    async recent(viewer) {
+      return summaries(visiblePostsCondition(viewer), RECENT_POSTS_LIMIT, 0);
+    },
+
+    async byTargetDate(date, page, viewer) {
+      const current = pageNumber(page);
+      const condition = and(eq(posts.targetDate, date), visiblePostsCondition(viewer)) ?? visiblePostsCondition(viewer);
+      // 範囲を超えたページは、空の一覧と正しい総数を返す
+      const items = await summaries(condition, LIST_PAGE_SIZE, (current - 1) * LIST_PAGE_SIZE);
+      const total = await countPosts(condition);
+      return { items, total, page: current, pageSize: LIST_PAGE_SIZE };
+    },
+
+    async mine(member, page) {
+      const current = pageNumber(page);
+      // 表示の判定を通さず、削除済みと一時非表示を含めて本人の行をすべて返す（9.2）
+      const own = eq(posts.authorId, member.id);
+      const rows = await db
+        .select({
+          id: posts.id,
+          authorId: posts.authorId,
+          targetDate: posts.targetDate,
+          body: posts.body,
+          guestVisible: posts.guestVisible,
+          createdAt: posts.createdAt,
+          deletedAt: posts.deletedAt,
+          hiddenAt: posts.hiddenAt,
+        })
+        .from(posts)
+        .where(own)
+        .orderBy(desc(posts.targetDate), desc(posts.createdAt), desc(posts.id))
+        .limit(LIST_PAGE_SIZE)
+        .offset((current - 1) * LIST_PAGE_SIZE);
+      const total = await countPosts(own);
+      const counts = await shownCommentCounts(rows.filter((row) => row.deletedAt === null).map((row) => row.id));
+
+      const items = rows.map((row): MyPostSummary => {
+        const status = postStatus(row);
+        const deleted = status === 'deleted';
+        return {
+          id: row.id,
+          targetDate: row.targetDate,
+          // 削除済みは、本文の冒頭とコメントの件数を出さない（3.3、9.9）
+          excerpt: deleted || row.body === null ? null : excerpt(row.body),
+          guestVisible: row.guestVisible,
+          status,
+          commentCount: deleted ? null : (counts.get(row.id) ?? 0),
+          createdAt: row.createdAt.toISOString(),
+        };
+      });
+      return { items, total, page: current, pageSize: LIST_PAGE_SIZE };
     },
   };
 }

@@ -24,7 +24,8 @@ import {
 } from '@menehune/db';
 import { LIST_PAGE_SIZE, NOTICE_RETENTION_DAYS } from '@menehune/shared';
 import type { Member } from '../auth/members';
-import { excerpt, type Page } from './page';
+import { isUuid } from './ids';
+import { excerpt, pageNumber, type Page } from './page';
 import { isCommentShown, noticeablePostsCondition, shownCommentsCondition } from './visibility';
 
 export type NoticeKind = 'reply' | 'comment';
@@ -59,7 +60,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function toDate(value: unknown): Date | null {
   return value === null || value === undefined ? null : new Date(value as string);
 }
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** 一覧と件数に出すお知らせの条件。notices、comments、posts を結合した問い合わせで使う */
 function listedCondition(memberId: string, now: Date): SQL {
@@ -130,7 +130,7 @@ export function createNoticeStore(db: Db): NoticeStore {
     },
 
     async list(member, page, now) {
-      const current = Number.isInteger(page) && page >= 1 ? page : 1;
+      const current = pageNumber(page);
       const rows = await db
         .select({
           id: notices.id,
@@ -186,7 +186,7 @@ export function createNoticeStore(db: Db): NoticeStore {
 
     async markRead(member, noticeId) {
       // uuid でない id は、存在しないのと同じに扱う（DB に渡すと型の誤りになるため）
-      if (!UUID_PATTERN.test(noticeId)) return 'not-found';
+      if (!isUuid(noticeId)) return 'not-found';
       // 本人のお知らせだけ。既読のものは、最初に既読にした日時を保つ
       const updated = await db
         .update(notices)
