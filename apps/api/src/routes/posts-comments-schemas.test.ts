@@ -1,6 +1,13 @@
-// 投稿の窓口の入力のスキーマ（design.md「Data Contracts & Integration」）の単体テスト
+// 投稿とコメントの窓口の入力のスキーマ（design.md「Data Contracts & Integration」）の単体テスト
 import { describe, expect, it } from 'vitest';
-import { POST_BODY_INPUT_LIMIT, postInputSchema, postsByDateQuerySchema, postsPageQuerySchema } from './posts-comments-schemas';
+import {
+  COMMENT_BODY_INPUT_LIMIT,
+  POST_BODY_INPUT_LIMIT,
+  commentInputSchema,
+  postInputSchema,
+  postsByDateQuerySchema,
+  postsPageQuerySchema,
+} from './posts-comments-schemas';
 
 describe('postInputSchema', () => {
   const valid = { targetDate: '2026-06-15', body: '月がきれい', guestVisible: true };
@@ -48,5 +55,29 @@ describe('postsByDateQuerySchema', () => {
 
   it('日付がなければ拒む', () => {
     expect(postsByDateQuerySchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('commentInputSchema', () => {
+  const valid = { body: '返信です', parentId: null };
+
+  it('型の合う入力を通す。返信先は null か文字列。本文の中身（空白だけ、2,000 文字を超える）はここでは確かめない', () => {
+    expect(commentInputSchema.safeParse(valid).success).toBe(true);
+    expect(commentInputSchema.safeParse({ ...valid, parentId: '00000000-0000-4000-8000-000000000000' }).success).toBe(true);
+    expect(commentInputSchema.safeParse({ ...valid, body: '   ' }).success).toBe(true);
+    expect(commentInputSchema.safeParse({ ...valid, body: 'あ'.repeat(2_001) }).success).toBe(true);
+  });
+
+  it('生の本文が 4,000 文字ちょうどなら通し、超えたら数えずに拒む', () => {
+    expect(COMMENT_BODY_INPUT_LIMIT).toBe(4_000);
+    expect(commentInputSchema.safeParse({ ...valid, body: 'a'.repeat(4_000) }).success).toBe(true);
+    expect(commentInputSchema.safeParse({ ...valid, body: 'a'.repeat(4_001) }).success).toBe(false);
+  });
+
+  it('欄の型が違う、欄がないときは拒む', () => {
+    expect(commentInputSchema.safeParse({ body: 'x' }).success).toBe(false);
+    expect(commentInputSchema.safeParse({ ...valid, parentId: 1 }).success).toBe(false);
+    expect(commentInputSchema.safeParse({ ...valid, body: 1 }).success).toBe(false);
+    expect(commentInputSchema.safeParse({ ...valid, parentId: 'x'.repeat(101) }).success).toBe(false);
   });
 });

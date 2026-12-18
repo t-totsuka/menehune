@@ -46,3 +46,15 @@ export const postsByDateQuerySchema = z.object({
   date: z.string().refine(isCalendarDate),
   page: pageParam,
 });
+
+/** コメントの本文の生の入力の上限。これを超えたら、文字数を数えずに 400 にする（コメントの本文の上限 2,000 文字の 2 倍） */
+export const COMMENT_BODY_INPUT_LIMIT = 4_000;
+
+/** 返信先の id の生の入力の上限。uuid の形かはストアが確かめる（uuid でなければコメントできない状態にする） */
+const PARENT_ID_INPUT_LIMIT = 100;
+
+/** POST /api/posts/:id/comments の本文。返信でなければ parentId は null（7.2、7.4） */
+export const commentInputSchema = z.object({
+  body: z.string().max(COMMENT_BODY_INPUT_LIMIT),
+  parentId: z.string().max(PARENT_ID_INPUT_LIMIT).nullable(),
+});

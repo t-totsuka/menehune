@@ -249,7 +249,7 @@
   - _Depends: 2.5, 2.6_
   - _Requirements: 1.4, 1.6, 1.7, 1.8, 2.2, 2.3, 2.7, 3.3, 3.8, 4.1, 4.2, 4.5, 4.8, 6.1, 6.2, 6.3, 11.3_
 
-- [ ] 3.2 コメント、自分の投稿、お知らせの窓口を作る
+- [x] 3.2 コメント、自分の投稿、お知らせの窓口を作る
   - 窓口を作る：
     - コメントの作成（生の入力が 4,000 文字を超えたら拒む）と削除
     - 自分の投稿の一覧
@@ -515,3 +515,4 @@
 - 2.9：moderationFlags は呼ぶ側（090）のトランザクションで使う。すでに印のある行にもう一度付けると hidden_at は新しい now になる（最初の時刻が要るなら 090 で見直す）。削除済みの行にも付け外しできる
 - 2.10：startMaintenance のタイマーは unref 済み。stop() は動いている途中の回を待たないので、3.3 の SIGTERM の処理では stop() のあと runOnce() の Promise を待ってから DB を閉じるか、途中の回が失敗のログを出すのを受け入れる。ログは maintenance done { notices, posts, comments } と maintenance failed { err }
 - 3.1：postsCommentsRoute は deps.db.db からストア（notices、store）を作る。3.2 は同じ関数の中で使い、コメントの結果には別の写し方（unavailable と comment-limit は 409 conflict、quota は comment.error.quota）を作る。AppDeps.now は任意。ページの番号は postsPageQuerySchema。同じ now で作った投稿の並びは id の降順で決まるので、並びを確かめるテストでは時刻をずらす
+- 3.2：GET /api/me/notices/unread は、受け取りがオフなら { count: null } を返す（4.4 では null をリンクを出さない意味に扱う）。/me の GET は no-store。?page=0 は 400
