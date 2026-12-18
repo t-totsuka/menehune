@@ -70,3 +70,19 @@ export const VISIBILITY_CASES: readonly VisibilityCase[] = [
     expected: { guest: 'hidden', author: 'hidden', stranger: 'hidden' },
   },
 ];
+
+/** 削除と一時非表示の印の組み合わせ。コメントを見せるか（isCommentShown）と、投稿のお知らせを出すか（isPostNoticeable）に使う */
+export interface StateCase {
+  name: string;
+  deleted: boolean;
+  hidden: boolean;
+  /** 印がどちらもないときだけ true */
+  shown: boolean;
+}
+
+export const STATE_CASES: readonly StateCase[] = [
+  { name: '印なし', deleted: false, hidden: false, shown: true },
+  { name: '削除済み', deleted: true, hidden: false, shown: false },
+  { name: '一時非表示', deleted: false, hidden: true, shown: false },
+  { name: '削除済みで、一時非表示', deleted: true, hidden: true, shown: false },
+];

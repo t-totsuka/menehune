@@ -1,8 +1,8 @@
 // 表示の判定（design.md「Visibility」）の行の分類を確かめる。
 // SQL の条件は、同じ fixture で visibility.int.test.ts が確かめる
 import { describe, expect, it } from 'vitest';
-import { VIEWER_KEYS, VISIBILITY_CASES, type ViewerKey } from './visibility.fixture';
-import { classifyPost, isCommentShown, postStatus, type PostVisibilityRow, type Viewer } from './visibility';
+import { STATE_CASES, VIEWER_KEYS, VISIBILITY_CASES, type ViewerKey } from './visibility.fixture';
+import { classifyPost, isCommentShown, isPostNoticeable, postStatus, type PostVisibilityRow, type Viewer } from './visibility';
 
 const AUTHOR_ID = '00000000-0000-4000-8000-000000000001';
 const STRANGER_ID = '00000000-0000-4000-8000-000000000002';
@@ -70,5 +70,21 @@ describe('isCommentShown', () => {
     expect(isCommentShown({ deletedAt: AT, hiddenAt: null })).toBe(false);
     expect(isCommentShown({ deletedAt: null, hiddenAt: AT })).toBe(false);
     expect(isCommentShown({ deletedAt: AT, hiddenAt: AT })).toBe(false);
+  });
+});
+
+describe('isCommentShown と isPostNoticeable（fixture）', () => {
+  for (const c of STATE_CASES) {
+    it(`${c.name}のコメントを見せるか、投稿のお知らせを出すかは ${c.shown} (8.4, 10.15, 13.4)`, () => {
+      const row = { deletedAt: c.deleted ? AT : null, hiddenAt: c.hidden ? AT : null };
+      expect(isCommentShown(row)).toBe(c.shown);
+      expect(isPostNoticeable(row)).toBe(c.shown);
+    });
+  }
+
+  it('一時非表示の自分の投稿は、投稿者に visible でも、お知らせは出さない (10.15)', () => {
+    const row: PostVisibilityRow = { authorId: AUTHOR_ID, guestVisible: true, deletedAt: null, hiddenAt: AT };
+    expect(classifyPost(row, viewerOf('author'))).toBe('visible');
+    expect(isPostNoticeable(row)).toBe(false);
   });
 });

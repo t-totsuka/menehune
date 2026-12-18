@@ -118,7 +118,7 @@
   - _Depends: 1.2_
   - _Requirements: 11.1, 11.2, 11.3, 11.5_
 
-- [ ] 2.4 お知らせのストアを作る
+- [x] 2.4 お知らせのストアを作る
   - コメント 1 件について、受け取る人を多くても 1 人に決めてお知らせを作る
     - 返信なら、返信先の筆者に作る
     - 直接のコメントなら、投稿者に作る
@@ -507,3 +507,4 @@
 - 2.1：一覧は `.where(and(ほかの条件, visiblePostsCondition(viewer)))` で使う。SQL の型は `@menehune/db` の `type SQL`。投稿者が null の一時非表示の投稿は、だれにも hidden
 - 2.2：深さ 7 以上の removed の節も、親が shown なら replyTo に member が付く（design の文字どおり）。CommentTreeView で removed の節の replyTo を出すかを決める。countShownComments は行だけを数えるので、投稿ごとの生の行を渡せる
 - 2.3：checkQuota は呼ぶ側のトランザクション（READ COMMITTED）で、作成の INSERT と同じトランザクションで呼ぶ。行を作るときは、checkQuota に渡した now を createdAt に明示する（DB の now() とのずれで少なく数えないため）。advisory lock の鍵は (70001|70002, hashtext(memberId))
+- 2.4：Page<T>、excerpt()、EXCERPT_LENGTH（120 コードポイント）は posts/page.ts にある。visibility.ts に shownCommentsCondition()、noticeablePostsCondition()、isPostNoticeable() を足した。後のタスクは deleted_at や hidden_at の条件を直接書かず、これらを使う。addComment は、コメントを INSERT してから createFor を呼ぶ（createFor はコメントの行を読み、なければ投げる）

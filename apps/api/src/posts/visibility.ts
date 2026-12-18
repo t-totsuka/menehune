@@ -1,13 +1,13 @@
 // 表示の判定（design.md「Visibility」）。投稿とコメントを閲覧者に見せてよいかを決める、ただ 1 つの場所。
 // 同じ規則を 2 つの形で持つ。どちらも同じ fixture のテストで確かめる（visibility.fixture.ts）。
-//   - 行の分類（classifyPost）：詳細と、個別の判定に使う
-//   - SQL の条件（visiblePostsCondition）：一覧と件数の WHERE に使う
+//   - 行の分類（classifyPost、isCommentShown、isPostNoticeable）：詳細と、個別の判定に使う
+//   - SQL の条件（visiblePostsCondition、shownCommentsCondition、noticeablePostsCondition）：一覧と件数の WHERE に使う
 // 規則：
 //   - 削除済み → だれにも見せない（3.3、3.4）
 //   - 一時非表示 → 投稿者にだけ見せる（13.1、13.2）。印が外れたら、もとの公開範囲に戻る（13.5）
 //   - 会員だけに公開 → 会員にだけ見せる（4.1、4.2）
 // 投稿者本人の一覧（自分の投稿）は、この判定を通さずに本人の行をすべて返し、状態の文字を postStatus で付ける（9.2）
-import { and, eq, isNull, or, posts, type SQL } from '@menehune/db';
+import { and, comments, eq, isNull, or, posts, type SQL } from '@menehune/db';
 
 /** 閲覧者：未ログインか、会員か */
 export type Viewer = { kind: 'guest' } | { kind: 'member'; memberId: string };
@@ -77,4 +77,24 @@ export function postStatus(row: PostVisibilityRow): PostStatus {
 /** コメントの本文と書いた人を見せてよいか（削除済みと一時非表示は見せない。8.4、13.4） */
 export function isCommentShown(row: { deletedAt: Date | null; hiddenAt: Date | null }): boolean {
   return row.deletedAt === null && row.hiddenAt === null;
+}
+
+/** isCommentShown の SQL の形。一覧と件数の WHERE に使う（comments を問い合わせに含めること） */
+export function shownCommentsCondition(): SQL {
+  return allOf(isNull(comments.deletedAt), isNull(comments.hiddenAt));
+}
+
+/**
+ * 投稿についてのお知らせを、一覧と件数に出してよいか（10.15）。
+ * visiblePostsCondition とちがい、一時非表示の投稿は、投稿者本人あてでも除く。
+ * 詳細では、投稿者は一時非表示の自分の投稿を見られる（13.2）が、お知らせからはその投稿へ導かない。
+ * 会員だけに公開の投稿は除かない（お知らせを受け取るのは会員だけのため）
+ */
+export function isPostNoticeable(row: { deletedAt: Date | null; hiddenAt: Date | null }): boolean {
+  return row.deletedAt === null && row.hiddenAt === null;
+}
+
+/** isPostNoticeable の SQL の形（posts を問い合わせに含めること） */
+export function noticeablePostsCondition(): SQL {
+  return allOf(isNull(posts.deletedAt), isNull(posts.hiddenAt));
 }
