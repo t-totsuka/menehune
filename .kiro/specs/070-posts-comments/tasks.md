@@ -27,7 +27,7 @@
     - 絵文字の数え方
   - _Requirements: 1.4, 1.5, 1.6, 2.3, 2.4, 2.5, 3.7, 6.5, 6.6, 7.3, 7.8, 7.11, 10.14, 11.1, 11.2, 12.4_
 
-- [ ] 1.2 (P) 投稿、コメント、お知らせの表と、構造の変更を作る
+- [x] 1.2 (P) 投稿、コメント、お知らせの表と、構造の変更を作る
   - 設計の Physical Data Model のとおりに 3 つの表を定義する
   - posts の検査の制約：
     - 削除の日時と理由が、両方あるか両方ないか
@@ -502,3 +502,4 @@
 
 ## Implementation Notes
 - 1.1：テストで 1 つのパスだけを走らせるときは `pnpm exec vitest run <path>`（`pnpm test -- <path>` は絞り込まない）。分解した結合文字はテストで `\u` の形で書く（ツールが NFC に直すため）
+- 1.2：制約の名前：posts_body_check、posts_deletion_check、comments_deletion_check、comments_parent_fk（別の投稿のコメントへの返信は 23503）、notices_recipient_id_comment_id_unique（23505）。posts.target_date は mode 'string'（'YYYY-MM-DD' の文字列で読み書きする）。返信先の複合の FK は ON DELETE NO ACTION
