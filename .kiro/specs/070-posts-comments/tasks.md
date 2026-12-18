@@ -73,7 +73,7 @@
   - _Requirements: 1.12, 5.8, 9.13, 14.1, 14.2, 14.3, 14.4, 14.5_
 
 - [ ] 2. API：表示の判定、木、回数、ストア、退会、保守
-- [ ] 2.1 (P) 表示の判定を 1 か所に作る
+- [x] 2.1 (P) 表示の判定を 1 か所に作る
   - 投稿の行と閲覧者から、詳細の状態（見られる、会員だけ、一時非表示、削除済み）を決める分類を作る。優先の順は「削除済み → 他人の一時非表示 → 未ログインへの会員だけ → 見られる」。一時非表示の自分の投稿は「見られる」にする
   - 一覧と件数の条件（SQL）を作る。除くもの：
     - 削除済み
@@ -504,3 +504,4 @@
 - 1.1：テストで 1 つのパスだけを走らせるときは `pnpm exec vitest run <path>`（`pnpm test -- <path>` は絞り込まない）。分解した結合文字はテストで `\u` の形で書く（ツールが NFC に直すため）
 - 1.2：制約の名前：posts_body_check、posts_deletion_check、comments_deletion_check、comments_parent_fk（別の投稿のコメントへの返信は 23503）、notices_recipient_id_comment_id_unique（23505）。posts.target_date は mode 'string'（'YYYY-MM-DD' の文字列で読み書きする）。返信先の複合の FK は ON DELETE NO ACTION
 - 1.3：後続の画面が使うキーは、辞書の 070 の区画と import-mock-messages.test.ts の LATER_SPEC_KEYS にある。古いモックのキー screen.post-edit.target-date-hint と target-date-error は使わず、post.target-date-range と post.error.target-date を使う。「削除されたコメント」は comment.removed（moderation.comment-deleted ではない）。退会の確かめの文面（account.withdraw.confirm-body）も、本文を保存する方針に合わせた
+- 2.1：一覧は `.where(and(ほかの条件, visiblePostsCondition(viewer)))` で使う。SQL の型は `@menehune/db` の `type SQL`。投稿者が null の一時非表示の投稿は、だれにも hidden
