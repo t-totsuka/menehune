@@ -137,7 +137,7 @@
   - _Depends: 2.1_
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.8, 10.10, 10.12, 10.14, 10.15_
 
-- [ ] 2.5 投稿の作成、編集、削除を作る
+- [x] 2.5 投稿の作成、編集、削除を作る
   - 作成：本文と対象日を共有の規則で確かめ、回数を確かめてから、前後の空白を除いた本文を保存する
   - 編集：本人の削除済みでない投稿だけを編集できる。一時非表示でも編集できる
     - 対象日を変えたときだけ、範囲を確かめる
@@ -508,3 +508,4 @@
 - 2.2：深さ 7 以上の removed の節も、親が shown なら replyTo に member が付く（design の文字どおり）。CommentTreeView で removed の節の replyTo を出すかを決める。countShownComments は行だけを数えるので、投稿ごとの生の行を渡せる
 - 2.3：checkQuota は呼ぶ側のトランザクション（READ COMMITTED）で、作成の INSERT と同じトランザクションで呼ぶ。行を作るときは、checkQuota に渡した now を createdAt に明示する（DB の now() とのずれで少なく数えないため）。advisory lock の鍵は (70001|70002, hashtext(memberId))
 - 2.4：Page<T>、excerpt()、EXCERPT_LENGTH（120 コードポイント）は posts/page.ts にある。visibility.ts に shownCommentsCondition()、noticeablePostsCondition()、isPostNoticeable() を足した。後のタスクは deleted_at や hidden_at の条件を直接書かず、これらを使う。addComment は、コメントを INSERT してから createFor を呼ぶ（createFor はコメントの行を読み、なければ投げる）
+- 2.5：PostStore のインタフェースは、2.6 と 2.7 が同じ型と createPostStore に読み取りとコメントのメソッドを足す。UUID_PATTERN が notice-store.ts と post-store.ts に重複しているので、2.6 で posts/page.ts などの共通の部品にまとめる。書き込みの条件（削除済みでない、本人）は表示の判定ではないので post-store.ts に直接書いてよい
