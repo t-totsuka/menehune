@@ -106,7 +106,7 @@
   - _Boundary: CommentTree_
   - _Requirements: 7.7, 7.8, 7.9, 7.10, 8.5, 8.6, 8.7, 9.8, 12.2, 13.4_
 
-- [ ] 2.3 (P) 会員ごとの作成の回数の制限を作る
+- [x] 2.3 (P) 会員ごとの作成の回数の制限を作る
   - トランザクションの中で、会員と種類（投稿、コメント）ごとの advisory lock を取り、直近 1 時間に作った行を、削除済みも含めて数える
   - 上限は、投稿 10 件、コメント 60 件。数えるのは作成だけにし、編集と削除は数えない
   - 上限のときは、窓の中でいちばん古い行が窓から出るまでの秒数（1 以上）を返す
@@ -506,3 +506,4 @@
 - 1.3：後続の画面が使うキーは、辞書の 070 の区画と import-mock-messages.test.ts の LATER_SPEC_KEYS にある。古いモックのキー screen.post-edit.target-date-hint と target-date-error は使わず、post.target-date-range と post.error.target-date を使う。「削除されたコメント」は comment.removed（moderation.comment-deleted ではない）。退会の確かめの文面（account.withdraw.confirm-body）も、本文を保存する方針に合わせた
 - 2.1：一覧は `.where(and(ほかの条件, visiblePostsCondition(viewer)))` で使う。SQL の型は `@menehune/db` の `type SQL`。投稿者が null の一時非表示の投稿は、だれにも hidden
 - 2.2：深さ 7 以上の removed の節も、親が shown なら replyTo に member が付く（design の文字どおり）。CommentTreeView で removed の節の replyTo を出すかを決める。countShownComments は行だけを数えるので、投稿ごとの生の行を渡せる
+- 2.3：checkQuota は呼ぶ側のトランザクション（READ COMMITTED）で、作成の INSERT と同じトランザクションで呼ぶ。行を作るときは、checkQuota に渡した now を createdAt に明示する（DB の now() とのずれで少なく数えないため）。advisory lock の鍵は (70001|70002, hashtext(memberId))
