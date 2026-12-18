@@ -208,7 +208,7 @@
   - _Depends: 2.2, 2.4_
   - _Requirements: 12.1, 12.2, 12.3, 12.5, 12.6_
 
-- [ ] 2.9 (P) 一時非表示の印を書く入口を作る
+- [x] 2.9 (P) 一時非表示の印を書く入口を作る
   - 090 がトランザクションの中で呼ぶ入口として、投稿とコメントの一時非表示の印を付け外しする関数を作る。対象がなければ「見つからない」を返す
   - 完了状態：結合テストで次を確かめる
     - 投稿に印を付けると、ほかの人の一覧と詳細から消え、投稿者には「ほかの人には一時非表示」付きで見え、コメントを受け付けない
@@ -512,3 +512,4 @@
 - 2.6：id の検査は posts/ids.ts の isUuid()、ページの番号は posts/page.ts の pageNumber() を使う。PostView、PostSummary、MyPostSummary、PostDetail は post-store.ts から書き出している。自分の投稿のコメントの件数は shownCommentsCondition() の SQL の count で数える（countShownComments は本番では使っていない）
 - 2.7：コメントの作成のロックの順は、投稿の行（FOR UPDATE）→ 会員の advisory lock → 返信先のコメント（FOR SHARE）。removeComment は投稿の状態を見ない（削除済みや一時非表示の投稿の下でも、自分のコメントは消せる）。ログは comment created と comment removed に { commentId, postId, memberId }
 - 2.8：postsWithdrawalStep は deleted_at に DB の now()（トランザクションの開始の時刻）を使い、ログは出さない（060 の withdraw が member withdrawn を出す）。3.3 で server.ts につなぐとき、test-support.ts の testAppDeps の withdrawalSteps にも入れるかを決める
+- 2.9：moderationFlags は呼ぶ側（090）のトランザクションで使う。すでに印のある行にもう一度付けると hidden_at は新しい now になる（最初の時刻が要るなら 090 で見直す）。削除済みの行にも付け外しできる
