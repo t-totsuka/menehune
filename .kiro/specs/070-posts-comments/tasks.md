@@ -85,7 +85,7 @@
   - _Depends: 1.2_
   - _Requirements: 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 6.6, 9.2, 9.7, 13.1, 13.2, 13.5_
 
-- [ ] 2.2 (P) コメントの木を組み立てる純粋な関数を作る
+- [x] 2.2 (P) コメントの木を組み立てる純粋な関数を作る
   - 1 つの投稿のコメントの行から木を作る。同じ親の子の並び：古い順で、同じ日時なら id の順
   - 見せないコメント（削除済み、一時非表示）の扱い：
     - 見せる子孫があれば、本文と書いた人を持たない「削除された」節にする
@@ -505,3 +505,4 @@
 - 1.2：制約の名前：posts_body_check、posts_deletion_check、comments_deletion_check、comments_parent_fk（別の投稿のコメントへの返信は 23503）、notices_recipient_id_comment_id_unique（23505）。posts.target_date は mode 'string'（'YYYY-MM-DD' の文字列で読み書きする）。返信先の複合の FK は ON DELETE NO ACTION
 - 1.3：後続の画面が使うキーは、辞書の 070 の区画と import-mock-messages.test.ts の LATER_SPEC_KEYS にある。古いモックのキー screen.post-edit.target-date-hint と target-date-error は使わず、post.target-date-range と post.error.target-date を使う。「削除されたコメント」は comment.removed（moderation.comment-deleted ではない）。退会の確かめの文面（account.withdraw.confirm-body）も、本文を保存する方針に合わせた
 - 2.1：一覧は `.where(and(ほかの条件, visiblePostsCondition(viewer)))` で使う。SQL の型は `@menehune/db` の `type SQL`。投稿者が null の一時非表示の投稿は、だれにも hidden
+- 2.2：深さ 7 以上の removed の節も、親が shown なら replyTo に member が付く（design の文字どおり）。CommentTreeView で removed の節の replyTo を出すかを決める。countShownComments は行だけを数えるので、投稿ごとの生の行を渡せる
