@@ -1,19 +1,22 @@
 // 投稿のストア（design.md「PostStore」）：投稿とコメントの読み書き。
 // いまあるのは、投稿の作成、編集、削除（1.4、1.6、1.8、2.2〜2.7、3.3、3.6、3.8、11.1、11.3、13.6）と、
 // 読み取り（詳細、新しい投稿、日ごと、自分の投稿。3.3〜3.5、4.*、6.1〜6.4、7.10、7.11、9.2、9.5、9.8、9.9、13.1、13.2）。
-// コメント（addComment、removeComment）は、同じ PostStore と createPostStore に、メソッドとして足していく
-// （design.md の Service Interface の形にそろえる）。
+// コメントの作成と削除（7.2、7.3、7.5、7.11、7.13、8.2、8.4、8.8、10.1、10.2、11.2、11.3、11.5、13.3）。
+// コメントの編集の操作は持たない（8.2）。
 // 書き込みの規則：
 //   - 本人であることは、書き込みの SQL の条件に author_id を入れて確かめる（確かめてから書くまでの間の競合を避ける）
 //   - 削除済みの投稿は、編集も削除もできない（「見つからない」）。一時非表示の自分の投稿は、編集と削除ができる（13.6）
 //   - 結果は WriteResult で返し、HTTP の誤りへの写しは窓口が行う
 //   - ログには操作の種類と id だけを出し、本文と表示名は出さない（design.md「Monitoring」）
+// コメントの作成の規則（design.md「コメントを送る」）：
+//   - トランザクションの中で投稿の行を FOR UPDATE で取り、回数 → 投稿の状態 → 返信先 → 件数の順に確かめる
+//   - どれかに当たれば書き込まずに戻す。お知らせは同じトランザクションで作り、失敗すればコメントも保存しない
 // 読み取りの規則：
 //   - 見せてよいかは visibility.ts で決める。詳細は classifyPost、一覧と件数は visiblePostsCondition
 //   - 自分の投稿は表示の判定を通さずに本人の行をすべて返し、状態を postStatus で付ける（9.2）
 //   - 時刻は UTC の ISO 8601 で返す。本文の冒頭は 120 コードポイント（page.ts）
 import { and, asc, comments, count, desc, eq, inArray, isNull, posts, users, type Db, type SQL } from '@menehune/db';
-import { checkPostBody, isAllowedTargetDate, LIST_PAGE_SIZE, MAX_COMMENTS_PER_POST, RECENT_POSTS_LIMIT, todayInJst } from '@menehune/shared';
+import { checkCommentBody, checkPostBody, isAllowedTargetDate, LIST_PAGE_SIZE, MAX_COMMENTS_PER_POST, RECENT_POSTS_LIMIT, todayInJst } from '@menehune/shared';
 import type { Member } from '../auth/members';
 import type { Logger } from '../http/logger';
 import { buildCommentTree, type CommentNode } from './comment-tree';
@@ -21,7 +24,7 @@ import { isUuid } from './ids';
 import type { NoticeStore } from './notice-store';
 import { excerpt, pageNumber, type Page } from './page';
 import { checkQuota } from './quota';
-import { classifyPost, postStatus, shownCommentsCondition, visiblePostsCondition, type PostStatus, type Viewer } from './visibility';
+import { classifyPost, isCommentShown, postStatus, shownCommentsCondition, visiblePostsCondition, type PostStatus, type Viewer } from './visibility';
 
 export interface PostInput {
   targetDate: string;
@@ -94,6 +97,15 @@ export interface PostStore {
   byTargetDate(date: string, page: number, viewer: Viewer): Promise<Page<PostSummary>>;
   /** 本人の投稿をすべて、対象日の新しい順、作った日時の新しい順に 30 件ごと（9.2、9.3、9.5、9.8、9.9） */
   mine(member: Member, page: number): Promise<Page<MyPostSummary>>;
+  /**
+   * 投稿か、同じ投稿の見せる状態のコメントに、前後の空白を除いた本文でコメントを作り、同じトランザクションでお知らせを作る。
+   * 本文の誤りは invalid、投稿が存在しなければ not-found、回数の上限は quota、
+   * 投稿が見られないか削除済みか一時非表示（投稿者本人でも）、返信先が合わなければ unavailable、500 件に達していれば comment-limit
+   * （7.2、7.3、7.5、7.11、7.13、10.1、10.2、11.2、11.3、13.3）
+   */
+  addComment(member: Member, postId: string, input: { body: string; parentId: string | null }, now: Date): Promise<WriteResult<{ id: string }>>;
+  /** 本人の削除済みでないコメントに、削除の日時と理由 author を付け、投稿の id を返す（8.4、8.8、11.5） */
+  removeComment(member: Member, commentId: string, now: Date): Promise<WriteResult<{ postId: string }>>;
 }
 
 export interface PostStoreDeps {
@@ -359,6 +371,82 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
         };
       });
       return { items, total, page: current, pageSize: LIST_PAGE_SIZE };
+    },
+
+    async addComment(member, postId, input, now) {
+      const checked = checkCommentBody(input.body);
+      if (!checked.ok) return { ok: false, error: 'invalid', fields: { body: checked.reason } };
+      if (!isUuid(postId)) return { ok: false, error: 'not-found' };
+      const { parentId } = input;
+
+      // お知らせの作成で投げたら、トランザクションごと戻り、コメントも残らない
+      const result = await db.transaction(async (tx): Promise<WriteResult<{ id: string }>> => {
+        // 投稿の行を取って、状態の確かめから保存までの間に、削除や一時非表示や件数が変わらないようにする
+        const [post] = await tx
+          .select({ authorId: posts.authorId, guestVisible: posts.guestVisible, deletedAt: posts.deletedAt, hiddenAt: posts.hiddenAt })
+          .from(posts)
+          .where(eq(posts.id, postId))
+          .for('update');
+        if (!post) return { ok: false, error: 'not-found' };
+
+        // 1. 回数（11.2、11.3）
+        const quota = await checkQuota(tx, member.id, 'comment', now);
+        if (!quota.ok) return { ok: false, error: 'quota', retryAfterSeconds: quota.retryAfterSeconds };
+
+        // 2. 投稿の状態：見られて、削除済みでも一時非表示でもないこと。一時非表示は投稿者本人でも受け付けない（7.13、13.3）
+        const viewer: Viewer = { kind: 'member', memberId: member.id };
+        if (classifyPost(post, viewer) !== 'visible' || post.hiddenAt !== null) return { ok: false, error: 'unavailable' };
+
+        // 3. 返信先：同じ投稿のコメントで、見せる状態であること（7.5、7.13）。
+        //    返信先の行を FOR SHARE で読み、確かめてから保存するまでの間に、返信先が削除されないようにする
+        if (parentId !== null) {
+          if (!isUuid(parentId)) return { ok: false, error: 'unavailable' };
+          const [parent] = await tx
+            .select({ postId: comments.postId, deletedAt: comments.deletedAt, hiddenAt: comments.hiddenAt })
+            .from(comments)
+            .where(eq(comments.id, parentId))
+            .for('share');
+          if (!parent || parent.postId !== postId || !isCommentShown(parent)) return { ok: false, error: 'unavailable' };
+        }
+
+        // 4. 件数：削除済みと一時非表示を含めた行の数が 500 件未満であること（7.11）
+        const [counted] = await tx.select({ total: count() }).from(comments).where(eq(comments.postId, postId));
+        if ((counted?.total ?? 0) >= MAX_COMMENTS_PER_POST) return { ok: false, error: 'comment-limit' };
+
+        // 作った日時は、回数を数えた now にそろえる（DB の now() とずれて、少なく数えないため）
+        const [row] = await tx
+          .insert(comments)
+          .values({ postId, parentId, authorId: member.id, body: checked.value, createdAt: now })
+          .returning({ id: comments.id });
+        if (!row) throw new Error('comment not created');
+        // createFor はコメントの行を読むので、INSERT のあとで呼ぶ（10.1〜10.5）
+        await deps.notices.createFor(tx, { id: row.id, postId, parentId, authorId: member.id });
+        return { ok: true, value: { id: row.id } };
+      });
+      if (result.ok) logger.info('comment created', { commentId: result.value.id, postId, memberId: member.id });
+      return result;
+    },
+
+    async removeComment(member, commentId, now) {
+      if (!isUuid(commentId)) return { ok: false, error: 'not-found' };
+      // 本文は消さずに残す。すでに削除済みなら書き換えず not-found にする（最初の削除の日時と理由を保つ）。
+      // 本人であることは、書き込みの条件に author_id を入れて確かめる（8.8）
+      const [removed] = await db
+        .update(comments)
+        .set({ deletedAt: now, deletionReason: 'author' })
+        .where(and(eq(comments.id, commentId), eq(comments.authorId, member.id), isNull(comments.deletedAt)))
+        .returning({ postId: comments.postId });
+      if (!removed) {
+        const [row] = await db
+          .select({ authorId: comments.authorId, deletedAt: comments.deletedAt })
+          .from(comments)
+          .where(eq(comments.id, commentId));
+        // 存在しないか削除済みなら not-found、ほかの会員のコメントなら forbidden
+        if (!row || row.deletedAt !== null) return { ok: false, error: 'not-found' };
+        return { ok: false, error: row.authorId === member.id ? 'not-found' : 'forbidden' };
+      }
+      logger.info('comment removed', { commentId, postId: removed.postId, memberId: member.id });
+      return { ok: true, value: { postId: removed.postId } };
     },
   };
 }

@@ -175,7 +175,7 @@
   - _Depends: 2.1, 2.2_
   - _Requirements: 3.3, 3.4, 3.5, 4.1, 4.2, 4.5, 4.6, 4.7, 4.8, 6.1, 6.2, 6.3, 6.4, 7.10, 7.11, 9.2, 9.3, 9.5, 9.8, 9.9, 13.1, 13.2_
 
-- [ ] 2.7 コメントの作成と削除を作る
+- [x] 2.7 コメントの作成と削除を作る
   - 作成：トランザクションの中で、投稿の行を `FOR UPDATE` で取り、次の順に確かめる。そのあとで保存し、同じトランザクションでお知らせを作る
     1. 回数
     2. 投稿が見られて、削除済みでも一時非表示でもないこと
@@ -510,3 +510,4 @@
 - 2.4：Page<T>、excerpt()、EXCERPT_LENGTH（120 コードポイント）は posts/page.ts にある。visibility.ts に shownCommentsCondition()、noticeablePostsCondition()、isPostNoticeable() を足した。後のタスクは deleted_at や hidden_at の条件を直接書かず、これらを使う。addComment は、コメントを INSERT してから createFor を呼ぶ（createFor はコメントの行を読み、なければ投げる）
 - 2.5：PostStore のインタフェースは、2.6 と 2.7 が同じ型と createPostStore に読み取りとコメントのメソッドを足す。UUID_PATTERN が notice-store.ts と post-store.ts に重複しているので、2.6 で posts/page.ts などの共通の部品にまとめる。書き込みの条件（削除済みでない、本人）は表示の判定ではないので post-store.ts に直接書いてよい
 - 2.6：id の検査は posts/ids.ts の isUuid()、ページの番号は posts/page.ts の pageNumber() を使う。PostView、PostSummary、MyPostSummary、PostDetail は post-store.ts から書き出している。自分の投稿のコメントの件数は shownCommentsCondition() の SQL の count で数える（countShownComments は本番では使っていない）
+- 2.7：コメントの作成のロックの順は、投稿の行（FOR UPDATE）→ 会員の advisory lock → 返信先のコメント（FOR SHARE）。removeComment は投稿の状態を見ない（削除済みや一時非表示の投稿の下でも、自分のコメントは消せる）。ログは comment created と comment removed に { commentId, postId, memberId }
