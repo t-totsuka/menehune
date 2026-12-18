@@ -234,7 +234,7 @@
   - _Requirements: 3.7, 10.14, 12.4_
 
 - [ ] 3. API：窓口とつなぎ込み
-- [ ] 3.1 投稿の窓口を作り、API のアプリにつなぐ
+- [x] 3.1 投稿の窓口を作り、API のアプリにつなぐ
   - 入力の zod スキーマを作る。対象日、本文（生の入力が 20,000 文字を超えたら数えずに拒む）、公開範囲、ページの番号（1 以上、既定 1）を確かめる
   - 投稿の窓口を作る：新しい投稿、日ごとの一覧、詳細、作成、編集、削除
   - すべての窓口に会員のミドルウェアを使い、変更の窓口に同じ origin の確かめと会員の要求を付ける
@@ -514,3 +514,4 @@
 - 2.8：postsWithdrawalStep は deleted_at に DB の now()（トランザクションの開始の時刻）を使い、ログは出さない（060 の withdraw が member withdrawn を出す）。3.3 で server.ts につなぐとき、test-support.ts の testAppDeps の withdrawalSteps にも入れるかを決める
 - 2.9：moderationFlags は呼ぶ側（090）のトランザクションで使う。すでに印のある行にもう一度付けると hidden_at は新しい now になる（最初の時刻が要るなら 090 で見直す）。削除済みの行にも付け外しできる
 - 2.10：startMaintenance のタイマーは unref 済み。stop() は動いている途中の回を待たないので、3.3 の SIGTERM の処理では stop() のあと runOnce() の Promise を待ってから DB を閉じるか、途中の回が失敗のログを出すのを受け入れる。ログは maintenance done { notices, posts, comments } と maintenance failed { err }
+- 3.1：postsCommentsRoute は deps.db.db からストア（notices、store）を作る。3.2 は同じ関数の中で使い、コメントの結果には別の写し方（unavailable と comment-limit は 409 conflict、quota は comment.error.quota）を作る。AppDeps.now は任意。ページの番号は postsPageQuerySchema。同じ now で作った投稿の並びは id の降順で決まるので、並びを確かめるテストでは時刻をずらす
