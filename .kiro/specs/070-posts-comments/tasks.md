@@ -218,7 +218,7 @@
   - _Depends: 2.7_
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5_
 
-- [ ] 2.10 (P) 保持の期間を過ぎたものを消す定期的な処理を作る
+- [x] 2.10 (P) 保持の期間を過ぎたものを消す定期的な処理を作る
   - 1 回の実行で、次を行う
     - 作ってから 90 日を過ぎたお知らせを消す
     - 削除から 180 日を過ぎた投稿とコメントの本文を null にする
@@ -513,3 +513,4 @@
 - 2.7：コメントの作成のロックの順は、投稿の行（FOR UPDATE）→ 会員の advisory lock → 返信先のコメント（FOR SHARE）。removeComment は投稿の状態を見ない（削除済みや一時非表示の投稿の下でも、自分のコメントは消せる）。ログは comment created と comment removed に { commentId, postId, memberId }
 - 2.8：postsWithdrawalStep は deleted_at に DB の now()（トランザクションの開始の時刻）を使い、ログは出さない（060 の withdraw が member withdrawn を出す）。3.3 で server.ts につなぐとき、test-support.ts の testAppDeps の withdrawalSteps にも入れるかを決める
 - 2.9：moderationFlags は呼ぶ側（090）のトランザクションで使う。すでに印のある行にもう一度付けると hidden_at は新しい now になる（最初の時刻が要るなら 090 で見直す）。削除済みの行にも付け外しできる
+- 2.10：startMaintenance のタイマーは unref 済み。stop() は動いている途中の回を待たないので、3.3 の SIGTERM の処理では stop() のあと runOnce() の Promise を待ってから DB を閉じるか、途中の回が失敗のログを出すのを受け入れる。ログは maintenance done { notices, posts, comments } と maintenance failed { err }
