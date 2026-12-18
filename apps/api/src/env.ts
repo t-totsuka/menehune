@@ -49,6 +49,9 @@ function splitList(value: string): string[] {
     .filter((entry) => entry !== '');
 }
 
+/** テスト専用のログインを有効にできる NODE_ENV */
+const TEST_LOGIN_NODE_ENVS: ReadonlySet<string> = new Set(['development', 'test']);
+
 const parseOriginList = (value: string): readonly string[] => [...new Set(splitList(value).map(parseOrigin))];
 
 export const apiEnvSchema = z.object({
@@ -79,9 +82,9 @@ export const apiEnvSchema = z.object({
     .string()
     .default('')
     .transform((value): ReadonlySet<string> => new Set(splitList(value))),
-  /** テスト専用のログイン（E2E 用）。既定は無効。本番では有効にできない */
+  /** テスト専用のログイン（E2E 用）。既定は無効。NODE_ENV が development か test のときだけ有効にできる */
   AUTH_TEST_LOGIN: z.enum(['enabled', 'disabled']).default('disabled'),
-  /** 実行の環境。production のときテスト専用のログインを有効にできない */
+  /** 実行の環境。development と test のほか（未設定も含む）では、テスト専用のログインを有効にできない */
   NODE_ENV: z.string().optional(),
 })
   .overwrite((env) => ({
@@ -90,11 +93,12 @@ export const apiEnvSchema = z.object({
   }))
   .superRefine(
     (env, ctx) => {
-      if (env.NODE_ENV === 'production' && env.AUTH_TEST_LOGIN === 'enabled') {
+      // 設定を忘れた本番で開かないよう、許す環境を列挙する（未設定や production では止める）
+      if (env.AUTH_TEST_LOGIN === 'enabled' && !TEST_LOGIN_NODE_ENVS.has(env.NODE_ENV ?? '')) {
         ctx.addIssue({
           code: 'custom',
           path: ['AUTH_TEST_LOGIN'],
-          message: 'the test-only login must not be enabled when NODE_ENV=production',
+          message: 'the test-only login can be enabled only when NODE_ENV is development or test',
         });
       }
     },

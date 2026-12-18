@@ -120,7 +120,7 @@ describe('apiEnvSchema', () => {
     });
 
     it('AUTH_TEST_LOGIN は enabled か disabled だけ', () => {
-      expect(apiEnvSchema.parse({ ...VALID, AUTH_TEST_LOGIN: 'enabled' }).AUTH_TEST_LOGIN).toBe('enabled');
+      expect(apiEnvSchema.parse({ ...VALID, NODE_ENV: 'test', AUTH_TEST_LOGIN: 'enabled' }).AUTH_TEST_LOGIN).toBe('enabled');
       expect(failedVariables({ ...VALID, AUTH_TEST_LOGIN: 'yes' })).toEqual(['AUTH_TEST_LOGIN']);
     });
 
@@ -129,10 +129,20 @@ describe('apiEnvSchema', () => {
       expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'production', AUTH_TEST_LOGIN: 'disabled' }).success).toBe(true);
       expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'production' }).success).toBe(true);
       expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'development', AUTH_TEST_LOGIN: 'enabled' }).success).toBe(true);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'test', AUTH_TEST_LOGIN: 'enabled' }).success).toBe(true);
       // ほかの変数の誤りがあっても、この誤りも出す
       expect(
         failedVariables({ ...VALID, NODE_ENV: 'production', AUTH_TEST_LOGIN: 'enabled', BETTER_AUTH_SECRET: undefined }).sort(),
       ).toEqual(['AUTH_TEST_LOGIN', 'BETTER_AUTH_SECRET']);
+    });
+
+    it.each([
+      ['NODE_ENV がない', undefined],
+      ['NODE_ENV が staging の', 'staging'],
+      ['NODE_ENV が空の', ''],
+    ])('%sときにテスト専用のログインを有効にすると、AUTH_TEST_LOGIN の名前で止まる（開発とテストのときだけ許す）', (_label, nodeEnv) => {
+      expect(failedVariables({ ...VALID, NODE_ENV: nodeEnv, AUTH_TEST_LOGIN: 'enabled' })).toEqual(['AUTH_TEST_LOGIN']);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: nodeEnv }).success).toBe(true);
     });
   });
 });

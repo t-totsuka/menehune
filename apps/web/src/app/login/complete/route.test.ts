@@ -60,6 +60,12 @@ describe('GET /login/complete', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('戻り先に ASCII 以外の文字があっても、エンコードした Location で 303 で移す（5.6）', async () => {
+    const res = await complete('/search?q=日本');
+    expect(res.status).toBe(303);
+    expect(res.headers.get('location')).toBe('/search?q=%E6%97%A5%E6%9C%AC');
+  });
+
   it('HTTPS で届いた要求なら、言語の Cookie に Secure を付ける', async () => {
     const res = await complete('/settings', { headers: { 'x-forwarded-proto': 'https' } });
     expect(localeCookie(res)).toMatch(/Secure/i);

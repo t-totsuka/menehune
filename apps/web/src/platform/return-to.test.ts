@@ -28,6 +28,16 @@ describe('safeReturnPath', () => {
     expect(safeReturnPath(raw)).toBeNull();
   });
 
+  it('ASCII 以外の文字は、パーセントエンコードした形で返す（Location ヘッダーに入れられるように）', () => {
+    expect(safeReturnPath('/日本?q=東京#見出し')).toBe('/%E6%97%A5%E6%9C%AC?q=%E6%9D%B1%E4%BA%AC#%E8%A6%8B%E5%87%BA%E3%81%97');
+    // すでにエンコードした形は変えない
+    expect(safeReturnPath('/%E6%97%A5?q=%E6%9D%B1')).toBe('/%E6%97%A5?q=%E6%9D%B1');
+  });
+
+  it('正規化したパスを返す', () => {
+    expect(safeReturnPath('/a/../settings')).toBe('/settings');
+  });
+
   it.each([null, undefined])('%j は null', (raw) => {
     expect(safeReturnPath(raw)).toBeNull();
   });

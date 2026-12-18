@@ -1,6 +1,6 @@
 // テスト専用のログインの Better Auth のプラグイン（design.md「TestLoginPlugin」）。
 // Google に接続せずに、本番と同じ作成（作成の前のフック）とセッションの処理で会員としてログインする（E2E と結合テスト）。
-// 登録するのは AUTH_TEST_LOGIN=enabled のときだけ（better-auth.ts）。本番の NODE_ENV で有効にすると環境変数の検査で起動しない
+// 登録するのは AUTH_TEST_LOGIN=enabled のときだけ（better-auth.ts）。NODE_ENV が development か test でなければ、有効にすると環境変数の検査で起動しない
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthEndpoint } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';

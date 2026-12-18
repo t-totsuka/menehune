@@ -7,7 +7,10 @@ const BASE_ORIGIN = 'http://return-to.invalid';
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 
-/** 「/」で始まり「//」「/\」で始まらない、制御文字を含まない、/login と /login/ の下でないパスだけを返す */
+/**
+ * 「/」で始まり「//」「/\」で始まらない、制御文字を含まない、/login と /login/ の下でないパスだけを返す。
+ * 返すのは正規化してパーセントエンコードした形（ASCII だけ）。Location ヘッダーにそのまま入れられる
+ */
 export function safeReturnPath(raw: string | null | undefined): string | null {
   if (typeof raw !== 'string' || !raw.startsWith('/')) return null;
   if (raw.startsWith('//') || raw.startsWith('/\\')) return null;
@@ -21,7 +24,7 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
   if (url.origin !== BASE_ORIGIN) return null;
   // 「/./login」や「/a/../login」も、正規化したパスで比べて拒む
   if (url.pathname === LOGIN_PATH || url.pathname.startsWith(`${LOGIN_PATH}/`)) return null;
-  return raw;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /** ログインの画面への URL。戻り先が安全なら `next` に入れる（5.6） */

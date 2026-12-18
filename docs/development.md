@@ -87,7 +87,7 @@ docker compose ps                                                    # api と w
 
 `AUTH_TEST_LOGIN=enabled` のとき、Google を通さずに、決めた sub と名前で会員としてログインする窓口を開きます。E2E が使います（ローカルの `.env.example` は `enabled`）。
 
-- **本番では有効にしません**。`NODE_ENV=production` のときに `enabled` にすると、API は `AUTH_TEST_LOGIN` の名前を出して起動を止めます。
+- **本番では有効にしません**。有効にできるのは `NODE_ENV` が `development` か `test` のときだけです。それ以外（未設定や `production`）で `enabled` にすると、API は `AUTH_TEST_LOGIN` の名前を出して起動を止めます。compose の api は `NODE_ENV=development` で動きます。
 - 本番の `.env` では、`AUTH_TEST_LOGIN` を書かないか `disabled` にします。
 
 #### 手動のログインの確認
