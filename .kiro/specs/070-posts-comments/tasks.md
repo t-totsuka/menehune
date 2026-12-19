@@ -478,7 +478,7 @@
   - _Requirements: 10.8, 10.9, 10.10, 10.11, 10.12, 10.13, 10.16, 10.17, 10.18_
 
 - [ ] 6. 検証：E2E と、既存の検査の更新
-- [ ] 6.1 投稿とコメントの E2E を作る
+- [x] 6.1 投稿とコメントの E2E を作る
   - テスト専用のログインで、毎回別の会員を作る。対象日は、実行ごとに翌年の別の日付を選ぶ
   - シナリオ：
     - 会員 A が会員だけに公開で投稿する。未ログインでは、トップと日の詳細に出ず、詳細はログインの案内になる。ログインすると詳細に戻る
@@ -529,3 +529,4 @@
 - 5.5：/posts/new と /posts/[id]/edit のページのテストは各ページの隣の page.test.tsx にある（Pages.test.tsx ではない）。PostForm は today をサーバのページ（todayInJst）から受け取る。編集は status visible かつ isAuthor のときだけ開き（自分の一時非表示の投稿も含む）、読み取りの失敗は 404 でなく alert にする。対象日を変えない編集は範囲を確かめない（2.4）。
 - 5.6：e2e/layout.spec.ts の PENDING にまだ /my-posts が残っている（6.2 で外す）。お知らせの節（section#notices、h2 tabIndex -1、notices-hint）は MyPostsView が持ち、見出しの ref は出していない。5.7 で NoticeSection の usePagedList に headingRef が要るなら、見出しを NoticeSection へ移すか MyPostsView に ref を足す。Pages.test.tsx は loadMyPosts も mock している（recent.mine）。loadNotices の mock は横に足す。PENDING_ROUTES は /admin だけになった。
 - 5.7：お知らせの見出しと説明の行と section#notices は NoticeSection が持つ（MyPostsView は配置だけ）。noticeDestination(notice) と MARK_READ_WAIT_MS は NoticeItem.tsx から出している。「返信を見る」のあとはヘッダーの未読の件数は次の読み直しまで古いまま（10.13 は「すべて既読」だけを求める）。E2E ではこれを前提に確かめる。Pages.test.tsx は loadNotices も mock している（recent.notices）。
+- 6.1：CommentNode.depth は 1 から（最上位は data-depth="1"）。e2e/helpers/posts.ts に createPostViaApi、createCommentViaApi、pickEmptyDateNextYear（投稿のない翌年の日付を選ぶ）がある。1 人の会員の投稿は 1 時間に 10 件まで。
