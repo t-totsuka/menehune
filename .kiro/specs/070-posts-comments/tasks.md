@@ -273,7 +273,7 @@
   - _Requirements: 3.7, 10.14, 12.1, 12.4, 12.6_
 
 - [ ] 4. Web：基盤の部品と読み取り
-- [ ] 4.1 (P) ページ送りの部品とフックを作る
+- [x] 4.1 (P) ページ送りの部品とフックを作る
   - 部品：範囲の文字（「31〜60件目 / 全75件」）、前へ、次へ、すべてのページ番号を、名前の付いた navigation で出す。件数がページの件数以下なら何も描かない
   - フック：1 ページ目はサーバの描画の値を使い、2 ページ目からはブラウザで読む
     - ページを変えたら、見出しにフォーカスを移す
@@ -517,3 +517,4 @@
 - 3.1：postsCommentsRoute は deps.db.db からストア（notices、store）を作る。3.2 は同じ関数の中で使い、コメントの結果には別の写し方（unavailable と comment-limit は 409 conflict、quota は comment.error.quota）を作る。AppDeps.now は任意。ページの番号は postsPageQuerySchema。同じ now で作った投稿の並びは id の降順で決まるので、並びを確かめるテストでは時刻をずらす
 - 3.2：GET /api/me/notices/unread は、受け取りがオフなら { count: null } を返す（4.4 では null をリンクを出さない意味に扱う）。/me の GET は no-store。?page=0 は 400
 - 3.3：test-support.ts の testAppDeps も withdrawalSteps に postsWithdrawalStep を持つ（server.ts と同じ一覧）。後続の spec が退会の手順を足すときは両方に足す。止める順は apps/api/src/shutdown.ts の createShutdown（maintenance.stop → server.close → db.close → exit）
+- 4.1：Web の Loaded<T> と Page<T> は components/pager/types.ts にある（components/pager は features を読めないため）。features/posts-comments/load.ts はここから import する。Pager の label は訳した文字を渡す。headingRef の見出しには tabIndex={-1} を付ける。読み込み中と失敗の読み上げは、使う側（DayPosts、MyPostList、NoticeSection）で決める

@@ -1,0 +1,47 @@
+/* ページ送り。モック集の .mk-pager を移した。範囲の文字の下に、前へ、ページ番号、次へを 1 行に並べ、
+   狭い幅では折り返す（横に流さない）。いまのページは aria-current、太字、太い枠で示す（色だけに頼らない）。
+   押せない「前へ」「次へ」は文字を残し、点線の枠にする。値はトークンだけを使う */
+.pager {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.range {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step,
+.page {
+  background-color: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+  padding-inline: var(--space-sm);
+}
+
+.page {
+  min-width: calc(var(--space-md) * 2.5);
+}
+
+.page[aria-current="page"] {
+  border-width: var(--border-width-thick);
+  font-weight: var(--font-weight-bold);
+  cursor: default;
+}
+
+.step:disabled {
+  border-style: dashed;
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
