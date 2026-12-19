@@ -81,7 +81,7 @@ describe('usePagedList (6.3, 9.3, 9.4, 10.13)', () => {
     expect(range()).toBe('31〜60件目 / 全75件');
     expect(screen.getByRole('button', { name: '2 ページ目' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByTestId('status').textContent).toBe('idle');
-    expect(document.activeElement).toBe(heading());
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
     expect(window.location.href).toBe(href);
 
     fireEvent.click(screen.getByRole('button', { name: '次へ' }));

@@ -1,0 +1,41 @@
+/* 投稿の一覧の 1 件（モックアップの .mk-post-card に合わせる）。長い語や URL は欄の幅で折り返す。
+   値はトークンだけを使う */
+.card {
+  display: grid;
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.link {
+  font-weight: var(--font-weight-bold);
+}
+
+.excerpt {
+  margin: 0;
+}
+
+/* 投稿者と公開範囲 */
+.meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

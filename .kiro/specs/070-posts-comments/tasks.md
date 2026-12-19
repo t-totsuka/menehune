@@ -333,7 +333,7 @@
   - _Depends: 3.2_
   - _Requirements: 10.6, 10.7, 10.19_
 
-- [ ] 4.5 (P) 一覧の 1 件、公開範囲のアイコン、削除の確かめの部品を作る
+- [x] 4.5 (P) 一覧の 1 件、公開範囲のアイコン、削除の確かめの部品を作る
   - 一覧の 1 件：投稿者の表示名、対象日、本文の冒頭、公開範囲の文字、詳細への導線
   - 公開範囲のアイコン：地球と錠前の SVG に、読み上げ用の名前とマウスを載せたときの説明を付ける。フォーカスはしない
   - 削除の確かめ：開いたら確かめのボタンにフォーカスを置き、閉じたら元のボタンに戻す。元に戻せないことを示す
@@ -521,3 +521,4 @@
 - 4.2：PostBody（'use client'、{ body }）は投稿とコメントの両方の本文に使う。リンクは同じタブで開く（target を付けない）。linkify の時間のテストは線形の確かめで、perf {要件} の予算のテストではない（PERF_SKIP の対象にしない）
 - 4.3：Web の型（PostDetail、PostSummary、MyPostSummary、NoticeView、NoticesPage、PostInput、MutationResult）は client-api.ts から読む（AppType から導いている）。client-api.ts は 'use client' でなく、next/headers を読まない（クライアントの部品から使える）。load.ts は next/headers を読むのでサーバの部品だけで使う。2 ページ目からの読み取りは client-api.ts の loadDayPostsPage、loadMyPostsPage、loadNoticesPage を usePagedList の load に渡す
 - 4.4：ヘッダーの未読の件数は platform/notices.ts が getServerApiClient で直接読む（1.5 秒で打ち切る）。実在の会員で SiteHeader を描くテストで global の fetch を差し替えるときは、/api/me/notices/unread にも答える（ViewerSession.test.tsx の answerAs のように）
+- 4.5：4.5: ConfirmDialog は自分でトリガーのボタンを描く（props: triggerLabel, triggerAriaLabel?, title, body, confirmLabel, onConfirm, disabled?）。onConfirm は投げずに結果を返し、失敗の表示は呼ぶ側が dialog の外に出す（投げると console.error だけになる）。dialog を使う部品のテストは HTMLDialogElement.prototype に showModal/close を足す。VisibilityIcon は凡例の横では decorative を使う。PostCard の導線の名前は screen.post-detail.page-title、postDetailPath(id) を PostCard.tsx から出している。
