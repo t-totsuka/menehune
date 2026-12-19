@@ -36,8 +36,8 @@ describe('getViewer', () => {
   });
 });
 
-describe('差し込み口の既定の実装', () => {
-  it('getUnreadNoticeCount は常に「機能なし」の null（posts-comments が引き継ぐ）', async () => {
+describe('お知らせの差し込み口', () => {
+  it('getUnreadNoticeCount は、会員を読めなければ（セッションが終わった）リンクを出さない null（件数は notices.test.ts）', async () => {
     expect(await getUnreadNoticeCount({ kind: 'member', displayName: 'Hoku', isAdmin: false })).toBeNull();
   });
 });

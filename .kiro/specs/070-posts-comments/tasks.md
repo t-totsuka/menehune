@@ -322,7 +322,7 @@
   - _Depends: 3.2_
   - _Requirements: 1.7, 1.10, 2.8, 3.9, 4.5, 5.7, 6.9, 7.4, 7.14, 9.11, 10.10, 10.12, 10.18, 11.4_
 
-- [ ] 4.4 (P) ヘッダーの未読の件数の差し込み口を実装する
+- [x] 4.4 (P) ヘッダーの未読の件数の差し込み口を実装する
   - 未ログインなら、何も出さない
   - 会員の受け取りの設定がオフなら、何も出さない
   - 会員なら、件数の窓口を 1.5 秒で打ち切って読む
@@ -520,3 +520,4 @@
 - 4.1：Web の Loaded<T> と Page<T> は components/pager/types.ts にある（components/pager は features を読めないため）。features/posts-comments/load.ts はここから import する。Pager の label は訳した文字を渡す。headingRef の見出しには tabIndex={-1} を付ける。読み込み中と失敗の読み上げは、使う側（DayPosts、MyPostList、NoticeSection）で決める
 - 4.2：PostBody（'use client'、{ body }）は投稿とコメントの両方の本文に使う。リンクは同じタブで開く（target を付けない）。linkify の時間のテストは線形の確かめで、perf {要件} の予算のテストではない（PERF_SKIP の対象にしない）
 - 4.3：Web の型（PostDetail、PostSummary、MyPostSummary、NoticeView、NoticesPage、PostInput、MutationResult）は client-api.ts から読む（AppType から導いている）。client-api.ts は 'use client' でなく、next/headers を読まない（クライアントの部品から使える）。load.ts は next/headers を読むのでサーバの部品だけで使う。2 ページ目からの読み取りは client-api.ts の loadDayPostsPage、loadMyPostsPage、loadNoticesPage を usePagedList の load に渡す
+- 4.4：ヘッダーの未読の件数は platform/notices.ts が getServerApiClient で直接読む（1.5 秒で打ち切る）。実在の会員で SiteHeader を描くテストで global の fetch を差し替えるときは、/api/me/notices/unread にも答える（ViewerSession.test.tsx の answerAs のように）

@@ -29,7 +29,15 @@ const MEMBER = {
   settings: { defaultGuestVisible: true, defaultLocationPrecision: 'municipality', replyNotices: true },
 };
 
-const fetchMock = vi.fn<typeof fetch>(async () => Response.json({ member: MEMBER }));
+/** 会員を返す応答。ヘッダーの未読の件数（/api/me/notices/unread）には 0 件を返す */
+function answerAs(member: typeof MEMBER): typeof fetch {
+  return async (input) =>
+    String(input instanceof Request ? input.url : input).includes('/api/me/notices/unread')
+      ? Response.json({ count: 0 })
+      : Response.json({ member });
+}
+
+const fetchMock = vi.fn<typeof fetch>(answerAs(MEMBER));
 
 beforeEach(() => {
   request.cookie = '';
@@ -39,7 +47,7 @@ beforeEach(() => {
 
 afterEach(() => {
   fetchMock.mockReset();
-  fetchMock.mockImplementation(async () => Response.json({ member: MEMBER }));
+  fetchMock.mockImplementation(answerAs(MEMBER));
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -88,7 +96,7 @@ describe('セッションの Cookie がある', () => {
   });
 
   it('管理者なら、メインメニューに管理を足す', async () => {
-    fetchMock.mockImplementation(async () => Response.json({ member: { ...MEMBER, isAdmin: true } }));
+    fetchMock.mockImplementation(answerAs({ ...MEMBER, isAdmin: true }));
     await renderShell();
     const nav = within(header()).getByRole('navigation', { name: 'メインメニュー' });
     expect(within(nav).getByRole('link', { name: '管理' }).getAttribute('href')).toBe('/admin');
