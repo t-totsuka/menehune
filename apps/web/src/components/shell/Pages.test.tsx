@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate, loadMessages, type MessageKey } from '@menehune/i18n';
 import type { AlmanacData, MonthEventsData } from '../../features/almanac-calendar/load';
 import type { EventsData, LoadResult, RiseSetData } from '../../features/astronomy-events/load';
-import type { Loaded, MyPostSummary, Page as PostPage, PostDetail, PostSummary } from '../../features/posts-comments/load';
+import type { Loaded, MyPostSummary, NoticesPage, Page as PostPage, PostDetail, PostSummary } from '../../features/posts-comments/load';
 import type { Viewer } from '../../platform/viewer';
 import type { SkyData } from '../../features/star-chart/load';
 import type { StarChartInitial } from '../../features/star-chart/StarChart';
@@ -48,12 +48,17 @@ const recent = vi.hoisted(() => ({
   detail: null as Loaded<PostDetail> | null,
   // 自分の投稿の 1 ページ目（null は 0 件）
   mine: null as Loaded<PostPage<MyPostSummary>> | null,
+  // お知らせの 1 ページ目（null は 0 件）
+  notices: null as Loaded<NoticesPage> | null,
 }));
 vi.mock('../../features/posts-comments/load', () => ({
   loadRecentPosts: vi.fn(async () => recent.result),
   loadDayPosts: vi.fn(async () => recent.day ?? { ok: true, data: { items: [], total: 0, page: 1, pageSize: 30 } }),
   loadPostDetail: vi.fn(async () => recent.detail),
   loadMyPosts: vi.fn(async () => recent.mine ?? { ok: true, data: { items: [], total: 0, page: 1, pageSize: 30 } }),
+  loadNotices: vi.fn(
+    async () => recent.notices ?? { ok: true, data: { items: [], total: 0, page: 1, pageSize: 30, unread: 0, receiving: true } },
+  ),
 }));
 // ログイン状態（日の詳細の「投稿する」）。既定は未ログイン
 const viewer = vi.hoisted(() => ({ value: { kind: 'guest' } as Viewer }));
@@ -780,9 +785,11 @@ describe('自分の投稿のページ（070 の 9.1, 9.11, 9.12, 9.13）', () =>
 
   afterEach(async () => {
     recent.mine = null;
+    recent.notices = null;
     viewer.value = { kind: 'guest' };
-    const { loadMyPosts } = await import('../../features/posts-comments/load');
+    const { loadMyPosts, loadNotices } = await import('../../features/posts-comments/load');
     vi.mocked(loadMyPosts).mockClear();
+    vi.mocked(loadNotices).mockClear();
   });
 
   async function renderMyPosts(locale: 'ja' | 'en' = 'ja') {
@@ -801,6 +808,8 @@ describe('自分の投稿のページ（070 の 9.1, 9.11, 9.12, 9.13）', () =>
     expect(document.getElementById('notices')).toBeNull();
     const { loadMyPosts } = await import('../../features/posts-comments/load');
     expect(vi.mocked(loadMyPosts)).not.toHaveBeenCalled();
+    const { loadNotices } = await import('../../features/posts-comments/load');
+    expect(vi.mocked(loadNotices)).not.toHaveBeenCalled();
   });
 
   it('会員には、題名（h1）、投稿の一覧の節（先）、お知らせの節（id="notices"）を、この順に出す (9.1)', async () => {
@@ -827,6 +836,55 @@ describe('自分の投稿のページ（070 の 9.1, 9.11, 9.12, 9.13）', () =>
     expect(within(posts).getByRole('alert').textContent).toBe(loadMessagesJa()['post.error.list-fetch']);
     const notices = screen.getByRole('region', { name: 'お知らせ' });
     expect(within(notices).queryByRole('alert')).toBeNull();
+  });
+
+  it('お知らせの節に、お知らせの 1 ページ目と「すべて既読にする」を出す (10.8, 10.11)', async () => {
+    viewer.value = MEMBER;
+    recent.notices = {
+      ok: true,
+      data: {
+        items: [
+          {
+            id: '2d9a8b5e-3b4c-4d5e-8f0a-2b3c4d5e6f70',
+            kind: 'reply',
+            read: false,
+            createdAt: '2026-11-16T09:42:00.000Z',
+            actorName: '星野',
+            myCommentExcerpt: '流星がたくさん見えました',
+            commentExcerpt: 'こちらでも見えました',
+            postId: '0b7e6d3c-1f2a-4b5c-8d9e-0a1b2c3d4e5f',
+            commentId: '1c8f7e4d-2a3b-4c5d-9e0f-1a2b3c4d5e6f',
+            postAuthorName: '月見',
+            postTargetDate: '2026-11-17',
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 30,
+        unread: 1,
+        receiving: true,
+      },
+    };
+    await renderMyPosts();
+    const notices = screen.getByRole('region', { name: 'お知らせ' });
+    const list = within(notices).getByRole('list', { name: 'お知らせの一覧' });
+    expect(within(list).getByText('こちらでも見えました')).toBeTruthy();
+    expect(within(list).getByRole('link', { name: /^返信を見る/ }).getAttribute('href')).toBe(
+      '/posts/0b7e6d3c-1f2a-4b5c-8d9e-0a1b2c3d4e5f#comment-1c8f7e4d-2a3b-4c5d-9e0f-1a2b3c4d5e6f',
+    );
+    expect(within(notices).getByRole('button', { name: 'すべて既読にする' })).toBeTruthy();
+  });
+
+  it('お知らせを取得できなければ、お知らせの節にだけ失敗を出し、投稿の一覧は出し続ける (10.18)', async () => {
+    viewer.value = MEMBER;
+    recent.mine = { ok: true, data: { items: [mine], total: 1, page: 1, pageSize: 30 } };
+    recent.notices = { ok: false, messageKey: 'error.notices' };
+    await renderMyPosts();
+    const notices = screen.getByRole('region', { name: 'お知らせ' });
+    expect(within(notices).getByRole('alert').textContent).toBe(loadMessagesJa()['error.notices']);
+    const posts = screen.getByRole('region', { name: '投稿の一覧' });
+    expect(within(posts).queryByRole('alert')).toBeNull();
+    expect(within(posts).getByText('今夜はしし座流星群を見に行きます')).toBeTruthy();
   });
 
   it('モック集の「固定のサンプルです」の注記を出さない (9.13)', async () => {

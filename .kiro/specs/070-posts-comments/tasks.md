@@ -461,7 +461,7 @@
   - _Depends: 4.1, 4.3, 4.5, 5.1_
   - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13_
 
-- [ ] 5.7 お知らせの節を作る
+- [x] 5.7 お知らせの節を作る
   - お知らせを新しい順に並べ、ページ送りを付ける
   - 1 件ごとに出すもの：未読か既読かの文字、日時、した人、自分のコメントの冒頭（返信のとき）、コメントの冒頭、どの投稿か、「返信を見る」
   - 「返信を見る」は、既読の呼び出しを最長 2 秒待ってから（失敗しても）、コメントの位置へ移る
@@ -528,3 +528,4 @@
 - 5.4：コメントの位置への移動は CommentFocus.tsx（commentAnchorId(id) → 'comment-{id}'、moveToComment(id)、useCommentTarget(version)）。id はコメントの箱の div（tabIndex -1）に付く。お知らせの「返信を見る」は /posts/{postId}#comment-{commentId} へ。#comment の hash で CommentSection を描くテストは Element.prototype.scrollIntoView を差し替える。Pages.test.tsx は next/navigation を importOriginal で mock し、useRouter だけ差し替えている。コメントの削除ボタンの読み上げ名を区別するキーは辞書にない（後で辞書を変えるときの課題）。
 - 5.5：/posts/new と /posts/[id]/edit のページのテストは各ページの隣の page.test.tsx にある（Pages.test.tsx ではない）。PostForm は today をサーバのページ（todayInJst）から受け取る。編集は status visible かつ isAuthor のときだけ開き（自分の一時非表示の投稿も含む）、読み取りの失敗は 404 でなく alert にする。対象日を変えない編集は範囲を確かめない（2.4）。
 - 5.6：e2e/layout.spec.ts の PENDING にまだ /my-posts が残っている（6.2 で外す）。お知らせの節（section#notices、h2 tabIndex -1、notices-hint）は MyPostsView が持ち、見出しの ref は出していない。5.7 で NoticeSection の usePagedList に headingRef が要るなら、見出しを NoticeSection へ移すか MyPostsView に ref を足す。Pages.test.tsx は loadMyPosts も mock している（recent.mine）。loadNotices の mock は横に足す。PENDING_ROUTES は /admin だけになった。
+- 5.7：お知らせの見出しと説明の行と section#notices は NoticeSection が持つ（MyPostsView は配置だけ）。noticeDestination(notice) と MARK_READ_WAIT_MS は NoticeItem.tsx から出している。「返信を見る」のあとはヘッダーの未読の件数は次の読み直しまで古いまま（10.13 は「すべて既読」だけを求める）。E2E ではこれを前提に確かめる。Pages.test.tsx は loadNotices も mock している（recent.notices）。

@@ -1,0 +1,121 @@
+/* お知らせの節と 1 件（モックアップの .mk-notice-list、.mk-notice、.mk-notice-list__empty、.mk-notice-list__error に
+   合わせる）。未読と既読は文字で示し、始まりの太い線と太字は補いにする。長い語や URL は欄の幅で折り返す。
+   値はトークンだけを使う */
+
+/* 節の説明（モックアップの .field-hint） */
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* 受け取りがオフの案内と、設定への導線 */
+.off {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.off p {
+  margin: 0;
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.actions p {
+  margin: 0;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.item[data-read='false'] {
+  border-inline-start: var(--border-width-focus) solid var(--color-border-strong);
+}
+
+.item p {
+  margin: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-sm);
+  font-size: var(--font-size-sm);
+}
+
+.state {
+  padding-inline: var(--space-xs);
+  border: var(--border-width-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.item[data-read='true'] .state {
+  border-style: dashed;
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.at {
+  color: var(--color-text-muted);
+}
+
+.item[data-read='false'] .summary {
+  font-weight: var(--font-weight-bold);
+}
+
+.quote {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.label {
+  margin-inline-end: var(--space-xs);
+}
+
+/* お知らせがないとき */
+.empty {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-width-thin) dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* 取得の失敗（030 の LoadError と同じ見た目。features 間で import しないため写す） */
+.error {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+}
