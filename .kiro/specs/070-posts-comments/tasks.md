@@ -357,7 +357,7 @@
   - _Depends: 4.3, 4.5_
   - _Requirements: 6.1, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12_
 
-- [ ] 5.2 (P) 日の詳細に投稿の列を足す
+- [x] 5.2 (P) 日の詳細に投稿の列を足す
   - 読み上げ用の見出し「投稿」、一覧、ページ送りを置く。取得の失敗は列の中だけに出し、暦と日月の出没の表示を続ける
   - 「投稿する」の導線（その日付を初期値にする）は、会員で、日付が今日から翌年の 12 月 31 日までのときだけ出す
   - 過去の日付でも、一覧は出す
@@ -523,3 +523,4 @@
 - 4.4：ヘッダーの未読の件数は platform/notices.ts が getServerApiClient で直接読む（1.5 秒で打ち切る）。実在の会員で SiteHeader を描くテストで global の fetch を差し替えるときは、/api/me/notices/unread にも答える（ViewerSession.test.tsx の answerAs のように）
 - 4.5：4.5: ConfirmDialog は自分でトリガーのボタンを描く（props: triggerLabel, triggerAriaLabel?, title, body, confirmLabel, onConfirm, disabled?）。onConfirm は投げずに結果を返し、失敗の表示は呼ぶ側が dialog の外に出す（投げると console.error だけになる）。dialog を使う部品のテストは HTMLDialogElement.prototype に showModal/close を足す。VisibilityIcon は凡例の横では decorative を使う。PostCard の導線の名前は screen.post-detail.page-title、postDetailPath(id) を PostCard.tsx から出している。
 - 5.1：5.1: e2e/layout.spec.ts の PENDING にまだ '/' が残っている（6.2 で外し、実画面とはみ出しの検査に足す）。トップの投稿の節に「投稿する」ボタンは置かない（要件は日の詳細だけ）。features 間の import は禁止なので、取得の失敗の見た目は各 feature の module.css に写す。
+- 5.2：5.2: Pages.test.tsx は posts-comments/load（loadRecentPosts, loadDayPosts）と platform/viewer（既定は未ログイン、viewer.value で会員にできる）を mock している。後のページのテストは上書きせずに足すこと。「投稿する」は todayInJst(new Date()) と isAllowedTargetDate（両端を含む）で決める。

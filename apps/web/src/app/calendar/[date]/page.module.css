@@ -1,0 +1,30 @@
+/* 日の詳細の配置（モック集の screens/day-detail.html の .screen-day-detail に合わせる）。狭い幅は DOM の順
+   （日付、戻るリンク、暦と出没、投稿）の 1 列。960px 以上は 1:2 の 2 列で、日付と戻るリンクは両方の列にまたがり、
+   左の狭い列に暦と出没、右の広い列に投稿を置く。値はトークンだけを使う */
+.day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  align-content: start;
+}
+
+@media (min-width: 960px) {
+  .day {
+    /* 狭い列は 15rem より細くしない（960px でも暦と出没が読める幅） */
+    grid-template-columns: minmax(min(100%, calc(var(--space-2xl) * 5)), 1fr) minmax(0, 2fr);
+    column-gap: var(--space-lg);
+    align-items: start;
+  }
+
+  .day > :not(.side, .posts) {
+    grid-column: 1 / -1;
+  }
+
+  .side {
+    grid-column: 1;
+  }
+
+  .posts {
+    grid-column: 2;
+  }
+}

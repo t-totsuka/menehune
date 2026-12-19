@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate, loadMessages, type MessageKey } from '@menehune/i18n';
 import type { AlmanacData, MonthEventsData } from '../../features/almanac-calendar/load';
 import type { EventsData, LoadResult, RiseSetData } from '../../features/astronomy-events/load';
-import type { Loaded, PostSummary } from '../../features/posts-comments/load';
+import type { Loaded, Page as PostPage, PostSummary } from '../../features/posts-comments/load';
+import type { Viewer } from '../../platform/viewer';
 import type { SkyData } from '../../features/star-chart/load';
 import type { StarChartInitial } from '../../features/star-chart/StarChart';
 
@@ -33,10 +34,19 @@ vi.mock('../../features/almanac-calendar/load', () => ({
   loadMonthEvents: vi.fn(async () => almanac.events),
 }));
 
-// トップの新しい投稿の読み込み（サーバの API の呼び出し）を差し替える
-const recent = vi.hoisted(() => ({ result: null as Loaded<readonly PostSummary[]> | null }));
+// トップの新しい投稿と、日の詳細の投稿の 1 ページ目の読み込み（サーバの API の呼び出し）を差し替える
+const recent = vi.hoisted(() => ({
+  result: null as Loaded<readonly PostSummary[]> | null,
+  day: null as Loaded<PostPage<PostSummary>> | null,
+}));
 vi.mock('../../features/posts-comments/load', () => ({
   loadRecentPosts: vi.fn(async () => recent.result),
+  loadDayPosts: vi.fn(async () => recent.day ?? { ok: true, data: { items: [], total: 0, page: 1, pageSize: 30 } }),
+}));
+// ログイン状態（日の詳細の「投稿する」）。既定は未ログイン
+const viewer = vi.hoisted(() => ({ value: { kind: 'guest' } as Viewer }));
+vi.mock('../../platform/viewer', () => ({
+  getViewer: vi.fn(async () => viewer.value),
 }));
 
 // 星図のページの読み込み（サーバの API の呼び出し）と、受け取った初期の値を出すだけの星図の部品
@@ -414,6 +424,10 @@ describe('日の詳細のページ (8.1–8.7, 10.4, 12.2)', () => {
     almanac.days = null;
     astro.events = null;
     astro.riseSet = null;
+    recent.day = null;
+    viewer.value = { kind: 'guest' };
+    const { loadDayPosts } = await import('../../features/posts-comments/load');
+    vi.mocked(loadDayPosts).mockClear();
     const { loadAlmanac } = await import('../../features/almanac-calendar/load');
     vi.mocked(loadAlmanac).mockReset();
     const { loadEvents, loadRiseSet } = await import('../../features/astronomy-events/load');
@@ -444,11 +458,11 @@ describe('日の詳細のページ (8.1–8.7, 10.4, 12.2)', () => {
     expect(vi.mocked(loadRiseSet).mock.calls.map(([query]) => query.date)).toEqual(['2027-03-20']);
   });
 
-  it('見出しは日付（h1 は 1 つ）。「暦」と日月の出没の見出しを出し、準備中の文は出さない (8.1)', async () => {
+  it('見出しは日付（h1 は 1 つ）。「暦」と日月の出没の見出しと、読み上げ用の「投稿」の見出しを出し、準備中の文は出さない (8.1, 070 の 6.2)', async () => {
     await renderDay('2027-03-20');
     const h1 = screen.getAllByRole('heading', { level: 1 });
     expect(h1.map((heading) => heading.textContent)).toEqual(['2027年3月20日(土)']);
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['暦', '日の出・日の入り、月の出・月の入り']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['暦', '日の出・日の入り、月の出・月の入り', '投稿']);
     expect(screen.queryByText('このページは準備中です。公開まで、しばらくお待ちください。')).toBeNull();
   });
 
@@ -511,6 +525,63 @@ describe('日の詳細のページ (8.1–8.7, 10.4, 12.2)', () => {
     expect(almanacRegion().parentElement?.tagName).toBe('SECTION');
   });
 
+  const postsRegion = () => screen.getByRole('region', { name: '投稿' });
+
+  it('暦と出没の区画の後に、投稿の列を置き、その日付の 1 ページ目をサーバで読む (070 の 6.2)', async () => {
+    recent.day = {
+      ok: true,
+      data: {
+        items: [
+          {
+            id: '0b7e6d3c-1f2a-4b5c-8d9e-000000000001',
+            authorName: '会員1',
+            targetDate: '2027-03-20',
+            excerpt: '本文の冒頭 1',
+            guestVisible: true,
+            createdAt: '2027-02-20T03:00:00.000Z',
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 30,
+      },
+    };
+    await renderDay('2027-03-20');
+    const { loadDayPosts } = await import('../../features/posts-comments/load');
+    expect(vi.mocked(loadDayPosts).mock.calls).toEqual([['2027-03-20']]);
+    const side = almanacRegion().parentElement as HTMLElement;
+    expect(side.parentElement).toBe(postsRegion().parentElement);
+    expect(side.compareDocumentPosition(postsRegion()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(postsRegion()).getByText('本文の冒頭 1')).toBeTruthy();
+  });
+
+  it('会員で、日付が日本時間の今日からなら「投稿する」を出す (070 の 6.5)', async () => {
+    viewer.value = { kind: 'member', displayName: '会員', isAdmin: false };
+    // 日本時間の今日は 2027-03-01
+    await renderDay('2027-03-01');
+    expect(within(postsRegion()).getByRole('link', { name: '投稿する' }).getAttribute('href')).toBe('/posts/new?date=2027-03-01');
+  });
+
+  it('会員でも、日本時間の今日より前（UTC ではまだ今日の日付）なら「投稿する」を出さない (070 の 6.6)', async () => {
+    viewer.value = { kind: 'member', displayName: '会員', isAdmin: false };
+    await renderDay('2027-02-28');
+    expect(within(postsRegion()).queryByRole('link', { name: '投稿する' })).toBeNull();
+  });
+
+  it('未ログインなら「投稿する」を出さない (070 の 6.6)', async () => {
+    await renderDay('2027-03-20');
+    expect(within(postsRegion()).queryByRole('link', { name: '投稿する' })).toBeNull();
+  });
+
+  it('投稿の取得に失敗しても、列の中だけに出し、暦と日月の出没は出す (070 の 6.9)', async () => {
+    recent.day = { ok: false, messageKey: 'post.error.list-fetch' };
+    await renderDay('2027-03-20');
+    expect(within(postsRegion()).getByRole('alert').textContent).toBe(loadMessagesJa()['post.error.list-fetch']);
+    expect(within(almanacRegion()).queryByRole('alert')).toBeNull();
+    expect(almanacRegion().querySelector('dl')).not.toBeNull();
+    expect(riseSetRegion().querySelectorAll('dl > div')).toHaveLength(4);
+  });
+
   it.each([
     ['存在しない日付', '2027-02-30'],
     ['平年の 2 月 29 日', '2027-02-29'],
@@ -551,7 +622,11 @@ describe('日の詳細のページ (8.1–8.7, 10.4, 12.2)', () => {
     astro.events = eventsOf('2027-03-22', [fullMoon]);
     await renderDay('2027-03-22', 'en');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mon, Mar 22, 2027');
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Almanac', 'Sunrise, Sunset, Moonrise and Moonset']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'Almanac',
+      'Sunrise, Sunset, Moonrise and Moonset',
+      'Posts',
+    ]);
     expect(within(almanacRegion('Almanac')).getByRole('heading', { level: 3 }).textContent).toBe('Astronomical events');
     expect(screen.getByRole('link', { name: 'Back to the monthly calendar' }).getAttribute('href')).toBe('/calendar?month=2027-03');
     expect(within(riseSetRegion('Sunrise, Sunset, Moonrise and Moonset')).getByText('Times are for Tokyo.')).toBeTruthy();

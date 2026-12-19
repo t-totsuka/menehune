@@ -1,0 +1,19 @@
+/* 日の詳細の「投稿」の列（モックアップの .screen-day-detail-posts と .screen-post-list に合わせる）。値はトークンだけを使う */
+.list {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 取得の失敗（030 の LoadError と同じ見た目。features 間で import しないため写す） */
+.error {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+}
