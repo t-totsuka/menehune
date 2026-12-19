@@ -299,7 +299,7 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
       const viewerId = viewer.kind === 'member' ? viewer.memberId : null;
       // 上限は、削除済みと一時非表示を含めた行の数で決める（7.11）
       const commentLimitReached = commentRows.length >= MAX_COMMENTS_PER_POST;
-      const hiddenForOthers = row.hiddenAt !== null;
+      const hiddenForOthers = postStatus(row) === 'hidden';
       return {
         status: 'visible',
         post: {
@@ -354,7 +354,7 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
         .limit(LIST_PAGE_SIZE)
         .offset((current - 1) * LIST_PAGE_SIZE);
       const total = await countPosts(own);
-      const counts = await shownCommentCounts(rows.filter((row) => row.deletedAt === null).map((row) => row.id));
+      const counts = await shownCommentCounts(rows.filter((row) => postStatus(row) !== 'deleted').map((row) => row.id));
 
       const items = rows.map((row): MyPostSummary => {
         const status = postStatus(row);
@@ -395,7 +395,7 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
 
         // 2. 投稿の状態：見られて、削除済みでも一時非表示でもないこと。一時非表示は投稿者本人でも受け付けない（7.13、13.3）
         const viewer: Viewer = { kind: 'member', memberId: member.id };
-        if (classifyPost(post, viewer) !== 'visible' || post.hiddenAt !== null) return { ok: false, error: 'unavailable' };
+        if (classifyPost(post, viewer) !== 'visible' || postStatus(post) === 'hidden') return { ok: false, error: 'unavailable' };
 
         // 3. 返信先：同じ投稿のコメントで、見せる状態であること（7.5、7.13）。
         //    返信先の行を FOR SHARE で読み、確かめてから保存するまでの間に、返信先が削除されないようにする
