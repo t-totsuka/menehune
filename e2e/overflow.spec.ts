@@ -1,16 +1,21 @@
 // はみ出しの E2E（5.4、7.10）。モック集の layout-overflow.spec.mjs と同じ作り。
-// ページ × 言語 × テーマごとに 1 つのテスト（12 × 2 × 2 = 48）を作り、その中で 5 つの幅を
+// ページ × 言語 × テーマごとに 1 つのテスト（17 × 2 × 2 = 68）を作り、その中で 5 つの幅を
 // それぞれ開き直して（その幅の端末で開いたのと同じに）確かめる。幅 × 言語 × テーマの 20 通りを
-// 12 のページで、合わせて 240 通り。ログインと設定は、未ログインと会員の両方の画面を見る
+// 17 のページで、合わせて 340 通り。ログインと設定は、未ログインと会員の両方の画面を見る
 // （060-auth-users の 5.3。会員の表示名は、ヘッダーで最も長くなる 30 文字にする）。
+// 投稿とコメントの画面（070-posts-comments の 6.2。6.12、14.5）は、最初に長い本文（途中で折り返せない URL と
+// 語を含む）の投稿と、字下げの上限を超える深さの返信の連なりを窓口で作ってから測る。トップ、投稿の詳細、作成、
+// 自分の投稿は、その投稿者（表示名 30 文字）としてログインして開く。投稿の詳細は未ログインでも開く
 // 幅ごとの失敗は soft assertion で集め、全部を報告する：
 //   1. ページが横にスクロールしない
 //   2. はみ出している文字の要素がない（e2e/helpers/layout-checks.ts）
 //   3. 抜けたキーの目印（⟦key⟧）がない
 // 言語とテーマは、利用者が選んだときと同じ Cookie で決める
 import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { loginAs } from './helpers/auth';
 import { collectLayoutIssues, collectMissingKeyMarkers, pageHorizontalOverflow } from './helpers/layout-checks';
+import { createCommentViaApi, createPostViaApi, pickEmptyDateNextYear } from './helpers/posts';
 
 const WIDTHS = [360, 600, 960, 1280, 1920];
 const LOCALES = ['ja', 'en'] as const;
@@ -18,9 +23,25 @@ const THEMES = ['light', 'dark'] as const;
 const HEIGHT = 900;
 // 表示名の上限（30 文字）ちょうどの、空白のない（途中で折り返せない）名前
 const LONGEST_DISPLAY_NAME = 'W'.repeat(30);
+// 投稿とコメントの本文に混ぜる、途中で折り返せない URL と語（折り返しの検査のため）
+const LONG_URL = `https://example.com/${'very-long-path-segment-'.repeat(8)}end?query=${'x'.repeat(60)}`;
+const LONG_WORD = 'Supercalifragilisticexpialidocious'.repeat(4);
+const LONG_POST_BODY = [
+  '今日は晴れて、夕方の西の空に細い月と金星が並んで見えました。'.repeat(6),
+  `参考：${LONG_URL}`,
+  LONG_WORD,
+  'The thin crescent moon and Venus were side by side low in the western sky after sunset. '.repeat(4),
+].join('\n\n');
+// 返信の連なりの深さ（字下げの上限 6 段を超える）
+const REPLY_CHAIN_DEPTH = 8;
+
+// 投稿とコメントの画面で使う、作っておいた投稿とその投稿者（beforeAll で作る）
+const fixture = { authorSubject: '', postId: '' };
+
 // ready：あとから描かれる部分（Client で読み込む全天図など）。測る前に、これが見えるまで待つ
-// member：テスト専用のログインで会員として開く
-const PAGES: readonly { name: string; path: string; ready?: string; member?: boolean }[] = [
+// member：テスト専用のログインで会員として開く。author：作っておいた投稿の投稿者として開く
+// path：関数なら、beforeAll で作った投稿を使うので、テストの中で決める
+const PAGES: readonly { name: string; path: string | (() => string); ready?: string; member?: boolean; author?: boolean }[] = [
   { name: 'top', path: '/' },
   { name: 'attribution', path: '/attribution' },
   { name: 'privacy', path: '/privacy' },
@@ -34,7 +55,47 @@ const PAGES: readonly { name: string; path: string; ready?: string; member?: boo
   { name: 'login (member)', path: '/login', member: true },
   { name: 'settings (guest)', path: '/settings' },
   { name: 'settings (member)', path: '/settings', member: true },
+  // 070-posts-comments の 6.2
+  // ready で、作っておいた投稿や返信の連なり（いちばん深い返信）が描かれていることも確かめる
+  { name: 'top (member)', path: '/', ready: 'main a[href^="/posts/"]', member: true, author: true },
+  { name: 'post-detail (guest)', path: () => `/posts/${fixture.postId}`, ready: `[data-depth="${REPLY_CHAIN_DEPTH}"]` },
+  {
+    name: 'post-detail (member)',
+    path: () => `/posts/${fixture.postId}`,
+    ready: `[data-depth="${REPLY_CHAIN_DEPTH}"]`,
+    member: true,
+    author: true,
+  },
+  { name: 'post-new (member)', path: '/posts/new', ready: 'main form textarea', member: true, author: true },
+  { name: 'my-posts (member)', path: '/my-posts', ready: 'section#notices li', member: true, author: true },
 ];
+
+// 長い本文の投稿（未ログインにも見せる）と、別の会員の長い返信の連なり（投稿者にお知らせが届く）を作る。
+// beforeAll はワーカーごとに動くので、投稿者は毎回新しい会員にする（1 時間の回数の上限に当たらないため）
+test.beforeAll(async ({ browser }) => {
+  const authorContext = await browser.newContext();
+  const commenterContext = await browser.newContext();
+  try {
+    const author = await loginAs(authorContext, { subject: `e2e-overflow-${randomUUID()}`, name: LONGEST_DISPLAY_NAME });
+    await loginAs(commenterContext, { name: 'M'.repeat(30) });
+    const targetDate = await pickEmptyDateNextYear(authorContext);
+    const postId = await createPostViaApi(authorContext, { targetDate, body: LONG_POST_BODY, guestVisible: true });
+    let parentId: string | null = null;
+    for (let depth = 1; depth <= REPLY_CHAIN_DEPTH; depth += 1) {
+      parentId = await createCommentViaApi(
+        depth % 2 === 1 ? commenterContext : authorContext,
+        postId,
+        `${depth} 段目の返信です。${LONG_URL} ${LONG_WORD}`,
+        parentId,
+      );
+    }
+    fixture.authorSubject = author.subject;
+    fixture.postId = postId;
+  } finally {
+    await authorContext.close();
+    await commenterContext.close();
+  }
+});
 
 for (const target of PAGES) {
   for (const locale of LOCALES) {
@@ -44,14 +105,20 @@ for (const target of PAGES) {
         context,
         baseURL,
       }, testInfo) => {
-        if (target.member) await loginAs(context, { name: LONGEST_DISPLAY_NAME });
+        if (target.member) {
+          await loginAs(
+            context,
+            target.author ? { subject: fixture.authorSubject, name: LONGEST_DISPLAY_NAME } : { name: LONGEST_DISPLAY_NAME },
+          );
+        }
+        const path = typeof target.path === 'function' ? target.path() : target.path;
         await context.addCookies([
           { name: 'locale', value: locale, url: baseURL! },
           { name: 'theme', value: theme, url: baseURL! },
         ]);
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: HEIGHT });
-          await page.goto(target.path);
+          await page.goto(path);
           await expect(page.locator('html')).toHaveAttribute('lang', locale);
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           // 会員の画面として描かれていることを確かめる（ヘッダーに表示名がある。狭い幅ではメニューの中で隠れている）
@@ -63,7 +130,7 @@ for (const target of PAGES) {
             await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           });
 
-          const where = `${target.path} ${locale} ${theme} ${width}px`;
+          const where = `${path} ${locale} ${theme} ${width}px`;
           const overflow = await page.evaluate(pageHorizontalOverflow);
           const issues = await page.evaluate(collectLayoutIssues);
           const markers = await page.evaluate(collectMissingKeyMarkers);

@@ -104,12 +104,8 @@ test.describe('共通レイアウト（広い幅）', () => {
   });
 
   // メニューとヘッダーのリンクの行き先のうち、まだ準備中のもの（7.11）。暦と星図は 040 と 050 が、ログインと設定は
-  // 060-auth-users が本物の画面にしたので、ログインと設定は下の「本物の画面」で確かめる
-  const PENDING: [string, string][] = [
-    ['/', 'screen.top.title'],
-    ['/my-posts', 'screen.my-posts.title'],
-    ['/admin', 'screen.admin.title'],
-  ];
+  // 060-auth-users が、トップと自分の投稿は 070-posts-comments が本物の画面にしたので、下の「本物の画面」で確かめる
+  const PENDING: [string, string][] = [['/admin', 'screen.admin.title']];
   for (const [path, titleKey] of PENDING) {
     test(`${path} は共通レイアウトの中で準備中を示す (7.11)`, async ({ page }) => {
       const response = await page.goto(path);
@@ -122,10 +118,13 @@ test.describe('共通レイアウト（広い幅）', () => {
     });
   }
 
-  // ログインと設定（060-auth-users の 1.8、5.5）。未ログインでも共通レイアウトの中に本物の画面を出し、準備中を出さない
+  // ログインと設定（060-auth-users の 1.8、5.5）、トップと自分の投稿（070-posts-comments の 6.10、9.12）。
+  // 未ログインでも共通レイアウトの中に本物の画面を出し、準備中を出さない
   const REAL: [string, string, string][] = [
     ['/login', 'screen.login.title', 'screen.login.google'],
     ['/settings', 'screen.settings.title', 'screen.settings.login-required'],
+    ['/', 'screen.top.title', 'screen.top.posts'],
+    ['/my-posts', 'screen.my-posts.title', 'screen.my-posts.login-required'],
   ];
   for (const [path, titleKey, contentKey] of REAL) {
     test(`${path} は共通レイアウトの中で本物の画面を示し、準備中を出さない (7.11)`, async ({ page }) => {
@@ -139,6 +138,22 @@ test.describe('共通レイアウト（広い幅）', () => {
       await expect(main).not.toContainText(msg('pending.body'));
     });
   }
+
+  test('/my-posts は会員には共通レイアウトの中で投稿の一覧とお知らせの節を示し、準備中を出さない (7.11)', async ({
+    page,
+    context,
+  }) => {
+    await loginAs(context);
+    const response = await page.goto('/my-posts');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('header')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    const main = page.locator('main#main-content');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(msg('screen.my-posts.title'));
+    await expect(main.getByRole('heading', { level: 2, name: msg('screen.my-posts.posts-heading') })).toBeVisible();
+    await expect(main.locator('section#notices')).toContainText(msg('screen.my-posts.notices-hint'));
+    await expect(main).not.toContainText(msg('pending.body'));
+  });
 
   test('ヘッダーのリンクをたどるとそのページが開く (7.11)', async ({ page }) => {
     await page.goto('/');

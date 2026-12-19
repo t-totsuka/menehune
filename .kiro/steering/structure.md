@@ -7,11 +7,11 @@
 複数の仕様が関わる継ぎ目は、1 か所に集める。
 - **暦と天文の計算**: 共有パッケージ `packages/astro-core` の契約（`@menehune/astro-core/contract` の型と定数。入力は日時・タイムゾーン・緯度経度、時刻は UTC の ISO 8601）。暦（almanac-calendar）は二十四節気と朔をここから求める
 - **API のエラーの形**: `@menehune/shared` がエラーのコードと応答の形を持ち、API と Web の両方が参照する
-- **投稿の可視性**: 判定を 1 つの関数かクエリの層に集める。moderation-reports はフラグを提供するだけにする
+- **投稿の可視性**: 判定は `apps/api/src/posts/visibility.ts` の 1 か所に集める。SQL の条件（`visiblePostsCondition`、`shownCommentsCondition`、`noticeablePostsCondition`）と、行の状態の分類（`classifyPost`、`postStatus`、`isCommentShown`、`isPostNoticeable`）の両方をここに置き、同じ fixture で両方を確かめる。一覧、件数、詳細、お知らせは、ここの関数を使い、`deleted_at` や `hidden_at` の条件を直接書かない。moderation-reports は `posts/moderation-flags.ts` の `ModerationFlags` で一時非表示の印（`hidden_at`）を書くだけにする
 - **管理者ロール**: auth-users が定義し、ほかの仕様は参照するだけにする。API は `apps/api/src/http/member.ts` の `memberMiddleware`、`requireMember`（401）、`requireAdmin`（403）、`sameOriginGuard`（変更の要求の Origin の検査）を自分のルートで `use` する
 - **退会**: auth-users の `MemberStore.withdraw` が、1 つのトランザクションで `WithdrawalStep`（`apps/api/src/auth/members.ts`）を順に呼んでから会員を消す。会員のデータを持つ仕様は、自分の `WithdrawalStep` を作って `server.ts` に登録する
 - **i18n のキー**: platform-foundation が規約を決め、各仕様がキーを足す
-- **サイト内のお知らせ**: 仕組みを共有するかは、posts-comments の design で決める
+- **サイト内のお知らせ**: posts-comments の `notices` の表は、自分の投稿へのコメントと返信のお知らせだけにし、moderation-reports とは共有しない（送る相手も表示の形も違い、共有すると依存の向きが逆になるため）。moderation-reports は自分の通知を持ち、ヘッダーの未読の件数に足すなら Web の `platform/notices.ts` の差し込み口で足す
 
 ## Directory Patterns
 
@@ -33,7 +33,7 @@
 ### アプリ（`apps/`）
 **Location**: `apps/{name}/`（パッケージ名は `@menehune/{name}`）
 **Purpose**: 実行するアプリ。API（`apps/api`、Hono）と Web（`apps/web`、Next.js の App Router）
-**Example**: API は `src/app.ts` でアプリを組み立て、`src/routes/{spec}.ts` のルートを `/api` の下に `.route()` のチェーンで足す（型の推論を切らないため）。横断の処理（ログ、送り手の判定、利用回数の制限、エラーの応答、会員の読み取りと操作の制限）は `src/http/` に置く。認証と会員（Better Auth の構成、作成の値、会員の読み書き、テスト専用のログイン）は `src/auth/` に置く
+**Example**: API は `src/app.ts` でアプリを組み立て、`src/routes/{spec}.ts` のルートを `/api` の下に `.route()` のチェーンで足す（型の推論を切らないため）。横断の処理（ログ、送り手の判定、利用回数の制限、エラーの応答、会員の読み取りと操作の制限）は `src/http/` に置く。認証と会員（Better Auth の構成、作成の値、会員の読み書き、テスト専用のログイン）は `src/auth/` に置く。投稿とコメント（ストア、可視性、回数の制限、お知らせ、退会の手順、定期的な処理）は `src/posts/` に置き、`routes/` と `http/errors.ts` を読まない
 
 Web（`apps/web/src/`）の置き場所:
 - `app/{ルート}/page.tsx`：ページ。まだ作っていない機能のルートは準備中のページ（`components/shell/PendingPage`）で、後続の仕様が自分の画面に置き換える。`not-found.tsx`、`error.tsx`、`global-error.tsx` はエラーのページ
@@ -51,7 +51,7 @@ Web（`apps/web/src/`）の置き場所:
 ### E2E（`e2e/`）
 **Location**: `e2e/*.spec.ts`、補助は `e2e/helpers/`、設定はルートの `playwright.config.ts`
 **Purpose**: ワークスペースの E2E（共通レイアウト、言語とテーマ、エラー、はみ出し）。Compose のプロファイル `e2e` のサービスで動かす
-**Example**: 文言は `e2e/helpers/messages.ts` の `msg(key, locale)` で辞書から引く。会員は `e2e/helpers/auth.ts` の `loginAs` で作る。はみ出しの検査は `e2e/helpers/layout-checks.ts` を `page.evaluate()` に渡す
+**Example**: 文言は `e2e/helpers/messages.ts` の `msg(key, locale)` で辞書から引く。会員は `e2e/helpers/auth.ts` の `loginAs` で作る。投稿とコメントの下ごしらえは `e2e/helpers/posts.ts`（窓口を直接呼ぶ）を使う。はみ出しの検査は `e2e/helpers/layout-checks.ts` を `page.evaluate()` に渡す
 
 ### 開発環境と手順書
 **Location**: `compose.yaml`、`docker/`、`.env.example`、`docs/development.md`
@@ -100,3 +100,4 @@ _updated_at: 2026-12-12（astronomy-events の完了に合わせた。`packages/
 _updated_at: 2026-12-13（almanac-calendar の完了に合わせた。`packages/almanac-core` の置き場所と入口、照合の資料と取り込みのスクリプト、ワークスペースの依存の向き）_
 _updated_at: 2026-12-16（star-chart の完了に合わせた。`packages/star-catalog` の置き場所、Horizons の照合の資料、Web が star-catalog を読む依存の向き）_
 _updated_at: 2026-12-18（auth-users の完了に合わせた。API の `src/auth/` と会員の制限の部品、退会の `WithdrawalStep`、Web の会員の読み取りと `features/{spec}/index.ts`、E2E の `loginAs`、API の i18n への実行時の依存）_
+_updated_at: 2026-12-19（posts-comments の完了に合わせた。投稿の可視性の置き場所 `posts/visibility.ts`、お知らせを moderation-reports と共有しない決定、API の `src/posts/`、E2E の `helpers/posts.ts`）_

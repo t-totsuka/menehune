@@ -492,7 +492,7 @@
   - _Depends: 3.3, 4.4, 5.2, 5.4, 5.5, 5.7_
   - _Requirements: 3.4, 4.3, 4.4, 6.3, 7.6, 7.7, 8.5, 9.5, 10.6, 10.9, 10.10, 12.1, 12.2_
 
-- [ ] 6.2 既存の E2E を新しい画面に合わせ、全体の検査を通す
+- [x] 6.2 既存の E2E を新しい画面に合わせ、全体の検査を通す
   - レイアウトの E2E で、トップと「自分の投稿」を準備中の前提から外す
   - はみ出しの E2E に、トップ、詳細、作成、自分の投稿を足す（360〜1920px、日英、ライトとダーク）
   - steering（tech.md、structure.md）に、表示の判定の置き場所、定期的な処理、お知らせを 090 と共有しない決定を書く
@@ -530,3 +530,4 @@
 - 5.6：e2e/layout.spec.ts の PENDING にまだ /my-posts が残っている（6.2 で外す）。お知らせの節（section#notices、h2 tabIndex -1、notices-hint）は MyPostsView が持ち、見出しの ref は出していない。5.7 で NoticeSection の usePagedList に headingRef が要るなら、見出しを NoticeSection へ移すか MyPostsView に ref を足す。Pages.test.tsx は loadMyPosts も mock している（recent.mine）。loadNotices の mock は横に足す。PENDING_ROUTES は /admin だけになった。
 - 5.7：お知らせの見出しと説明の行と section#notices は NoticeSection が持つ（MyPostsView は配置だけ）。noticeDestination(notice) と MARK_READ_WAIT_MS は NoticeItem.tsx から出している。「返信を見る」のあとはヘッダーの未読の件数は次の読み直しまで古いまま（10.13 は「すべて既読」だけを求める）。E2E ではこれを前提に確かめる。Pages.test.tsx は loadNotices も mock している（recent.notices）。
 - 6.1：CommentNode.depth は 1 から（最上位は data-depth="1"）。e2e/helpers/posts.ts に createPostViaApi、createCommentViaApi、pickEmptyDateNextYear（投稿のない翌年の日付を選ぶ）がある。1 人の会員の投稿は 1 時間に 10 件まで。
+- 6.2：e2e/overflow.spec.ts の PAGES は path: () => string と author: true を受け、beforeAll で作った投稿（長い本文、8 段の返信）を後の spec でも使える。結合テストは負荷が高いと一時 DB の作成とマイグレーションが 10 秒の hookTimeout を超えることがある（空いていれば通る）。
