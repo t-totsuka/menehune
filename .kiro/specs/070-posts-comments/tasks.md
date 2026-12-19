@@ -309,7 +309,7 @@
   - _Boundary: linkifyText, PostBody_
   - _Requirements: 5.3, 5.4, 7.9_
 
-- [ ] 4.3 サーバの描画での読み取りと、ブラウザからの変更の呼び出しを作る
+- [x] 4.3 サーバの描画での読み取りと、ブラウザからの変更の呼び出しを作る
   - サーバの描画の読み取り：詳細、新しい投稿、日ごと、自分の投稿、お知らせ
     - 詳細は、題名とページの本体で同じ結果を使う（同じ要求の cache）
     - 失敗（ネットワーク、5xx、429）は、文言のキー付きの失敗に写す
@@ -519,3 +519,4 @@
 - 3.3：test-support.ts の testAppDeps も withdrawalSteps に postsWithdrawalStep を持つ（server.ts と同じ一覧）。後続の spec が退会の手順を足すときは両方に足す。止める順は apps/api/src/shutdown.ts の createShutdown（maintenance.stop → server.close → db.close → exit）
 - 4.1：Web の Loaded<T> と Page<T> は components/pager/types.ts にある（components/pager は features を読めないため）。features/posts-comments/load.ts はここから import する。Pager の label は訳した文字を渡す。headingRef の見出しには tabIndex={-1} を付ける。読み込み中と失敗の読み上げは、使う側（DayPosts、MyPostList、NoticeSection）で決める
 - 4.2：PostBody（'use client'、{ body }）は投稿とコメントの両方の本文に使う。リンクは同じタブで開く（target を付けない）。linkify の時間のテストは線形の確かめで、perf {要件} の予算のテストではない（PERF_SKIP の対象にしない）
+- 4.3：Web の型（PostDetail、PostSummary、MyPostSummary、NoticeView、NoticesPage、PostInput、MutationResult）は client-api.ts から読む（AppType から導いている）。client-api.ts は 'use client' でなく、next/headers を読まない（クライアントの部品から使える）。load.ts は next/headers を読むのでサーバの部品だけで使う。2 ページ目からの読み取りは client-api.ts の loadDayPostsPage、loadMyPostsPage、loadNoticesPage を usePagedList の load に渡す
