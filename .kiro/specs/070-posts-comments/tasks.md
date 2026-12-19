@@ -438,7 +438,7 @@
   - _Depends: 4.3_
   - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.7, 1.9, 1.10, 1.11, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 2.8, 11.4, 14.6_
 
-- [ ] 5.6 「自分の投稿」の画面と、投稿の一覧を作る
+- [x] 5.6 「自分の投稿」の画面と、投稿の一覧を作る
   - 未ログインには、案内の 1 行とログインの導線を出す
   - 会員には、投稿の一覧（先）とお知らせの節（`id="notices"`）を並べる。960px 以上は 5:2 の 2 列にする
   - 一覧に置くもの：
@@ -527,3 +527,4 @@
 - 5.3：PostDetailView は comments?: ReactNode を見られる状態だけ「コメント」の見出しの下（右の列）に描く。5.4 は app/posts/[id]/page.tsx から result.data（comments, canComment, commentLimitReached）で CommentSection を渡す。ConfirmDialog は <dialog> を描くので親を <p> にしない（l-cluster の div で包む）。postEditPath(id) は PostOwnerActions.tsx から出している。会員だけの状態は features/auth-users の LoginRequiredNotice を使う。
 - 5.4：コメントの位置への移動は CommentFocus.tsx（commentAnchorId(id) → 'comment-{id}'、moveToComment(id)、useCommentTarget(version)）。id はコメントの箱の div（tabIndex -1）に付く。お知らせの「返信を見る」は /posts/{postId}#comment-{commentId} へ。#comment の hash で CommentSection を描くテストは Element.prototype.scrollIntoView を差し替える。Pages.test.tsx は next/navigation を importOriginal で mock し、useRouter だけ差し替えている。コメントの削除ボタンの読み上げ名を区別するキーは辞書にない（後で辞書を変えるときの課題）。
 - 5.5：/posts/new と /posts/[id]/edit のページのテストは各ページの隣の page.test.tsx にある（Pages.test.tsx ではない）。PostForm は today をサーバのページ（todayInJst）から受け取る。編集は status visible かつ isAuthor のときだけ開き（自分の一時非表示の投稿も含む）、読み取りの失敗は 404 でなく alert にする。対象日を変えない編集は範囲を確かめない（2.4）。
+- 5.6：e2e/layout.spec.ts の PENDING にまだ /my-posts が残っている（6.2 で外す）。お知らせの節（section#notices、h2 tabIndex -1、notices-hint）は MyPostsView が持ち、見出しの ref は出していない。5.7 で NoticeSection の usePagedList に headingRef が要るなら、見出しを NoticeSection へ移すか MyPostsView に ref を足す。Pages.test.tsx は loadMyPosts も mock している（recent.mine）。loadNotices の mock は横に足す。PENDING_ROUTES は /admin だけになった。

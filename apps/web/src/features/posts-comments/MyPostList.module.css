@@ -1,0 +1,144 @@
+/* 自分の投稿の一覧（モックアップの .screen-my-posts-list、.screen-my-post、.mk-post-card、.mk-status-badge、
+   .screen-my-posts-legend に合わせる）。長い語や URL は欄の幅で折り返す。値はトークンだけを使う */
+.list {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 1 件：カードと、その下の編集の導線 */
+.item {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.link {
+  font-weight: var(--font-weight-bold);
+}
+
+.excerpt {
+  margin: 0;
+}
+
+/* 公開範囲のアイコン、状態、コメントの件数を 1 行に並べる */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+}
+
+/* 状態：色と記号と文字（色だけに頼らない） */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-block: var(--space-2xs);
+  padding-inline: var(--space-sm);
+  border: var(--border-width-thin) solid currentColor;
+  border-radius: var(--radius-pill);
+  color: var(--color-status-public);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-control);
+}
+
+.status[data-status='members-only'] {
+  color: var(--color-status-members-only);
+}
+
+.status[data-status='hidden'] {
+  color: var(--color-status-hidden);
+}
+
+.status[data-status='deleted'] {
+  border-style: dashed;
+  color: var(--color-status-deleted);
+}
+
+.comments {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+/* 凡例（閉じた details） */
+.legendList {
+  display: grid;
+  gap: var(--space-xs);
+  margin-block: var(--space-sm) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendList li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.legendSymbol {
+  display: inline-flex;
+  justify-content: center;
+  min-inline-size: var(--space-lg);
+  color: var(--color-status-public);
+  font-weight: var(--font-weight-bold);
+}
+
+.legendSymbol[data-status='members-only'] {
+  color: var(--color-status-members-only);
+}
+
+.legendNote {
+  margin-block: var(--space-sm) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* 取得の失敗（030 の LoadError と同じ見た目。features 間で import しないため写す） */
+.error {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+}

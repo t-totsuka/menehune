@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate, loadMessages, type MessageKey } from '@menehune/i18n';
 import type { AlmanacData, MonthEventsData } from '../../features/almanac-calendar/load';
 import type { EventsData, LoadResult, RiseSetData } from '../../features/astronomy-events/load';
-import type { Loaded, Page as PostPage, PostDetail, PostSummary } from '../../features/posts-comments/load';
+import type { Loaded, MyPostSummary, Page as PostPage, PostDetail, PostSummary } from '../../features/posts-comments/load';
 import type { Viewer } from '../../platform/viewer';
 import type { SkyData } from '../../features/star-chart/load';
 import type { StarChartInitial } from '../../features/star-chart/StarChart';
@@ -46,11 +46,14 @@ const recent = vi.hoisted(() => ({
   day: null as Loaded<PostPage<PostSummary>> | null,
   // 投稿の詳細（null は存在しない投稿）
   detail: null as Loaded<PostDetail> | null,
+  // 自分の投稿の 1 ページ目（null は 0 件）
+  mine: null as Loaded<PostPage<MyPostSummary>> | null,
 }));
 vi.mock('../../features/posts-comments/load', () => ({
   loadRecentPosts: vi.fn(async () => recent.result),
   loadDayPosts: vi.fn(async () => recent.day ?? { ok: true, data: { items: [], total: 0, page: 1, pageSize: 30 } }),
   loadPostDetail: vi.fn(async () => recent.detail),
+  loadMyPosts: vi.fn(async () => recent.mine ?? { ok: true, data: { items: [], total: 0, page: 1, pageSize: 30 } }),
 }));
 // ログイン状態（日の詳細の「投稿する」）。既定は未ログイン
 const viewer = vi.hoisted(() => ({ value: { kind: 'guest' } as Viewer }));
@@ -83,10 +86,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// 準備中の 2 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)。暦と星図は 040 と 050、/login と /settings は 060、
-// トップは 070 が本物の画面にした
+// 準備中の行き先と、見出しにするモック集の画面の題名のキー (7.11)。暦と星図は 040 と 050、/login と /settings は 060、
+// トップと「自分の投稿」は 070 が本物の画面にした
 const PENDING_ROUTES: [string, () => Promise<{ default: ComponentType }>, MessageKey][] = [
-  ['/my-posts', () => import('../../app/my-posts/page'), 'screen.my-posts.title'],
   ['/admin', () => import('../../app/admin/page'), 'screen.admin.title'],
 ];
 
@@ -100,9 +102,9 @@ describe('準備中のページ (7.11)', () => {
   });
 
   it('英語なら英語の辞書で出す', async () => {
-    const { default: Page } = await import('../../app/my-posts/page');
+    const { default: Page } = await import('../../app/admin/page');
     renderWithI18n(<Page />, { locale: 'en' });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My Posts');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Administration');
   });
 
   it('ページの題名は、要求の言語の画面の題名', async () => {
@@ -761,6 +763,88 @@ describe('投稿の詳細のページ（070 の 4.3, 4.5, 4.8, 5.1, 5.7）', () 
     const { default: Page, generateMetadata } = await import('../../app/posts/[id]/page');
     await expect(Page(params)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
     expect(await generateMetadata({ params: Promise.resolve({ id: ID }) })).toEqual({ title: '投稿の詳細' });
+  });
+});
+
+describe('自分の投稿のページ（070 の 9.1, 9.11, 9.12, 9.13）', () => {
+  const MEMBER: Viewer = { kind: 'member', displayName: '会員', isAdmin: false };
+  const mine: MyPostSummary = {
+    id: '0b7e6d3c-1f2a-4b5c-8d9e-0a1b2c3d4e5f',
+    targetDate: '2026-11-16',
+    excerpt: '今夜はしし座流星群を見に行きます',
+    guestVisible: true,
+    status: 'public',
+    commentCount: 0,
+    createdAt: '2026-11-10T03:00:00.000Z',
+  };
+
+  afterEach(async () => {
+    recent.mine = null;
+    viewer.value = { kind: 'guest' };
+    const { loadMyPosts } = await import('../../features/posts-comments/load');
+    vi.mocked(loadMyPosts).mockClear();
+  });
+
+  async function renderMyPosts(locale: 'ja' | 'en' = 'ja') {
+    if (locale === 'en') request.headers.set('accept-language', 'en');
+    const { default: Page } = await import('../../app/my-posts/page');
+    // Server の部品なので、待ってから言語の Provider で包んで描く
+    return renderWithI18n(<>{await Page()}</>, { locale });
+  }
+
+  it('未ログインには、一覧を出さず、案内の 1 行と、この画面に戻るログインの導線を出す (9.12)', async () => {
+    await renderMyPosts();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('自分の投稿');
+    expect(screen.getByText('自分の投稿の一覧を見るには、ログインしてください。')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'ログインする' }).getAttribute('href')).toBe('/login?next=%2Fmy-posts');
+    expect(screen.queryByRole('region')).toBeNull();
+    expect(document.getElementById('notices')).toBeNull();
+    const { loadMyPosts } = await import('../../features/posts-comments/load');
+    expect(vi.mocked(loadMyPosts)).not.toHaveBeenCalled();
+  });
+
+  it('会員には、題名（h1）、投稿の一覧の節（先）、お知らせの節（id="notices"）を、この順に出す (9.1)', async () => {
+    viewer.value = MEMBER;
+    recent.mine = { ok: true, data: { items: [mine], total: 1, page: 1, pageSize: 30 } };
+    await renderMyPosts();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('自分の投稿');
+    const posts = screen.getByRole('region', { name: '投稿の一覧' });
+    const notices = screen.getByRole('region', { name: 'お知らせ' });
+    expect(notices.id).toBe('notices');
+    expect(posts.compareDocumentPosition(notices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(posts).getByText('今夜はしし座流星群を見に行きます')).toBeTruthy();
+    expect(within(posts).getByText('コメント 0 件')).toBeTruthy();
+    const heading = within(notices).getByRole('heading', { level: 2, name: 'お知らせ' });
+    expect(heading.getAttribute('tabindex')).toBe('-1');
+    expect(screen.queryByText('このページは準備中です。公開まで、しばらくお待ちください。')).toBeNull();
+  });
+
+  it('投稿の一覧を取得できなければ、一覧の位置にだけ失敗を出し、お知らせの節は出し続ける (9.11)', async () => {
+    viewer.value = MEMBER;
+    recent.mine = { ok: false, messageKey: 'post.error.list-fetch' };
+    await renderMyPosts();
+    const posts = screen.getByRole('region', { name: '投稿の一覧' });
+    expect(within(posts).getByRole('alert').textContent).toBe(loadMessagesJa()['post.error.list-fetch']);
+    const notices = screen.getByRole('region', { name: 'お知らせ' });
+    expect(within(notices).queryByRole('alert')).toBeNull();
+  });
+
+  it('モック集の「固定のサンプルです」の注記を出さない (9.13)', async () => {
+    viewer.value = MEMBER;
+    await renderMyPosts();
+    expect(document.body.textContent).not.toContain('固定のサンプル');
+  });
+
+  it('英語なら英語の辞書で出す', async () => {
+    viewer.value = MEMBER;
+    await renderMyPosts('en');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My Posts');
+    expect(screen.getByRole('region', { name: 'Your posts' })).toBeTruthy();
+  });
+
+  it('ページの題名は、画面の題名', async () => {
+    const { generateMetadata } = await import('../../app/my-posts/page');
+    expect(await generateMetadata()).toEqual({ title: '自分の投稿' });
   });
 });
 
