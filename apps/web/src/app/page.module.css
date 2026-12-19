@@ -1,0 +1,38 @@
+/* トップの配置（モック集の screens/top.html の .screen-top に合わせる）。狭い幅は DOM の順（暦、投稿、
+   天文現象）の 1 列。960px 以上は 1:3 の 2 列で、左の狭い列に暦と天文現象、右の広い列に投稿を置く。
+   格子の領域で並べ替えるので、DOM の順は変わらない。値はトークンだけを使う */
+.top {
+  display: grid;
+  grid-template-areas:
+    'today'
+    'posts'
+    'events';
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+  /* 見えない h1 の代わりに、ヘッダーとの間を空ける */
+  padding-block-start: var(--space-lg);
+}
+
+.today {
+  grid-area: today;
+}
+
+.posts {
+  grid-area: posts;
+}
+
+.events {
+  grid-area: events;
+}
+
+@media (min-width: 960px) {
+  .top {
+    grid-template-areas:
+      'today posts'
+      'events posts';
+    /* 狭い列は 15rem より細くしない（960px でも暦と現象の一覧が読める幅） */
+    grid-template-columns: minmax(min(100%, calc(var(--space-2xl) * 5)), 1fr) minmax(0, 3fr);
+    grid-template-rows: auto 1fr;
+  }
+}

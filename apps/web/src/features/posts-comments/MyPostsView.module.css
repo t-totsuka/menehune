@@ -1,0 +1,21 @@
+/* 自分の投稿の画面の配置（モックアップの .screen-my-posts に合わせる）。狭い幅は DOM の順（投稿の一覧、お知らせ）の
+   1 列。960px 以上は、左に投稿の一覧、右にお知らせを 5:2 で並べる。値はトークンだけを使う */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  align-content: start;
+}
+
+.layout > * {
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .layout {
+    /* お知らせの列は 15rem より細くしない */
+    grid-template-columns: minmax(0, 5fr) minmax(min(100%, calc(var(--space-2xl) * 5)), 2fr);
+    column-gap: var(--space-lg);
+    align-items: start;
+  }
+}

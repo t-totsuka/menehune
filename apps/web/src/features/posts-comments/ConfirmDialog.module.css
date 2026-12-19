@@ -1,0 +1,32 @@
+/* 削除の確かめ（060 の AccountActions.module.css の .dialog と .danger と同じ形）。値はトークンだけを使う */
+
+/* 取り消せない操作のボタン。押せないときは base.css の button:disabled が勝つ */
+.danger {
+  background-color: var(--color-surface);
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.dialog {
+  inline-size: min(100% - 2 * var(--space-md), 60ch);
+  max-inline-size: none;
+  padding: var(--space-lg);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+}
+
+.dialog::backdrop {
+  background-color: color-mix(in srgb, var(--color-bg) 70%, transparent);
+}
+
+.title {
+  margin: 0;
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

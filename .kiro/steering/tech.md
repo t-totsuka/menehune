@@ -6,7 +6,7 @@ TypeScript だけで書くモノレポ（pnpm のワークスペース）にす�
 
 Web は API のソースを読まず、API のアプリの型（`AppType`）を `import type` して、型付きのクライアントで呼ぶ。API のエラーの応答は共通の形（`@menehune/shared` の `ApiErrorBody`。コードと文言のキー）にそろえ、画面がキーを文言に直す。
 
-platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。star-chart（2026-12-16 の時点）で、星表のパッケージ `@menehune/star-catalog`、空の様子の API（`/api/astronomy/sky`）、「星図」の画面ができている。auth-users（2026-12-18 の時点）で、Google でのログイン、会員とセッション、設定（表示名、投稿の既定値、お知らせ、言語とテーマ）、ログアウトと退会、ログイン・設定の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
+platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。star-chart（2026-12-16 の時点）で、星表のパッケージ `@menehune/star-catalog`、空の様子の API（`/api/astronomy/sky`）、「星図」の画面ができている。auth-users（2026-12-18 の時点）で、Google でのログイン、会員とセッション、設定（表示名、投稿の既定値、お知らせ、言語とテーマ）、ログアウトと退会、ログイン・設定の画面ができている。posts-comments（2026-12-19 の時点）で、投稿とコメントとお知らせの表と API、トップ、投稿の作成・編集・詳細、自分の投稿の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
 
 ## Core Technologies
 
@@ -36,6 +36,9 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 - **旧暦の 2033 年問題**: 明示的に扱い、回帰テストで確かめる。閏 11 月を置く案（暦Wiki の案 1）に合わせ、その期間の日は画面に注記する
 - **祝日は法律の改正の歴史を表で持つ**: 期間つきの規則の表と一度きりの祝日の表で求め、国立天文台の暦要項と内閣府の「国民の祝日」の表と照合する。法律が変わったら表に行を足し、内閣府の表を取り込み直す（手順は `packages/almanac-core/README.md`）。翌年以降の祝日は確定していないので「予定」の印を付ける
 - **DB の構造の変更は自前の仕組みで適用する**: `drizzle-kit generate` で SQL を作り、`pnpm db:migrate` で適用して `platform.schema_migrations` に記録する。`drizzle-kit migrate` と `push` は記録を飛ばすので使わない
+- **投稿の表示の判定は 1 か所に置く**: 削除済み、一時非表示、会員だけの判定は `apps/api/src/posts/visibility.ts` が SQL の条件と JS の分類の両方で持つ（置き場所の規則は structure.md の「投稿の可視性」）
+- **定期的な処理は API の中のタイマーで行う**: `apps/api/src/posts/maintenance.ts` の `startMaintenance` を `server.ts` が起動のときに始める（1 回目は 1 分後、その後 1 時間ごと。タイマーは `unref`）。1 つのトランザクションで、90 日を過ぎたお知らせと、削除から 180 日を過ぎた本文を消す（何度動いても同じ結果）。終わるとき（SIGTERM、SIGINT）は `shutdown.ts` の `createShutdown` が、タイマーを止める → HTTP の受け付けを閉じる → DB を閉じる、の順に進め、途中の回は待たない（戻った回は次の起動でやり直す）。API は 1 台の前提で、2 台以上にするときは advisory lock を足す。手順は `docs/development.md` の「定期的な処理」
+- **お知らせは moderation-reports と共有しない**: お知らせの表は返信とコメントのものだけにする。090 の「対象の会員への通知」は送る相手も表示の形も違い、共有すると本 spec が下流の 090 に依存するため。090 は自分の通知を持ち、件数を合わせるときは Web の `platform/notices.ts` で足す
 - **利用回数の制限はメモリに置く**: API は 1 台なので、hono-rate-limiter の保存先はメモリにする。送り手の IP は、信頼する転送元（`TRUSTED_PROXIES`）からの `X-Forwarded-For` だけで判定する。開発と E2E は同じ API を使い、どちらも Web のコンテナの IP として数えられるので、`.env.example` の上限は大きく（読み取り 3000/60、書き込み 600/60）、本番では小さくする
 
 ## Development Standards
@@ -121,3 +124,4 @@ _updated_at: 2026-12-12（astronomy-events の完了に合わせた。astronomy-
 _updated_at: 2026-12-13（almanac-calendar の完了に合わせた。`@menehune/almanac-core` と暦の API、暦の計算も Web の束に入れない方針、祝日の表と照合の fixture の取り直し）_
 _updated_at: 2026-12-16（star-chart の完了に合わせた。`@menehune/star-catalog` と空の様子の API、星図の計算の分け方（API が行列を返す）、Horizons との照合）_
 _updated_at: 2026-12-18（auth-users の完了に合わせた。Better Auth 1.7.29 の構成、管理者の決め方、API が drizzle-orm を直接持たないこと、開発と E2E の利用回数の上限、会員の E2E、`.env` を変えたあとの作り直し）_
+_updated_at: 2026-12-19（posts-comments の完了に合わせた。投稿の表示の判定の置き場所、定期的な処理と止め方、お知らせを moderation-reports と共有しない決定）_

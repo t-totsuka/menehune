@@ -82,7 +82,7 @@ describe('SettingsForm の入力 (6.7, 8.1, 8.3, 8.5, 8.7)', () => {
     expect((screen.getByRole('radio', { name: 'ログインしていない人にも公開する' }) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByRole('radio', { name: 'ログインしたユーザだけに公開する' }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('radio', { name: '都道府県' }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole('checkbox', { name: 'コメントへの返信をお知らせで受け取る' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: '自分のコメントへの返信と、自分の投稿へのコメントをお知らせで受け取る' }) as HTMLInputElement).checked).toBe(false);
   });
 
   it('表示名の欄に、ほかの人に表示されることの案内を結ぶ (6.7)', () => {
@@ -125,7 +125,7 @@ describe('SettingsForm の入力 (6.7, 8.1, 8.3, 8.5, 8.7)', () => {
   it('お知らせの区画に、返信のお知らせのチェックボックスと案内を置く (8.5)', () => {
     renderWithI18n(<SettingsView member={MEMBER} theme="system" />);
     const section = screen.getByRole('region', { name: 'お知らせ' });
-    const checkbox = within(section).getByRole('checkbox', { name: 'コメントへの返信をお知らせで受け取る' });
+    const checkbox = within(section).getByRole('checkbox', { name: '自分のコメントへの返信と、自分の投稿へのコメントをお知らせで受け取る' });
     const hint = document.getElementById(checkbox.getAttribute('aria-describedby') ?? '');
     expect(hint?.textContent).toContain('メールなど、サイトの外には送りません。');
   });
@@ -154,7 +154,7 @@ describe('SettingsForm の保存 (6.3, 6.4, 6.5, 6.8, 6.9, 6.10)', () => {
     fireEvent.change(nameInput(), { target: { value: '  新しい名前  ' } });
     fireEvent.click(screen.getByRole('radio', { name: 'ログインしていない人にも公開する' }));
     fireEvent.click(screen.getByRole('radio', { name: '国' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'コメントへの返信をお知らせで受け取る' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: '自分のコメントへの返信と、自分の投稿へのコメントをお知らせで受け取る' }));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(env.refresh).not.toHaveBeenCalled();
 

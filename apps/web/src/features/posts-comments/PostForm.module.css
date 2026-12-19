@@ -1,0 +1,74 @@
+/*
+ * 投稿の作成と編集のフォーム。モック集の components.css の screen-error-summary、screen-post-body、
+ * screen-check、screen-form .field p を移した。値はトークンだけを使う
+ */
+
+/* 入力欄の案内と誤り */
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* フォームの先頭の誤りの要約 */
+.summary {
+  margin: 0;
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+.summary p,
+.summary ul {
+  margin: 0;
+}
+
+.summary a {
+  color: var(--color-error);
+}
+
+/* 本文：フォームの幅いっぱいの大きな入力欄（15rem 以上。960px からは 24rem 以上） */
+.body {
+  inline-size: 100%;
+  min-block-size: calc(var(--space-2xl) * 5);
+}
+
+@media (min-width: 960px) {
+  .body {
+    min-block-size: calc(var(--space-2xl) * 8);
+  }
+}
+
+/* チェックボックスと、その名前の 1 組。案内は名前の下に置く */
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-sm);
+  row-gap: var(--space-2xs);
+  align-items: baseline;
+}
+
+.check input {
+  margin: 0;
+}
+
+.checkHint {
+  grid-column: 2;
+  margin: 0;
+}
+
+/* 送れなかったときの文言（CommentForm と同じ見た目） */
+.error {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}

@@ -38,6 +38,9 @@ export default defineConfig({
           name: 'integration',
           include: ['**/*.int.test.ts'],
           exclude: ignored,
+          // ファイルごとに一時の DB を作ってマイグレーションするので、並列の数が多いと準備に 10 秒を超える
+          hookTimeout: 60_000,
+          testTimeout: 15_000,
         },
       },
     ],

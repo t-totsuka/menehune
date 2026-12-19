@@ -1,0 +1,84 @@
+/* 投稿の詳細（モック集の screens/post-detail.html の .screen-post-detail、.screen-post-meta、.screen-notice に合わせる）。
+   狭い幅は DOM の順（投稿、コメント）の 1 列。960px 以上は投稿 2：コメント 1 の 2 列で、コメントの列は 15rem より
+   細くしない。値はトークンだけを使う */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  align-content: start;
+}
+
+@media (min-width: 960px) {
+  .columns {
+    grid-template-columns: minmax(0, 2fr) minmax(min(100%, calc(var(--space-2xl) * 5)), 1fr);
+    column-gap: var(--space-lg);
+    align-items: start;
+  }
+}
+
+.post,
+.comments {
+  min-width: 0;
+}
+
+/* 投稿者、対象日、投稿の日時、編集した日時 */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  margin: 0;
+}
+
+.meta > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.meta dt {
+  color: var(--color-text-muted);
+}
+
+.meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.visibility {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.body {
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+}
+
+/* 一時非表示や削除済みの代わりの表示と、自分の一時非表示の投稿の知らせ */
+.notice {
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.notice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 読み取りの失敗（DayPosts の取得の失敗と同じ見た目） */
+.error {
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+}

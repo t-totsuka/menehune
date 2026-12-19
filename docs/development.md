@@ -174,6 +174,35 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
 3. 入力は zod で検証します。エラーは `@menehune/shared` の `ApiErrorBody`（コードと文言のキー）の形で返します（`http/errors.ts` の補助を使います）。
 4. Web は API の型（`AppType`）を `import type` するだけなので、ルートを足せば Web のクライアントにも型が付きます。
 
+#### 投稿、コメント、お知らせの窓口（`routes/posts-comments.ts`）
+
+| 窓口 | 中身 | ログイン |
+|---|---|---|
+| `GET /api/posts/recent` | 新しい投稿（10 件まで） | 不要 |
+| `GET /api/posts?date=YYYY-MM-DD&page=N` | 対象日ごとの一覧（30 件ごと） | 不要 |
+| `GET /api/posts/:id` | 詳細とコメントの木。見られなければ状態だけ（会員だけ、一時非表示、削除済み） | 不要 |
+| `POST /api/posts`、`PUT /api/posts/:id`、`DELETE /api/posts/:id` | 投稿の作成、編集、削除 | 要る |
+| `POST /api/posts/:id/comments`、`DELETE /api/comments/:id` | コメントの作成（返信は `parentId`）、削除 | 要る |
+| `GET /api/me/posts?page=N` | 自分の投稿（削除済みと一時非表示を含む） | 要る |
+| `GET /api/me/notices?page=N`、`GET /api/me/notices/unread` | お知らせの一覧、未読の件数（受け取りがオフなら `null`） | 要る |
+| `POST /api/me/notices/read-all`、`POST /api/me/notices/:id/read` | お知らせの既読 | 要る |
+
+- 変更の窓口は、同じサイトからの要求だけを受け付けます（他のサイトからは 403、未ログインは 401）。
+- 会員ごとの回数の上限は、1 時間に投稿 10 件、コメント 60 件です（超えると 429）。
+- 表示の判定（削除済み、一時非表示、会員だけ）は `posts/visibility.ts` に 1 か所にまとめてあります。一覧や件数の条件を足すときは、そこにある関数を使います。
+- 退会すると、`server.ts` の `withdrawalSteps` に入れた `postsWithdrawalStep` が、退会のトランザクションの中で会員の投稿とコメントを削除済み（理由 `withdrawal`）にします。テストの `testAppDeps` も同じ一覧を使います。
+
+#### 定期的な処理（`posts/maintenance.ts`）
+
+- `server.ts` が起動のときに始めます。1 回目は起動の 1 分後で、その後 1 時間ごとに動きます。終わるとき（SIGTERM、SIGINT）はタイマーを止めてから、HTTP の受け付けと DB を閉じます（`shutdown.ts`）。
+- 1 回の実行で、1 つのトランザクションの中で次を行います。
+  - 作ってから **90 日**を過ぎたお知らせを消す
+  - 削除から **180 日**を過ぎた投稿とコメントの本文を消す（行は残す。削除から 180 日を過ぎた投稿の下のコメントの本文も消す）
+- 日数は `@menehune/shared` の `NOTICE_RETENTION_DAYS` と `DELETED_CONTENT_RETENTION_DAYS` です。プライバシーポリシーの文面（`privacy.retention.body`）と合わせて変えます。
+- 終わると `maintenance done`（消した件数）、失敗すると `maintenance failed` のログが出ます。本文はログに出しません。動いたかは `docker compose logs api | grep maintenance` で確かめます。
+- 失敗しても API は止まらず、次の回にやり直します（何度動いても同じ結果になります）。API を止めるときは、途中の回を待ちません（DB を閉じるまでの約 1 秒で終わらなかった回は戻り、次の起動でやり直します）。
+- **API は 1 台だけで動かす前提**です。2 台以上で動かすときは、1 台だけが処理するように advisory lock を足します。
+
 ### DB（`packages/db`）
 
 1. 表を `packages/db/src/schema/{spec}.ts` に書き、`schema/index.ts` から書き出します（PostgreSQL の schema は `public`。`platform` は使いません）。

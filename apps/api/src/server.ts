@@ -1,5 +1,7 @@
 // Starts the API on Node (`pnpm --filter @menehune/api dev` / Compose `api`).
 // The API starts even when the DB is down: /api/health then answers 503 (1.6).
+// 退会の手順に投稿の退会の手順（postsWithdrawalStep）を入れ、定期的な処理（MaintenanceJob）を始める。
+// 終わるときは shutdown.ts の順（定期的な処理を止める → 受け付けを閉じる → DB を閉じる）で止める
 import { serve } from '@hono/node-server';
 import { createDb } from '@menehune/db';
 import { createApp } from './app';
@@ -7,6 +9,9 @@ import { createAuth } from './auth/better-auth';
 import { createMemberStore, type WithdrawalStep } from './auth/members';
 import { loadApiEnv } from './env';
 import { createLogger } from './http/logger';
+import { startMaintenance } from './posts/maintenance';
+import { postsWithdrawalStep } from './posts/withdrawal';
+import { createShutdown } from './shutdown';
 
 const env = loadApiEnv();
 const logger = createLogger();
@@ -22,8 +27,8 @@ const auth = createAuth(
   },
   logger,
 );
-// 退会のトランザクションの中で呼ぶ処理。本 spec では空で、後続の spec（posts-comments）が足す
-const withdrawalSteps: readonly WithdrawalStep[] = [];
+// 退会のトランザクションの中で、users の行を消す前に呼ぶ処理（070：投稿とコメントを削除済みにする。12.1、12.6）
+const withdrawalSteps: readonly WithdrawalStep[] = [postsWithdrawalStep];
 const members = createMemberStore(db.db, { adminSubs: env.ADMIN_GOOGLE_SUBS, withdrawalSteps, logger });
 const app = createApp({
   db,
@@ -40,11 +45,16 @@ const server = serve({ fetch: app.fetch, port: env.API_PORT, hostname: '0.0.0.0'
   logger.info('listening', { port: info.port });
 });
 
-const shutdown = (signal: string): void => {
-  logger.info('shutting down', { signal });
-  server.close(() => {
-    void db.close().finally(() => process.exit(0));
-  });
-};
-process.once('SIGTERM', () => shutdown('SIGTERM'));
-process.once('SIGINT', () => shutdown('SIGINT'));
+// 保持の期間を過ぎたお知らせと、削除した本文を消す（3.7、10.14、12.4）。起動の 1 分後と、その後 1 時間ごと。
+// API は 1 台だけで動かす前提。2 台以上にするときは advisory lock を足す
+const maintenance = startMaintenance(db.db, logger);
+
+const shutdown = createShutdown({
+  logger,
+  maintenance,
+  closeServer: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  closeDb: () => db.close(),
+  exit: (code) => process.exit(code),
+});
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
+process.once('SIGINT', () => void shutdown('SIGINT'));

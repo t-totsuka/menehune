@@ -116,7 +116,11 @@ describe('AccountActions: 退会 (10.1, 10.2, 10.7, 10.10)', () => {
   it('退会のボタンと、消えるものと元に戻せないことの説明を出す (10.1)', () => {
     const section = renderAccount();
     const group = within(section).getByRole('group', { name: '退会' });
-    expect(within(group).getByText('退会すると、表示名、設定、すべての投稿とコメントが消えます。元に戻すことはできません。')).toBeTruthy();
+    expect(
+      within(group).getByText(
+        '退会すると、表示名と設定を消し、すべての投稿とコメントを削除済みにして、ほかの人に表示しないようにします。投稿とコメントの本文は、通報への対応のために表示せずに 180 日保存し、その後に消去します。元に戻すことはできません。',
+      ),
+    ).toBeTruthy();
     const button = within(group).getByRole('button', { name: '退会する' });
     expect(button.getAttribute('aria-describedby')).toBeTruthy();
     expect(confirmDialog().open).toBe(false);
@@ -132,7 +136,7 @@ describe('AccountActions: 退会 (10.1, 10.2, 10.7, 10.10)', () => {
     expect(dialog.getAttribute('aria-labelledby')).toBeTruthy();
     expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('本当に退会しますか？');
     expect(document.getElementById(dialog.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
-      '表示名、設定、すべての投稿とコメントが消え、元に戻すことはできません。すべての端末でログアウトします。',
+      '表示名と設定が消え、すべての投稿とコメントがほかの人に表示されなくなります。元に戻すことはできません。すべての端末でログアウトします。',
     );
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'キャンセル', hidden: true }));
   });

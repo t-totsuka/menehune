@@ -17,6 +17,7 @@ import { almanacRoute } from './routes/almanac';
 import { astronomyEventsRoute } from './routes/astronomy-events';
 import { authUsersRoute } from './routes/auth-users';
 import { healthRoute } from './routes/health';
+import { postsCommentsRoute } from './routes/posts-comments';
 
 export interface AppDeps {
   db: DbHandle;
@@ -31,6 +32,8 @@ export interface AppDeps {
   trustedOrigins: readonly string[];
   /** 退会のトランザクションの中で呼ぶ処理の一覧。本 spec では空。server.ts が members を作るときに渡す */
   withdrawalSteps: readonly WithdrawalStep[];
+  /** 現在時刻（投稿の対象日の範囲と回数の上限に使う）。既定は実行時の時計。テストで差し替える */
+  now?: () => Date;
 }
 
 export type AppEnv = ClientIpEnv & MemberEnv;
@@ -46,7 +49,8 @@ export function createApp(deps: AppDeps) {
     .route('/health', healthRoute(deps))
     .route('/astronomy', astronomyEventsRoute({ logger: deps.logger }))
     .route('/almanac', almanacRoute({ logger: deps.logger }))
-    .route('/', authUsersRoute(deps));
+    .route('/', authUsersRoute(deps))
+    .route('/', postsCommentsRoute(deps));
 }
 
 /** The app's type, imported by the web app with `import type` only. */

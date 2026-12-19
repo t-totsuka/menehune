@@ -1,0 +1,19 @@
+/* 公開範囲のアイコン。輪郭の丸で囲み、文字の色を薄くする（モックアップの .mk-post-card__icon と同じ）。
+   値はトークンだけを使う */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xs);
+  border: var(--border-width-thin) solid currentColor;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  line-height: 0;
+  vertical-align: middle;
+}
+
+/* 文字の大きさに合わせる */
+.svg {
+  inline-size: var(--font-size-md);
+  block-size: var(--font-size-md);
+}

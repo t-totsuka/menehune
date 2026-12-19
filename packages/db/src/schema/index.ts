@@ -3,3 +3,4 @@
 // used by platform-foundation only. platform-foundation itself defines no tables here
 // (platform.schema_migrations is created by the migrator).
 export * from './auth-users';
+export * from './posts-comments';
