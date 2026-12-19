@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate, loadMessages, type MessageKey } from '@menehune/i18n';
 import type { AlmanacData, MonthEventsData } from '../../features/almanac-calendar/load';
 import type { EventsData, LoadResult, RiseSetData } from '../../features/astronomy-events/load';
+import type { Loaded, PostSummary } from '../../features/posts-comments/load';
 import type { SkyData } from '../../features/star-chart/load';
 import type { StarChartInitial } from '../../features/star-chart/StarChart';
 
@@ -32,6 +33,12 @@ vi.mock('../../features/almanac-calendar/load', () => ({
   loadMonthEvents: vi.fn(async () => almanac.events),
 }));
 
+// トップの新しい投稿の読み込み（サーバの API の呼び出し）を差し替える
+const recent = vi.hoisted(() => ({ result: null as Loaded<readonly PostSummary[]> | null }));
+vi.mock('../../features/posts-comments/load', () => ({
+  loadRecentPosts: vi.fn(async () => recent.result),
+}));
+
 // 星図のページの読み込み（サーバの API の呼び出し）と、受け取った初期の値を出すだけの星図の部品
 const starChart = vi.hoisted(() => ({ sky: null as LoadResult<SkyData> | null, initial: null as StarChartInitial | null }));
 vi.mock('../../features/star-chart/load', () => ({
@@ -57,9 +64,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// 準備中の 3 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)。暦と星図は 040 と 050、/login と /settings は 060 が本物の画面にした
+// 準備中の 2 つの行き先と、見出しにするモック集の画面の題名のキー (7.11)。暦と星図は 040 と 050、/login と /settings は 060、
+// トップは 070 が本物の画面にした
 const PENDING_ROUTES: [string, () => Promise<{ default: ComponentType }>, MessageKey][] = [
-  ['/', () => import('../../app/page'), 'screen.top.title'],
   ['/my-posts', () => import('../../app/my-posts/page'), 'screen.my-posts.title'],
   ['/admin', () => import('../../app/admin/page'), 'screen.admin.title'],
 ];
@@ -81,6 +88,97 @@ describe('準備中のページ (7.11)', () => {
 
   it('ページの題名は、要求の言語の画面の題名', async () => {
     expect(await pendingMetadata('screen.star-chart.title')).toEqual({ title: '星図' });
+  });
+});
+
+describe('トップのページ（070 の 6.1, 6.8, 6.9, 6.10, 6.11, 6.12）', () => {
+  const post: PostSummary = {
+    id: '0b7e6d3c-1f2a-4b5c-8d9e-0a1b2c3d4e5f',
+    authorName: '星見の会員',
+    targetDate: '2026-11-16',
+    excerpt: '今夜はしし座流星群を見に行きます',
+    guestVisible: true,
+    createdAt: '2026-11-10T03:00:00.000Z',
+  };
+  const SECTION_PENDING = 'この節の内容は準備中です。';
+
+  beforeEach(() => {
+    recent.result = { ok: true, data: [post] };
+  });
+
+  afterEach(async () => {
+    const { loadRecentPosts } = await import('../../features/posts-comments/load');
+    vi.mocked(loadRecentPosts).mockClear();
+  });
+
+  async function renderTop(locale: 'ja' | 'en' = 'ja') {
+    if (locale === 'en') request.headers.set('accept-language', 'en');
+    const { default: Page } = await import('../../app/page');
+    // Server の部品なので、待ってから言語の Provider で包んで描く
+    return renderWithI18n(<>{await Page()}</>, { locale });
+  }
+
+  it('準備中のページでなく、題名（h1）と 3 つの節を、暦、新しい投稿、天文現象の順に DOM に置く (6.10, 6.12)', async () => {
+    await renderTop();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('トップ');
+    expect(screen.queryByText('このページは準備中です。公開まで、しばらくお待ちください。')).toBeNull();
+    const regions = screen.getAllByRole('region');
+    expect(regions.map((region) => within(region).getByRole('heading', { level: 2 }).textContent)).toEqual([
+      '今日の暦',
+      '新しい投稿',
+      '今日と直近の天文現象',
+    ]);
+    // 節の名前は見出し
+    expect(screen.getByRole('region', { name: '今日の暦' })).toBe(regions[0]);
+    expect(screen.getByRole('region', { name: '今日と直近の天文現象' })).toBe(regions[2]);
+  });
+
+  it('暦と天文現象の節は、見出しと準備中の文だけを出す (6.11)', async () => {
+    await renderTop();
+    for (const name of ['今日の暦', '今日と直近の天文現象']) {
+      const region = screen.getByRole('region', { name });
+      expect(region.textContent).toBe(`${name}${SECTION_PENDING}`);
+    }
+  });
+
+  it('新しい投稿の節に、読み込んだ投稿を一覧で出す。読み込みは 1 回 (6.1)', async () => {
+    const { loadRecentPosts } = await import('../../features/posts-comments/load');
+    await renderTop();
+    expect(vi.mocked(loadRecentPosts)).toHaveBeenCalledTimes(1);
+    const region = screen.getByRole('region', { name: '新しい投稿' });
+    expect(within(region).getAllByRole('article')).toHaveLength(1);
+    expect(within(region).getByText('今夜はしし座流星群を見に行きます')).toBeTruthy();
+    expect(within(region).queryByText(SECTION_PENDING)).toBeNull();
+  });
+
+  it('投稿が 0 件なら、新しい投稿の節の中に投稿がないことを出す (6.8)', async () => {
+    recent.result = { ok: true, data: [] };
+    await renderTop();
+    const region = screen.getByRole('region', { name: '新しい投稿' });
+    expect(within(region).getByText('まだ投稿はありません。')).toBeTruthy();
+    expect(screen.getAllByText('まだ投稿はありません。')).toHaveLength(1);
+  });
+
+  it('取得に失敗したら、新しい投稿の節の中だけに失敗を出し、ほかの節は出し続ける (6.9)', async () => {
+    recent.result = { ok: false, messageKey: 'post.error.list-fetch' };
+    await renderTop();
+    const region = screen.getByRole('region', { name: '新しい投稿' });
+    const alert = screen.getByRole('alert');
+    expect(region.contains(alert)).toBe(true);
+    expect(alert.textContent).toBe('投稿の一覧を取得できませんでした。時間をおいてもう一度お試しください。');
+    expect(screen.getByRole('region', { name: '今日の暦' }).textContent).toContain(SECTION_PENDING);
+    expect(screen.getByRole('region', { name: '今日と直近の天文現象' }).textContent).toContain(SECTION_PENDING);
+  });
+
+  it('英語なら英語の辞書で出す', async () => {
+    await renderTop('en');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Home');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Today's Almanac",
+      'New Posts',
+      'Today and Upcoming Astronomical Events',
+    ]);
+    expect(screen.getAllByText('This section is not ready yet.')).toHaveLength(2);
   });
 });
 

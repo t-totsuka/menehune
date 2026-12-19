@@ -345,7 +345,7 @@
   - _Requirements: 3.2, 6.7, 8.3, 9.6_
 
 - [ ] 5. Web：画面
-- [ ] 5.1 トップを、新しい投稿の節を持つ画面に置き換える
+- [x] 5.1 トップを、新しい投稿の節を持つ画面に置き換える
   - トップを、準備中のページから、題名と 3 つの節（今日の暦、新しい投稿、今日と直近の天文現象）を持つ画面にする
   - 暦と天文現象の節は、見出しと「準備中」だけにする
   - 新しい投稿の節は、10 件の一覧と、0 件と取得の失敗の表示を、節の中に出す
@@ -522,3 +522,4 @@
 - 4.3：Web の型（PostDetail、PostSummary、MyPostSummary、NoticeView、NoticesPage、PostInput、MutationResult）は client-api.ts から読む（AppType から導いている）。client-api.ts は 'use client' でなく、next/headers を読まない（クライアントの部品から使える）。load.ts は next/headers を読むのでサーバの部品だけで使う。2 ページ目からの読み取りは client-api.ts の loadDayPostsPage、loadMyPostsPage、loadNoticesPage を usePagedList の load に渡す
 - 4.4：ヘッダーの未読の件数は platform/notices.ts が getServerApiClient で直接読む（1.5 秒で打ち切る）。実在の会員で SiteHeader を描くテストで global の fetch を差し替えるときは、/api/me/notices/unread にも答える（ViewerSession.test.tsx の answerAs のように）
 - 4.5：4.5: ConfirmDialog は自分でトリガーのボタンを描く（props: triggerLabel, triggerAriaLabel?, title, body, confirmLabel, onConfirm, disabled?）。onConfirm は投げずに結果を返し、失敗の表示は呼ぶ側が dialog の外に出す（投げると console.error だけになる）。dialog を使う部品のテストは HTMLDialogElement.prototype に showModal/close を足す。VisibilityIcon は凡例の横では decorative を使う。PostCard の導線の名前は screen.post-detail.page-title、postDetailPath(id) を PostCard.tsx から出している。
+- 5.1：5.1: e2e/layout.spec.ts の PENDING にまだ '/' が残っている（6.2 で外し、実画面とはみ出しの検査に足す）。トップの投稿の節に「投稿する」ボタンは置かない（要件は日の詳細だけ）。features 間の import は禁止なので、取得の失敗の見た目は各 feature の module.css に写す。
