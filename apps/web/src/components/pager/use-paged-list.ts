@@ -5,7 +5,7 @@
 // ページを変えたら、見出しにフォーカスを移す。
 // initial が変わったとき（router.refresh() のあと）は、いまのページを読み直す。1 ページ目なら新しい
 // initial を使い、2 ページ目から先なら load(page) で読み直し、範囲を超えていれば最後のページに移る (10.13)
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { pageCount } from './Pager';
 import type { Loaded, Page } from './types';
 
@@ -107,8 +107,9 @@ export function usePagedList<T>(options: {
     show(Math.min(wanted.current, pageCount(initial.total, initial.pageSize)));
   }, [initial, show]);
 
-  // 表示が変わったあとで、見出しにフォーカスを移す
-  useEffect(() => {
+  // 表示が変わったあとで、見出しにフォーカスを移す。描いた直後（同じ commit の中）で移すので、
+  // 新しいページが見えた時点でフォーカスも移っている（あとから effect で移すと間が空く）
+  useLayoutEffect(() => {
     if (!focusPending.current || state.status !== 'idle') return;
     focusPending.current = false;
     headingRef.current?.focus();
