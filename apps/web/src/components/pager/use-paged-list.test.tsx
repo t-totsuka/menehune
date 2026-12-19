@@ -154,6 +154,7 @@ describe('usePagedList (6.3, 9.3, 9.4, 10.13)', () => {
       const { rerender } = renderWithI18n(<List initial={pageOf(1, 75)} load={load} />);
       fireEvent.click(screen.getByRole('button', { name: '2 ページ目' }));
       await waitFor(() => expect(itemTexts()[0]).toBe('item-31'));
+      await waitFor(() => expect(document.activeElement).toBe(heading()));
       heading().blur();
 
       load.mockImplementation(async (page) => ok(pageOf(page, 75, 'new')));

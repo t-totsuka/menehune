@@ -370,7 +370,7 @@
   - _Depends: 4.1, 4.3, 4.5_
   - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9_
 
-- [ ] 5.3 投稿の詳細の画面と、投稿者の操作を作る
+- [x] 5.3 投稿の詳細の画面と、投稿者の操作を作る
   - 状態ごとの表示：
     - 見られる：投稿者、対象日（日の詳細への導線）、投稿と編集の日時（JST、言語の書式）、公開範囲の文字、本文
     - 会員だけ：ログインの導線。戻り先はこの詳細
@@ -521,6 +521,7 @@
 - 4.2：PostBody（'use client'、{ body }）は投稿とコメントの両方の本文に使う。リンクは同じタブで開く（target を付けない）。linkify の時間のテストは線形の確かめで、perf {要件} の予算のテストではない（PERF_SKIP の対象にしない）
 - 4.3：Web の型（PostDetail、PostSummary、MyPostSummary、NoticeView、NoticesPage、PostInput、MutationResult）は client-api.ts から読む（AppType から導いている）。client-api.ts は 'use client' でなく、next/headers を読まない（クライアントの部品から使える）。load.ts は next/headers を読むのでサーバの部品だけで使う。2 ページ目からの読み取りは client-api.ts の loadDayPostsPage、loadMyPostsPage、loadNoticesPage を usePagedList の load に渡す
 - 4.4：ヘッダーの未読の件数は platform/notices.ts が getServerApiClient で直接読む（1.5 秒で打ち切る）。実在の会員で SiteHeader を描くテストで global の fetch を差し替えるときは、/api/me/notices/unread にも答える（ViewerSession.test.tsx の answerAs のように）
-- 4.5：4.5: ConfirmDialog は自分でトリガーのボタンを描く（props: triggerLabel, triggerAriaLabel?, title, body, confirmLabel, onConfirm, disabled?）。onConfirm は投げずに結果を返し、失敗の表示は呼ぶ側が dialog の外に出す（投げると console.error だけになる）。dialog を使う部品のテストは HTMLDialogElement.prototype に showModal/close を足す。VisibilityIcon は凡例の横では decorative を使う。PostCard の導線の名前は screen.post-detail.page-title、postDetailPath(id) を PostCard.tsx から出している。
-- 5.1：5.1: e2e/layout.spec.ts の PENDING にまだ '/' が残っている（6.2 で外し、実画面とはみ出しの検査に足す）。トップの投稿の節に「投稿する」ボタンは置かない（要件は日の詳細だけ）。features 間の import は禁止なので、取得の失敗の見た目は各 feature の module.css に写す。
-- 5.2：5.2: Pages.test.tsx は posts-comments/load（loadRecentPosts, loadDayPosts）と platform/viewer（既定は未ログイン、viewer.value で会員にできる）を mock している。後のページのテストは上書きせずに足すこと。「投稿する」は todayInJst(new Date()) と isAllowedTargetDate（両端を含む）で決める。
+- 4.5：ConfirmDialog は自分でトリガーのボタンを描く（props: triggerLabel, triggerAriaLabel?, title, body, confirmLabel, onConfirm, disabled?）。onConfirm は投げずに結果を返し、失敗の表示は呼ぶ側が dialog の外に出す（投げると console.error だけになる）。dialog を使う部品のテストは HTMLDialogElement.prototype に showModal/close を足す。VisibilityIcon は凡例の横では decorative を使う。PostCard の導線の名前は screen.post-detail.page-title、postDetailPath(id) を PostCard.tsx から出している。
+- 5.1：e2e/layout.spec.ts の PENDING にまだ '/' が残っている（6.2 で外し、実画面とはみ出しの検査に足す）。トップの投稿の節に「投稿する」ボタンは置かない（要件は日の詳細だけ）。ほかの feature の内部のファイルは import しないので、取得の失敗の見た目は各 feature の module.css に写す（公開の index 経由なら使える。例：features/auth-users の LoginRequiredNotice）。
+- 5.2：Pages.test.tsx は posts-comments/load（loadRecentPosts, loadDayPosts）と platform/viewer（既定は未ログイン、viewer.value で会員にできる）を mock している。後のページのテストは上書きせずに足すこと。「投稿する」は todayInJst(new Date()) と isAllowedTargetDate（両端を含む）で決める。
+- 5.3：PostDetailView は comments?: ReactNode を見られる状態だけ「コメント」の見出しの下（右の列）に描く。5.4 は app/posts/[id]/page.tsx から result.data（comments, canComment, commentLimitReached）で CommentSection を渡す。ConfirmDialog は <dialog> を描くので親を <p> にしない（l-cluster の div で包む）。postEditPath(id) は PostOwnerActions.tsx から出している。会員だけの状態は features/auth-users の LoginRequiredNotice を使う。

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate, loadMessages, type MessageKey } from '@menehune/i18n';
 import type { AlmanacData, MonthEventsData } from '../../features/almanac-calendar/load';
 import type { EventsData, LoadResult, RiseSetData } from '../../features/astronomy-events/load';
-import type { Loaded, Page as PostPage, PostSummary } from '../../features/posts-comments/load';
+import type { Loaded, Page as PostPage, PostDetail, PostSummary } from '../../features/posts-comments/load';
 import type { Viewer } from '../../platform/viewer';
 import type { SkyData } from '../../features/star-chart/load';
 import type { StarChartInitial } from '../../features/star-chart/StarChart';
@@ -38,10 +38,13 @@ vi.mock('../../features/almanac-calendar/load', () => ({
 const recent = vi.hoisted(() => ({
   result: null as Loaded<readonly PostSummary[]> | null,
   day: null as Loaded<PostPage<PostSummary>> | null,
+  // 投稿の詳細（null は存在しない投稿）
+  detail: null as Loaded<PostDetail> | null,
 }));
 vi.mock('../../features/posts-comments/load', () => ({
   loadRecentPosts: vi.fn(async () => recent.result),
   loadDayPosts: vi.fn(async () => recent.day ?? { ok: true, data: { items: [], total: 0, page: 1, pageSize: 30 } }),
+  loadPostDetail: vi.fn(async () => recent.detail),
 }));
 // ログイン状態（日の詳細の「投稿する」）。既定は未ログイン
 const viewer = vi.hoisted(() => ({ value: { kind: 'guest' } as Viewer }));
@@ -635,6 +638,87 @@ describe('日の詳細のページ (8.1–8.7, 10.4, 12.2)', () => {
   it('ページの題名は、要求の言語の画面の題名', async () => {
     const { generateMetadata } = await import('../../app/calendar/[date]/page');
     expect(await generateMetadata()).toEqual({ title: '日の詳細' });
+  });
+});
+
+describe('投稿の詳細のページ（070 の 4.3, 4.5, 4.8, 5.1, 5.7）', () => {
+  const ID = '0b7e6d3c-1f2a-4b5c-8d9e-0a1b2c3d4e5f';
+  const visible: PostDetail = {
+    status: 'visible',
+    post: {
+      id: ID,
+      authorName: '星見の会員',
+      targetDate: '2026-11-16',
+      body: '今夜はしし座流星群を見に行きます',
+      guestVisible: false,
+      createdAt: '2026-11-10T03:00:00.000Z',
+      editedAt: null,
+    },
+    isAuthor: false,
+    hiddenForOthers: false,
+    comments: [],
+    canComment: true,
+    commentLimitReached: false,
+  };
+  const params = { params: Promise.resolve({ id: ID }) };
+
+  afterEach(() => {
+    recent.detail = null;
+  });
+
+  async function renderDetail(locale: 'ja' | 'en' = 'ja') {
+    if (locale === 'en') request.headers.set('accept-language', 'en');
+    const { default: Page } = await import('../../app/posts/[id]/page');
+    return renderWithI18n(<>{await Page({ params: Promise.resolve({ id: ID }) })}</>, { locale });
+  }
+
+  it('見られる投稿は、投稿者と本文を出し、題名に表示名と対象日を入れる (5.1, 5.7)', async () => {
+    recent.detail = { ok: true, data: visible };
+    await renderDetail();
+    expect(screen.getByRole('article').textContent).toContain('今夜はしし座流星群を見に行きます');
+    const { generateMetadata } = await import('../../app/posts/[id]/page');
+    expect(await generateMetadata(params)).toEqual({ title: '星見の会員 さんの投稿（2026年11月16日(月)）' });
+  });
+
+  it('英語なら、題名も英語の辞書と書式にする (5.7)', async () => {
+    recent.detail = { ok: true, data: visible };
+    request.headers.set('accept-language', 'en');
+    const { generateMetadata } = await import('../../app/posts/[id]/page');
+    expect(await generateMetadata(params)).toEqual({ title: "星見の会員's post (Mon, Nov 16, 2026)" });
+  });
+
+  it.each(['members-only', 'hidden', 'deleted'] as const)(
+    '%s の投稿は、一般の題名にし、表示名と対象日を含めない (4.5, 5.7)',
+    async (status) => {
+      recent.detail = { ok: true, data: { status } };
+      const { generateMetadata } = await import('../../app/posts/[id]/page');
+      const metadata = await generateMetadata(params);
+      expect(metadata).toEqual({ title: '投稿の詳細' });
+      await renderDetail();
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('投稿の詳細');
+      expect(document.body.textContent).not.toContain('星見の会員');
+    },
+  );
+
+  it('会員だけに公開の投稿を未ログインで開くと、この詳細に戻るログインの導線を出す (4.3, 4.4)', async () => {
+    recent.detail = { ok: true, data: { status: 'members-only' } };
+    await renderDetail();
+    expect(screen.getByRole('link', { name: 'ログインする' }).getAttribute('href')).toBe(`/login?next=%2Fposts%2F${ID}`);
+  });
+
+  it('読み取りに失敗したら、一般の題名にし、失敗の文言を出す', async () => {
+    recent.detail = { ok: false, messageKey: 'error.server' };
+    const { generateMetadata } = await import('../../app/posts/[id]/page');
+    expect(await generateMetadata(params)).toEqual({ title: '投稿の詳細' });
+    await renderDetail();
+    expect(screen.getByRole('alert').textContent).toBe(loadMessagesJa()['error.server']);
+  });
+
+  it('存在しない投稿は、共通の見つからないページにする (4.8)', async () => {
+    recent.detail = null;
+    const { default: Page, generateMetadata } = await import('../../app/posts/[id]/page');
+    await expect(Page(params)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+    expect(await generateMetadata({ params: Promise.resolve({ id: ID }) })).toEqual({ title: '投稿の詳細' });
   });
 });
 
