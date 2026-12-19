@@ -14,6 +14,12 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => request.headers,
 }));
+// 投稿の詳細のコメントの節（CommentForm、CommentTreeView）は router を使う。notFound などはそのまま使う
+const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: navigation.refresh }),
+}));
 // 天文現象のページと日の詳細の 030 の部品の読み込み（サーバの API の呼び出し）を差し替える
 const astro = vi.hoisted(() => ({ events: null as LoadResult<EventsData> | null, riseSet: null as LoadResult<RiseSetData> | null }));
 vi.mock('../../features/astronomy-events/load', () => ({
@@ -664,6 +670,7 @@ describe('投稿の詳細のページ（070 の 4.3, 4.5, 4.8, 5.1, 5.7）', () 
 
   afterEach(() => {
     recent.detail = null;
+    viewer.value = { kind: 'guest' };
   });
 
   async function renderDetail(locale: 'ja' | 'en' = 'ja') {
@@ -678,6 +685,41 @@ describe('投稿の詳細のページ（070 の 4.3, 4.5, 4.8, 5.1, 5.7）', () 
     expect(screen.getByRole('article').textContent).toContain('今夜はしし座流星群を見に行きます');
     const { generateMetadata } = await import('../../app/posts/[id]/page');
     expect(await generateMetadata(params)).toEqual({ title: '星見の会員 さんの投稿（2026年11月16日(月)）' });
+  });
+
+  it('見られる投稿は、コメントの節にコメントの木を出し、会員には入力欄を出す (7.1, 7.10)', async () => {
+    viewer.value = { kind: 'member', displayName: '会員', isAdmin: false };
+    recent.detail = {
+      ok: true,
+      data: {
+        ...visible,
+        comments: [
+          {
+            state: 'shown',
+            id: 'c1',
+            depth: 1,
+            authorName: 'コメントした会員',
+            isOwn: false,
+            body: '晴れるといいですね',
+            createdAt: '2026-11-10T04:00:00.000Z',
+            replyTo: null,
+            children: [],
+          },
+        ],
+      },
+    };
+    await renderDetail();
+    const section = screen.getByRole('region', { name: 'コメント' });
+    expect(within(section).getByRole('list', { name: 'コメント' }).textContent).toContain('晴れるといいですね');
+    expect(within(section).getByRole('textbox', { name: 'コメントを書く' })).toBeTruthy();
+  });
+
+  it('未ログインには、コメントの木だけを出し、入力欄を出さない (7.12)', async () => {
+    recent.detail = { ok: true, data: { ...visible, canComment: false } };
+    await renderDetail();
+    const section = screen.getByRole('region', { name: 'コメント' });
+    expect(within(section).getByText('まだコメントはありません。')).toBeTruthy();
+    expect(within(section).queryByRole('textbox')).toBeNull();
   });
 
   it('英語なら、題名も英語の辞書と書式にする (5.7)', async () => {

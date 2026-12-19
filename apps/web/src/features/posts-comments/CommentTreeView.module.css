@@ -1,0 +1,108 @@
+/* コメントの木（モック集の components.css の .mk-comment-tree、.mk-comment に合わせる）。
+   返信の一覧は、6 段目までは 1 段ずつ字下げして左に線を引き、7 段目から先（data-indent="flat"）は字下げしない。
+   狭い幅は字下げの幅を小さくする。値はトークンだけを使う */
+.tree,
+.replies {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.replies {
+  margin-block-start: var(--space-sm);
+}
+
+.replies[data-indent="step"] {
+  padding-inline-start: var(--space-lg);
+  border-inline-start: var(--border-width-thick) solid var(--color-border);
+}
+
+.item {
+  min-width: 0;
+}
+
+.box {
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-sm);
+  border: var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+}
+
+.box[data-removed] {
+  border-style: dashed;
+}
+
+/* URL の #comment-{id} で移ったコメント（7.15）。色だけに頼らず、太い線でも示す */
+.box[data-targeted] {
+  border-color: var(--color-focus);
+  border-inline-start: var(--border-width-focus) solid var(--color-focus);
+  background-color: var(--color-surface-muted);
+}
+
+.replyTo,
+.meta,
+.removed {
+  margin: 0;
+}
+
+.replyTo {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.replyMark {
+  margin-inline-end: var(--space-xs);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-sm);
+  font-size: var(--font-size-sm);
+}
+
+.author {
+  font-weight: var(--font-weight-bold);
+}
+
+.at {
+  color: var(--color-text-muted);
+}
+
+.removed {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+/* 返信の入力欄（返信先のコメントの下） */
+.replyForm {
+  margin-block-start: var(--space-sm);
+}
+
+/* 削除の失敗（DayPosts の取得の失敗と同じ見た目） */
+.error {
+  margin: 0;
+  padding: var(--space-sm);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+}
+
+@media (width < 600px) {
+  .replies[data-indent="step"] {
+    padding-inline-start: var(--space-md);
+  }
+}

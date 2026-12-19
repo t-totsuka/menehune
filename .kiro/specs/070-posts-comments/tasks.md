@@ -389,7 +389,7 @@
   - _Depends: 4.2, 4.3, 4.5_
   - _Requirements: 2.1, 2.6, 3.1, 3.2, 3.4, 3.9, 4.3, 4.4, 4.5, 4.8, 5.1, 5.2, 5.5, 5.6, 5.7, 5.8, 13.1, 13.2_
 
-- [ ] 5.4 コメントの節（入力、ツリー、削除、位置への移動）を作る
+- [x] 5.4 コメントの節（入力、ツリー、削除、位置への移動）を作る
   - 入力欄：
     - 会員でコメントできるときだけ、先頭に置く
     - 上限に達したら、入力欄の位置に上限の文言を出す
@@ -525,3 +525,4 @@
 - 5.1：e2e/layout.spec.ts の PENDING にまだ '/' が残っている（6.2 で外し、実画面とはみ出しの検査に足す）。トップの投稿の節に「投稿する」ボタンは置かない（要件は日の詳細だけ）。ほかの feature の内部のファイルは import しないので、取得の失敗の見た目は各 feature の module.css に写す（公開の index 経由なら使える。例：features/auth-users の LoginRequiredNotice）。
 - 5.2：Pages.test.tsx は posts-comments/load（loadRecentPosts, loadDayPosts）と platform/viewer（既定は未ログイン、viewer.value で会員にできる）を mock している。後のページのテストは上書きせずに足すこと。「投稿する」は todayInJst(new Date()) と isAllowedTargetDate（両端を含む）で決める。
 - 5.3：PostDetailView は comments?: ReactNode を見られる状態だけ「コメント」の見出しの下（右の列）に描く。5.4 は app/posts/[id]/page.tsx から result.data（comments, canComment, commentLimitReached）で CommentSection を渡す。ConfirmDialog は <dialog> を描くので親を <p> にしない（l-cluster の div で包む）。postEditPath(id) は PostOwnerActions.tsx から出している。会員だけの状態は features/auth-users の LoginRequiredNotice を使う。
+- 5.4：コメントの位置への移動は CommentFocus.tsx（commentAnchorId(id) → 'comment-{id}'、moveToComment(id)、useCommentTarget(version)）。id はコメントの箱の div（tabIndex -1）に付く。お知らせの「返信を見る」は /posts/{postId}#comment-{commentId} へ。#comment の hash で CommentSection を描くテストは Element.prototype.scrollIntoView を差し替える。Pages.test.tsx は next/navigation を importOriginal で mock し、useRouter だけ差し替えている。コメントの削除ボタンの読み上げ名を区別するキーは辞書にない（後で辞書を変えるときの課題）。

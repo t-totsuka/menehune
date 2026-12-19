@@ -2,13 +2,16 @@
 // generateMetadata とページの本体は、同じ loadPostDetail（React の cache）の結果を使う。題名に投稿者の表示名と
 // 対象日を入れるのは visible のときだけで、会員だけ、一時非表示、削除済み、読み取りの失敗、存在しない投稿では
 // 一般の題名（screen.post-detail.title）にする（4.5、5.7）。存在しない投稿は共通の見つからないページにする（4.8）。
-// 状態ごとの表示は PostDetailView が持つ。コメントの節の中身は PostDetailView の comments に渡す
+// 状態ごとの表示は PostDetailView が持つ。見られる投稿では、コメントの節（CommentSection）を PostDetailView の
+// comments に渡す。入力欄を出すかの判定に使うログイン状態は getViewer で読む（未ログインはツリーだけ、7.12）
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { pendingMetadata } from '../../../components/shell/pending-metadata';
+import { CommentSection } from '../../../features/posts-comments/CommentSection';
 import { loadPostDetail } from '../../../features/posts-comments/load';
 import { PostDetailView } from '../../../features/posts-comments/PostDetailView';
 import { getFormatDate, getT } from '../../../platform/i18n-server';
+import { getViewer } from '../../../platform/viewer';
 
 interface PostDetailPageProps {
   readonly params: Promise<{ readonly id: string }>;
@@ -29,5 +32,18 @@ export default async function PostDetailPage({ params }: PostDetailPageProps) {
   const { id } = await params;
   const result = await loadPostDetail(id);
   if (result === null) notFound();
-  return <PostDetailView postId={id} result={result} />;
+  if (!result.ok || result.data.status !== 'visible') return <PostDetailView postId={id} result={result} />;
+  const detail = result.data;
+  const viewer = await getViewer();
+  const comments = (
+    <CommentSection
+      postId={detail.post.id}
+      comments={detail.comments}
+      isMember={viewer.kind === 'member'}
+      canComment={detail.canComment}
+      commentLimitReached={detail.commentLimitReached}
+      hiddenForOthers={detail.hiddenForOthers}
+    />
+  );
+  return <PostDetailView postId={id} result={result} comments={comments} />;
 }

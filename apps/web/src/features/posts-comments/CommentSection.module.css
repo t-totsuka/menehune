@@ -1,0 +1,21 @@
+/* コメントの節。入力欄の位置の知らせ（上限、一時非表示。PostDetailView の .notice と同じ見た目）と、
+   コメントがないときの文。値はトークンだけを使う */
+.notice {
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-md);
+  border: var(--border-default);
+  border-inline-start: var(--border-width-focus) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.notice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
