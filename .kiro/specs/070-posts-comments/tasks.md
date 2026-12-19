@@ -291,7 +291,7 @@
   - _Boundary: Pager_
   - _Requirements: 6.3, 9.3, 9.4, 10.13_
 
-- [ ] 4.2 (P) 本文のリンク化と、本文の表示を作る
+- [x] 4.2 (P) 本文のリンク化と、本文の表示を作る
   - 本文を、文字と URL の並びに分ける。走査は線形にする
     - 対象は `http://` と `https://` で始まる ASCII の URL
     - 日本語と空白で URL を終える
@@ -518,3 +518,4 @@
 - 3.2：GET /api/me/notices/unread は、受け取りがオフなら { count: null } を返す（4.4 では null をリンクを出さない意味に扱う）。/me の GET は no-store。?page=0 は 400
 - 3.3：test-support.ts の testAppDeps も withdrawalSteps に postsWithdrawalStep を持つ（server.ts と同じ一覧）。後続の spec が退会の手順を足すときは両方に足す。止める順は apps/api/src/shutdown.ts の createShutdown（maintenance.stop → server.close → db.close → exit）
 - 4.1：Web の Loaded<T> と Page<T> は components/pager/types.ts にある（components/pager は features を読めないため）。features/posts-comments/load.ts はここから import する。Pager の label は訳した文字を渡す。headingRef の見出しには tabIndex={-1} を付ける。読み込み中と失敗の読み上げは、使う側（DayPosts、MyPostList、NoticeSection）で決める
+- 4.2：PostBody（'use client'、{ body }）は投稿とコメントの両方の本文に使う。リンクは同じタブで開く（target を付けない）。linkify の時間のテストは線形の確かめで、perf {要件} の予算のテストではない（PERF_SKIP の対象にしない）

@@ -1,0 +1,16 @@
+/* 本文。改行を保ち（pre-wrap）、長い URL や続いた文字は欄の幅で折り返す（横に流さない）。
+   リンクの色と下線は base.css の a のまま。値はトークンだけを使う */
+.body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  overflow-wrap: anywhere;
+}
+
+/* 外部のサイトの印。文字の大きさに合わせ、URL と少し離す */
+.marker {
+  margin-inline-start: var(--space-2xs);
+}
