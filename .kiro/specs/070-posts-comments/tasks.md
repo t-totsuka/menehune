@@ -415,7 +415,7 @@
   - _Depends: 4.2, 5.3_
   - _Requirements: 7.1, 7.4, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.14, 7.15, 8.1, 8.3, 8.5, 8.6, 8.7, 11.4, 12.2, 13.4, 14.6_
 
-- [ ] 5.5 (P) 投稿の作成と編集の画面を作る
+- [x] 5.5 (P) 投稿の作成と編集の画面を作る
   - フォーム：
     - 対象日（`min` と `max`、範囲の説明）、本文、公開範囲のチェックボックスを置く
     - 送る前に規則で確かめる
@@ -526,3 +526,4 @@
 - 5.2：Pages.test.tsx は posts-comments/load（loadRecentPosts, loadDayPosts）と platform/viewer（既定は未ログイン、viewer.value で会員にできる）を mock している。後のページのテストは上書きせずに足すこと。「投稿する」は todayInJst(new Date()) と isAllowedTargetDate（両端を含む）で決める。
 - 5.3：PostDetailView は comments?: ReactNode を見られる状態だけ「コメント」の見出しの下（右の列）に描く。5.4 は app/posts/[id]/page.tsx から result.data（comments, canComment, commentLimitReached）で CommentSection を渡す。ConfirmDialog は <dialog> を描くので親を <p> にしない（l-cluster の div で包む）。postEditPath(id) は PostOwnerActions.tsx から出している。会員だけの状態は features/auth-users の LoginRequiredNotice を使う。
 - 5.4：コメントの位置への移動は CommentFocus.tsx（commentAnchorId(id) → 'comment-{id}'、moveToComment(id)、useCommentTarget(version)）。id はコメントの箱の div（tabIndex -1）に付く。お知らせの「返信を見る」は /posts/{postId}#comment-{commentId} へ。#comment の hash で CommentSection を描くテストは Element.prototype.scrollIntoView を差し替える。Pages.test.tsx は next/navigation を importOriginal で mock し、useRouter だけ差し替えている。コメントの削除ボタンの読み上げ名を区別するキーは辞書にない（後で辞書を変えるときの課題）。
+- 5.5：/posts/new と /posts/[id]/edit のページのテストは各ページの隣の page.test.tsx にある（Pages.test.tsx ではない）。PostForm は today をサーバのページ（todayInJst）から受け取る。編集は status visible かつ isAuthor のときだけ開き（自分の一時非表示の投稿も含む）、読み取りの失敗は 404 でなく alert にする。対象日を変えない編集は範囲を確かめない（2.4）。
