@@ -27,6 +27,7 @@ import {
   type Db,
 } from '@menehune/db';
 import { WEATHER_RETRY_WINDOW_HOURS, type LatLon } from '@menehune/shared';
+import { errorForLog } from '../http/log-sanitize';
 import type { Logger } from '../http/logger';
 import { undeletedPostsCondition } from '../posts/visibility';
 import { weatherGridOf } from './public-location';
@@ -67,23 +68,6 @@ export function retryDelayMinutes(attempts: number): number {
 /** 格子の点を weather_observations の整数（× 100）にする */
 function gridKey(grid: LatLon): { gridLatE2: number; gridLonE2: number } {
   return { gridLatE2: Math.round(grid.latitude * 100), gridLonE2: Math.round(grid.longitude * 100) };
-}
-
-/**
- * ログに出す誤り。Drizzle の問い合わせの誤りは文に引数（格子の値など）を含むので、
- * 文と原因（pg の誤り）だけを残す
- */
-function errorForLog(err: unknown): unknown {
-  if (err instanceof Error && 'params' in err && 'query' in err) {
-    // pg の誤りの detail（Failing row contains ...）は行の値を含みうるので、cause は code と message だけ残す
-    const cause = err.cause as { code?: unknown; message?: unknown } | undefined;
-    return {
-      name: err.name,
-      query: (err as { query: unknown }).query,
-      cause: cause ? { code: cause.code, message: cause.message } : undefined,
-    };
-  }
-  return err;
 }
 
 async function expirePending(db: Db, now: Date): Promise<number> {

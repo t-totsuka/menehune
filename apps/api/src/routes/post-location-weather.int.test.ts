@@ -5,7 +5,7 @@
 // 区域の形（GET /api/geo/areas/:kind/:code、/api/geo/countries/:code）：未ログインでも 1 日のキャッシュの指定つきで返り、
 // ないコードと知らない kind は 404（5.4）
 import { fileURLToPath } from 'node:url';
-import { createDb, runMigrations, type DbHandle } from '@menehune/db';
+import { createDb, runMigrations, sql, type DbHandle } from '@menehune/db';
 import { createTempDatabase, GEO_FIXTURE_POINTS, loadGeoFixture } from '@menehune/db/test-support';
 import { SESSION_COOKIE_NAMES } from '@menehune/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -190,5 +190,43 @@ describe('GET /api/geo/areas/:kind/:code と /api/geo/countries/:code（5.4）',
     expect(res.status).toBe(404);
     expect(res.headers.get('cache-control')).not.toBe('public, max-age=86400');
     expect(await res.json()).toEqual({ error: { code: 'not_found', messageKey: 'error.not-found' } });
+  });
+});
+
+describe('DB の誤りのログに座標を出さない（4.3、Security、Monitoring）', () => {
+  /** 市区町村の geom の列の名前を変えた一時の DB（区域の有無の確かめは通り、座標で引く問い合わせだけが失敗する） */
+  let brokenDatabase: Awaited<ReturnType<typeof createTempDatabase>>;
+  let brokenHandle: DbHandle;
+  let brokenApp: ReturnType<typeof createApp>;
+  const brokenLogLines: string[] = [];
+
+  beforeAll(async () => {
+    brokenDatabase = await createTempDatabase();
+    await runMigrations(brokenDatabase.url, MIGRATIONS);
+    await loadGeoFixture(brokenDatabase.url);
+    brokenHandle = createDb(brokenDatabase.url);
+    await brokenHandle.db.execute(sql`alter table geo_municipalities rename column geom to geom_renamed`);
+    brokenApp = createApp(testAppDeps(brokenHandle, createLogger((line) => brokenLogLines.push(line)), { auth: { testLogin: true } }));
+  }, 60_000);
+
+  afterAll(async () => {
+    await brokenHandle.close();
+    await brokenDatabase.drop();
+  });
+
+  it('地点の確かめの問い合わせが失敗すると 500 で答え、ログには問い合わせの文だけを出して座標を出さない', async () => {
+    const cookie = await login(brokenApp);
+    brokenLogLines.length = 0;
+    const res = await preview({ latitude: 35.93, longitude: 138.47, precision: 'exact' }, { cookie, target: brokenApp });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: { code: 'internal', messageKey: 'error.server' } });
+    const errorLine = brokenLogLines.find((line) => line.includes('"unhandled error"'));
+    expect(errorLine).toBeDefined();
+    // 誤りの種類と問い合わせの文は残す（調べられるように）
+    expect(errorLine).toContain('geo_municipalities');
+    for (const line of brokenLogLines) {
+      expect(line).not.toContain('35.93');
+      expect(line).not.toContain('138.47');
+    }
   });
 });

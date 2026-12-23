@@ -42,6 +42,8 @@
 ### Allowed Dependencies
 - **API**：`posts/visibility.ts`（削除済みでない投稿の条件）、`posts/post-store.ts` の差し込み口の型（`PostWriteHook`）、`posts/maintenance.ts` の差し込み口の型（`MaintenanceStep`）、`http/` の部品、`@menehune/db`、`@menehune/shared`、geo-tz
 - **Web**：`features/auth-users` の `PrecisionPicker`（index から）、`features/astronomy-events` の `RiseSetTimes`・`loadRiseSet`・`AccuracyNote`（index から）、`features/star-chart` の `starChartHref`（index から）、`platform/`、`components/`、leaflet
+- **起動の組み立て**：`apps/api/src/locations/runtime.ts` が `posts/maintenance.ts` の `startMaintenance`（関数）を読み、`locationPurgeStep` を渡して定期的な処理を始める（080 → 070 の向き。逆向きはない）
+- **Web の追加**：`features/astronomy-events` の `LoadError`（index から。出没を読めないときの表示）と型 `LoadResult`（テストで使う）
 - **向き**：`apps/api/src/posts/`（070）は `apps/api/src/locations/`（080）を読まない。`features/post-location-weather` は `features/posts-comments` を読まない（070 の画面が 080 の index を読む）
 - **データの取り込み**：`packages/db/scripts/` と Compose のプロファイル `geo` だけがネットワークに出る。テストは出ない
 
@@ -77,11 +79,11 @@ graph TB
     subgraph Api
         PostsCommentsRoute --> PostStore
         PostsCommentsRoute --> PostLocationService
+        PostsCommentsRoute --> WeatherJob
         LocationRoute --> PostLocationService
         LocationRoute --> GeoLookup
         PostLocationService --> GeoLookup
         PostLocationService --> TimeZoneLookup
-        PostLocationService --> WeatherJob
         WeatherJob --> WeatherProvider
         MaintenanceJob --> LocationPurgeStep
     end
@@ -122,7 +124,7 @@ graph TB
 ### Directory Structure
 ```
 packages/shared/src/
-└── locations.ts                       # 位置と天気の型と定数、精度の読み替え、都道府県の英語の名前、地名の書式（LocationRules）
+└── locations.ts                       # 位置と天気の型と定数、精度の読み替え、都道府県の英語の名前（LocationRules。地名の書式は Web の place-format.ts）
 
 packages/db/
 ├── src/schema/
@@ -144,13 +146,15 @@ docker/geo-import.sh                   # GDAL のコンテナで ogr2ogr を使�
 
 apps/api/src/locations/
 ├── geo-lookup.ts                      # 区域の SQL：点の判定、最も近い区域、区域の形（GeoLookup）
+├── resolution.ts                      # 区域の判定の結果の型 Resolution（geo-lookup.ts が書き出す）
 ├── public-location.ts                 # 公開位置を作る純粋な計算：格子と鍵によるずらし、精度の読み替え、天気の格子（PublicLocationRules）
 ├── time-zone.ts                       # 国外の時刻帯（geo-tz を包む）（TimeZoneLookup）
 ├── post-location-service.ts           # 位置の確かめ、保存、削除、読み出し（PostLocationService）
 ├── weather-codes.ts                   # WMO の符号 → 8 区分
 ├── weather-provider.ts                # 天気の提供元：Open-Meteo と固定の値（WeatherProvider）
 ├── weather-job.ts                     # 取得とやり直しのタイマー（WeatherJob）
-└── purge.ts                           # 本文の消去と同じときに位置と天気を消す（LocationPurgeStep）
+├── purge.ts                           # 本文の消去と同じときに位置と天気を消す（LocationPurgeStep）
+└── runtime.ts                         # 起動のときの組み立て：startLocationRuntime、createWeatherProviderFromEnv、checkGeoDatasets
 
 apps/api/src/routes/
 ├── post-location-weather.ts           # 地点の確かめ、区域の形の窓口（LocationRoute）
@@ -162,6 +166,10 @@ apps/web/src/features/post-location-weather/
 ├── PrecisionField.tsx                 # 公開精度の折りたたみ（PrecisionPicker を包む）
 ├── LeafletMap.tsx                     # Leaflet を包む部品（表示と入力の 2 つの使い方）
 ├── leaflet-setup.ts                   # Leaflet の読み込み、タイル、目印の画像（ブラウザだけ）
+├── map-view.ts                        # React に依存しない Leaflet の組み立て
+├── map-subject.ts                     # 公開位置から地図に描くもの（mapSubjectOf。サーバからも呼べる）
+├── area-shape.ts                      # 区域の形の取得（fetchAreaShape）と GeoJsonMultiPolygon の型
+├── location-form-value.ts             # 位置の欄の値（initialLocationValue、toLocationInput）
 ├── PlaceAndSky.tsx                    # 「場所と空のようす」（サーバ）
 ├── WeatherView.tsx                    # 天気の表示
 ├── PlaceLine.tsx                      # カードの地名の 1 行
@@ -173,7 +181,7 @@ apps/web/src/features/post-location-weather/
 
 e2e/
 ├── post-location-weather.spec.ts      # 位置の付与、精度、本人と他人、地図、天気、星図
-└── helpers/map-tiles.ts               # 地図の画像の要求を 1 px の画像で返す
+└── helpers/offline-map.ts             # 外部への要求を止め、別の origin の画像は 1 px の PNG で返す（blockExternalRequests）
 ```
 
 ### Modified Files
@@ -197,7 +205,15 @@ e2e/
 - `packages/db/package.json`、`compose.yaml`、`.gitignore` — `db:geo:*` のスクリプト、`geo-import` のサービス、`migrate` での fixture、`.geo-cache/`
 - `eslint.config.mjs` — `apps/web` から `geo-tz` を、`apps/api` から `leaflet` を読まない
 - `e2e/helpers/posts.ts`、`e2e/overflow.spec.ts` — 位置つきの投稿、はみ出しの検査のページ
-- `docs/development.md` — 区域のデータの取り込みと更新、天気と地図の提供元の切り替え
+- `docs/development.md` — 区域のデータの取り込みと更新、天気と地図の提供元の切り替え、`LOCATION_FUZZ_SECRET` を替えると「約 1 km」の円が動くこと
+- 実装で足した変更（計画になかったもの）：
+  - `apps/api/src/http/logger.ts`、`apps/api/src/http/log-sanitize.ts`（新規） — DB の問い合わせの誤り（引数と pg の detail に座標が入りうる）を、どの呼び手のログでも名前・問い合わせの文・原因の code と message だけにする（4.3）。天気の処理も同じ関数を使う
+  - `apps/web/src/components/legal/AttributionView.tsx` — 出典の章の版の行（`versionNote`）
+  - `e2e/layout.spec.ts` — プライバシーポリシーの準備中の章を「お問い合わせ」だけにした期待
+  - `packages/db/src/index.ts`、`packages/db/src/test-support.ts`、`packages/db/tsconfig.json` — 080 の表の書き出し、`loadGeoFixture` と `GEO_FIXTURE_POINTS` の書き出し、`scripts` と `geo` を型検査に含める
+  - `packages/shared/src/index.ts` — `locations.ts` の書き出し
+  - `apps/web/src/features/astronomy-events/sections.test.tsx` — 入口の書き出しの期待に `RiseSetTimes`、`loadRiseSet`、`AccuracyNote` を足す
+  - 既存のテスト：`components/legal/Legal.test.tsx`（出典の地図と天気の節、版の行、ポリシーの位置情報と第三者への提供の章）、`components/shell/Pages.test.tsx` と `features/posts-comments` の部品のテスト（fixture に `location`、`place` を足す）
 - steering `tech.md`、`structure.md` — 完了のときに更新
 
 ## System Flows
@@ -895,3 +911,7 @@ weather_observations (
 - `0003_post_location_weather.sql` で表を作る。既存の投稿は位置なしのまま
 - 本番では、構造の変更のあとに区域のデータを取り込む（手順書）。取り込むまで、位置の入力の確かめは 503 になる（投稿そのものは位置なしで作れる）
 - 開発と CI は `migrate` が fixture を入れる（`GEO_FIXTURE=enabled`）
+
+## Implementation Decisions
+- **Web の地点の確かめと区域の形は素の fetch のまま**：`client-api.ts`（`/api/locations/preview`）と `area-shape.ts`（`/api/geo/...`）は、窓口が `AppType` に入ったあとも同じ origin への素の `fetch` で呼び、応答の形（`PreviewResult`、`GeoJsonMultiPolygon`）を Web に写して持つ。小さな形で、呼び出しの誤りの写し方（`fields.location`、503、中断）をそれぞれのファイルで閉じているので、いまはこのままとする。再検討のきっかけ：preview か区域の形の応答の形を変えるとき（そのときに型付きのクライアント `hc<AppType>` に替える）
+- **`GeoJsonMultiPolygon` は shared に移さない**：API（`apps/api/src/locations/geo-lookup.ts`）と Web（`features/post-location-weather/area-shape.ts`）にそれぞれ定義する。shared には位置の入力と応答の型だけを置き、GeoJSON の形は区域の窓口の内側に留める。形を変えるときは両方を直す

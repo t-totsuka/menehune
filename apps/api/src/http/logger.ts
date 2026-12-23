@@ -1,7 +1,9 @@
 // 構造化したログ：標準出力に 1 行に 1 つの JSON（design.md の「Monitoring」）。
 // 欄は level、time、msg と、記録ごとの method、path、status、durationMs、err など。
-// ログには内部の詳細（エラーの文、スタック）を含めてよいが、応答には含めない (10.4)
+// ログには内部の詳細（エラーの文、スタック）を含めてよいが、応答には含めない (10.4)。
+// ただし座標は出さない（4.3）。DB の問い合わせの誤りは、どの呼び手から来ても errorForLog で引数を落とす
 import type { MiddlewareHandler } from 'hono';
+import { errorForLog, isQueryError } from './log-sanitize';
 
 export type LogFields = Readonly<Record<string, unknown>>;
 
@@ -11,9 +13,15 @@ export interface Logger {
   error(msg: string, fields?: LogFields): void;
 }
 
-/** Error は JSON.stringify で列挙されないので、name、message、stack を残す */
-const replacer = (_key: string, value: unknown): unknown =>
-  value instanceof Error ? { name: value.name, message: value.message, stack: value.stack, ...(value.cause === undefined ? {} : { cause: value.cause }) } : value;
+/**
+ * Error は JSON.stringify で列挙されないので、name、message、stack を残す。
+ * 問い合わせの誤りは（ほかの誤りの cause に包まれていても）文と原因の code、message だけにする
+ */
+const replacer = (_key: string, value: unknown): unknown => {
+  if (isQueryError(value)) return errorForLog(value);
+  if (value instanceof Error) return { name: value.name, message: value.message, stack: value.stack, ...(value.cause === undefined ? {} : { cause: value.cause }) };
+  return value;
+};
 
 export function createLogger(write: (line: string) => void = (line) => process.stdout.write(line)): Logger {
   const log = (level: 'info' | 'warn' | 'error') => (msg: string, fields?: LogFields) => {
