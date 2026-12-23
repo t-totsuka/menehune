@@ -71,12 +71,13 @@
   - _Requirements: 3.12, 11.1, 11.2_
 
 - [ ] 3. API：純粋な部品と区域の判定
-- [ ] 3.1 (P) 公開位置を作る計算を作る
-  - 会員の id とサーバの鍵から会員ごとのずらしの鍵を作り、鍵で原点をずらした約 1 km の格子と、セルごとに鍵で決まる 250 m 以内の揺らしで、「約 1 km」の円の中心を決める。中心が地点から 100 m 未満なら 100 m にする。経度は −180〜180 に戻す
+- [x] 3.1 (P) 公開位置を作る計算を作る
+  - 会員の id とサーバの鍵から会員ごとのずらしの鍵を作り、鍵で原点をずらした約 1 km の格子と、セルごとに鍵で決まる 250 m 以内の揺らしで、「約 1 km」の円の中心を決める。中心は地点から計算しない（地点からの押し出しはしない）。経度は −180〜180 に戻す
   - 地点、選んだ精度、区域の判定、鍵、時刻帯から、実際の精度ごとの公開位置と地名の材料を作る（国内の市区町村と都道府県は代表点、国外は国）
   - 公開位置の点（「国」はなし）と、天気の提供元に送る 0.05° の格子の点を返す
   - 完了状態：単体テストで次を確かめる
-    - 多数の地点と鍵（赤道、北緯 60 度、北緯 85 度以上、経度 ±180 の近く）で、中心と地点の距離が 100 m 以上 1000 m 未満
+    - 多数の地点と鍵（赤道、北緯 60 度、北緯 85 度以上、経度 ±180 の近く）で、中心と地点の距離が 1000 m 未満
+    - 同じセルの中の、中心のすぐ近くの地点を含むどの地点でも、中心が同じになる（地点からの押し出しがない）
     - 同じ会員の同じセルの 2 点が同じ中心になり、別の会員では別の中心になり、同じ地点で何度呼んでも同じ
     - 精度ごとの公開位置と地名の欄、国外の読み替え、格子の丸め
   - _Boundary: PublicLocationRules_
@@ -285,3 +286,4 @@
 - 1.4：依存は leaflet 1.9.4、@types/leaflet 1.9.23（web）、geo-tz 8.1.11（api）。API の env：`WEATHER_PROVIDER`（スキーマの既定は open-meteo、`.env.example` は fixed）、`WEATHER_API_URL`／`WEATHER_HISTORY_API_URL`（Open-Meteo の既定）、`WEATHER_API_KEY`（なければ null）、`LOCATION_FUZZ_SECRET`（必須、32 文字以上）。fixed と production は起動を拒む。Web の env の `MAP_*` はサーバの側だけで読む（NEXT_PUBLIC_ にしない。地図の設定は props で渡す）。手元の `.env` に `LOCATION_FUZZ_SECRET` がないと api が起動しない（`.env.example` の区画を写す）
 - 2.1：fixture は packages/db/geo/fixtures/、読み込みは `loadGeoFixture(url, { ifEmpty })`（packages/db/scripts/geo-fixture.ts）。結合テストは `@menehune/db/test-support` の `loadGeoFixture(database.url)` を `runMigrations` のあとに呼ぶ。テストの地点は `GEO_FIXTURE_POINTS`（chiyoda、tokyoStation、chuo、yokohama、sagamihara、minamimaki、shikotan、tokyoUnassigned（所属未定地、最も近いのは中央区）、offshore1km（色丹の約 1 km 沖）、offshore30km（どこからも 22 km より遠い）、koreaOffshore（KR の約 7 km 沖）、seoul、honolulu、paris）。fixture の本州の形は東京湾の海も覆うので、海上のテストは色丹の周りを使う。geo_datasets の版は `fixture:N03-2026`、`fixture:5.1.2`（版を定数と完全一致で比べる実装では `fixture:` を許すこと）。Compose の migrate は `GEO_FIXTURE=enabled` のときだけ `--if-empty` で入れる。`--if-empty` なしで流すと実データも上書きする（2.2 の手順書に書く）
 - 2.2：手順は `pnpm --filter @menehune/db db:geo:{fetch,build}` と `docker compose --profile geo run --rm geo-import`（GDAL は ghcr.io/osgeo/gdal:ubuntu-small-3.13.4）。実データでは市区町村 1,747、都道府県 47、国 245。build は約 2 分、fixture の 11 点の判定はまとめて 131 ms。開発の DB は fixture に戻してある。`.geo-cache/` に実データ（約 800 MB）が残る（git の管理外）。N03 を geo-fetch で一から取り直す経路は、実データではまだ試していない
+- 3.1：公開位置の計算は apps/api/src/locations/public-location.ts（`memberFuzzKey`、`fuzzedCenter`、`toPublicLocation`、`publicPointOf`、`weatherGridOf`、テスト用に `offsetPoint`、`distanceMeters`）。区域の判定の型 `Resolution` は locations/resolution.ts にあり、geo-lookup.ts が書き出す。レビューで、設計の「100 m への押し出し」が地点を 1 m 未満で復元させることがわかり、利用者の判断で押し出しを外した（要件 3.3、設計、research を改訂）。中心は（会員の鍵、セル）だけで決まり、地点との距離は 1000 m 未満。経度 180 は −180 とみなす
