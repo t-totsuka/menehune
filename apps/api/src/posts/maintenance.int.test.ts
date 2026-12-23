@@ -2,14 +2,16 @@
 // 作ってから 90 日を過ぎたお知らせが消え、期限の前のものは残ること（10.14）、
 // 削除から 180 日を過ぎた投稿とコメントの本文が null になること（3.7、12.4）、
 // 削除済みの投稿の下の、削除済みでないコメントの本文も、制約に違反せずに null になること、
-// 2 回目の実行は何も変えないこと（冪等）を確かめる
+// 2 回目の実行は何も変えないこと（冪等）を確かめる。
+// 080 の手順（MaintenanceStep）が本文の消去と同じトランザクションで呼ばれ、件数がログに出ること、
+// 手順が投げれば消去もまとめて戻ることも確かめる（080 の 10.2）
 import { fileURLToPath } from 'node:url';
 import { comments, createDb, eq, notices, posts, runMigrations, users, type DbHandle } from '@menehune/db';
 import { createTempDatabase } from '@menehune/db/test-support';
 import { DELETED_CONTENT_RETENTION_DAYS, NOTICE_RETENTION_DAYS } from '@menehune/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Logger } from '../http/logger';
-import { startMaintenance } from './maintenance';
+import { startMaintenance, type MaintenanceStep } from './maintenance';
 
 const MIGRATIONS = fileURLToPath(new URL('../../../../packages/db/migrations/', import.meta.url));
 const NOW = new Date('2026-12-18T12:00:00Z');
@@ -179,5 +181,63 @@ describe('MaintenanceJob の runOnce', () => {
     expect(await postBody(postId)).toBeNull();
     const logged = JSON.stringify([logger.info.mock.calls, logger.error.mock.calls]);
     expect(logged).not.toContain('ログに出してはいけない');
+  });
+});
+
+describe('MaintenanceJob の手順（MaintenanceStep）', () => {
+  it('本文の消去と同じトランザクションで、消去の基準と now を渡して呼び、件数を手順の名前でログに出す (080 の 10.2)', async () => {
+    const author = await createUser();
+    const expiredPost = await insertPost(author, { deletedAt: ago(DELETED_CONTENT_RETENTION_DAYS, 1), deletionReason: 'author' });
+    const calls: { tx: unknown; cutoffs: { content: Date }; now: Date; bodySeenInStep: string | null | undefined }[] = [];
+    const step: MaintenanceStep = {
+      name: 'locations',
+      async run(tx, cutoffs, now) {
+        // 同じトランザクションなら、まだ確定していない本文の消去が見える
+        const [row] = await tx.select({ body: posts.body }).from(posts).where(eq(posts.id, expiredPost));
+        calls.push({ tx, cutoffs: { ...cutoffs }, now, bodySeenInStep: row?.body });
+        return 7;
+      },
+    };
+    const second: MaintenanceStep = { name: 'weatherCache', run: async () => 2 };
+
+    const logger = fakeLogger();
+    const job = startMaintenance(handle.db, logger, { now: () => NOW, steps: [step, second] });
+    try {
+      await job.runOnce();
+    } finally {
+      job.stop();
+    }
+
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.tx).not.toBe(handle.db);
+    expect(calls[0]?.cutoffs).toEqual({ content: ago(DELETED_CONTENT_RETENTION_DAYS) });
+    expect(calls[0]?.now).toEqual(NOW);
+    expect(calls[0]?.bodySeenInStep).toBeNull();
+    expect(logger.info).toHaveBeenCalledWith('maintenance done', expect.objectContaining({ posts: 1, locations: 7, weatherCache: 2 }));
+    expect(await postBody(expiredPost)).toBeNull();
+  });
+
+  it('手順が投げれば、本文の消去もまとめて戻し、maintenance failed をログに出す (080 の 10.2)', async () => {
+    const author = await createUser();
+    const expiredPost = await insertPost(author, { deletedAt: ago(DELETED_CONTENT_RETENTION_DAYS, 1), deletionReason: 'author' });
+    const step: MaintenanceStep = {
+      name: 'locations',
+      run: async () => {
+        throw new Error('step failed');
+      },
+    };
+
+    const logger = fakeLogger();
+    const job = startMaintenance(handle.db, logger, { now: () => NOW, steps: [step] });
+    try {
+      await job.runOnce();
+    } finally {
+      job.stop();
+    }
+
+    expect(logger.error).toHaveBeenCalledWith('maintenance failed', expect.objectContaining({ err: expect.any(Error) }));
+    expect(logger.info).not.toHaveBeenCalledWith('maintenance done', expect.anything());
+    expect(await postBody(expiredPost)).toBe('投稿の本文');
   });
 });

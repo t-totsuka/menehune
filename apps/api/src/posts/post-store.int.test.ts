@@ -2,7 +2,8 @@
 // 対象日の範囲（1.4、2.3、2.4）、本文の検査と前後の空白の除去（1.6、1.8、2.5）、
 // 回数の制限（11.1、11.3）、本人だけの編集と削除（2.7、3.8）、編集の日時（2.6）、
 // 削除済みの投稿を編集できないこと（2.7）、一時非表示の自分の投稿を編集と削除できること（13.6）、
-// ログに本文と表示名を出さないこと（design.md「Monitoring」）を確かめる
+// ログに本文と表示名を出さないこと（design.md「Monitoring」）を確かめる。
+// 080 の差し込み口（PostWriteHook）が投稿の行と同じトランザクションで呼ばれ、投げれば投稿の行も保存されないことも確かめる（080 の 1.10）
 import { fileURLToPath } from 'node:url';
 import { createDb, eq, posts, runMigrations, users, type DbHandle } from '@menehune/db';
 import { createTempDatabase } from '@menehune/db/test-support';
@@ -11,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Member } from '../auth/members';
 import { createLogger } from '../http/logger';
 import { createNoticeStore } from './notice-store';
-import { createPostStore, type PostInput, type PostStore } from './post-store';
+import { createPostStore, type PostInput, type PostStore, type PostWriteHook } from './post-store';
 
 const MIGRATIONS = fileURLToPath(new URL('../../../../packages/db/migrations/', import.meta.url));
 // JST では 2026-12-18 21:00
@@ -349,5 +350,102 @@ describe('ログ', () => {
     ]);
     const text = logLines.join('');
     expect(text).not.toContain('ログに出ない');
+  });
+});
+
+describe('差し込み口（PostWriteHook）', () => {
+  /** 呼ばれた引数を覚え、同じトランザクションで投稿の行の公開範囲を書き換える差し込み口 */
+  function recordingHook() {
+    const calls: { tx: unknown; post: { id: string; createdAt: Date }; now: Date }[] = [];
+    const hook: PostWriteHook = async (tx, post, now) => {
+      calls.push({ tx, post: { ...post }, now });
+      // まだ確定していない投稿の行が見えるのは、同じトランザクションのときだけ
+      const touched = await tx.update(posts).set({ guestVisible: false }).where(eq(posts.id, post.id)).returning({ id: posts.id });
+      if (touched.length !== 1) throw new Error('post row not visible in hook');
+    };
+    return { hook, calls };
+  }
+
+  const failingHook: PostWriteHook = async (tx, post) => {
+    // 投げる前に書いた分も、投稿の行といっしょに戻ることを確かめる
+    await tx.update(posts).set({ guestVisible: false }).where(eq(posts.id, post.id));
+    throw new Error('hook failed');
+  };
+
+  it('作成：投稿の行を書いたあと、同じトランザクションで id、作った日時、now を渡して呼び、書いた分が投稿といっしょに保存される (1.10)', async () => {
+    const member = await createMember();
+    const { hook, calls } = recordingHook();
+    const result = await store.create(member, input({ guestVisible: true }), NOW, hook);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.tx).not.toBe(handle.db);
+    expect(calls[0]?.post).toEqual({ id: result.value.id, createdAt: NOW });
+    expect(calls[0]?.now).toBe(NOW);
+    const row = await readPost(result.value.id);
+    expect(row.guestVisible).toBe(false);
+  });
+
+  it('作成：差し込み口が投げれば、投稿の行も保存せず、作成のログも出さない (1.10)', async () => {
+    const member = await createMember();
+    logLines.length = 0;
+
+    await expect(store.create(member, input(), NOW, failingHook)).rejects.toThrow('hook failed');
+
+    expect(await postsOf(member.id)).toEqual([]);
+    expect(logLines.join('')).not.toContain('post created');
+  });
+
+  it('作成：入力の誤りと回数の上限では、差し込み口を呼ばない', async () => {
+    const member = await createMember();
+    const { hook, calls } = recordingHook();
+    expect(await store.create(member, input({ body: '' }), NOW, hook)).toMatchObject({ ok: false, error: 'invalid' });
+    for (let i = 0; i < POSTS_PER_HOUR; i += 1) await insertPost(member.id, { createdAt: new Date(NOW.getTime() - MINUTE_MS) });
+    expect(await store.create(member, input(), NOW, hook)).toMatchObject({ ok: false, error: 'quota' });
+    expect(calls).toEqual([]);
+  });
+
+  it('編集：投稿の行を書いたあと、同じトランザクションで id、もとの作った日時、now を渡して呼ぶ (1.10)', async () => {
+    const member = await createMember();
+    const createdAt = new Date(NOW.getTime() - 3 * DAY_MS);
+    const id = await insertPost(member.id, { createdAt });
+    const { hook, calls } = recordingHook();
+
+    const result = await store.update(member, id, input({ body: '書き直した本文', guestVisible: true }), NOW, hook);
+
+    expect(result).toEqual({ ok: true, value: { id } });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.tx).not.toBe(handle.db);
+    expect(calls[0]?.post).toEqual({ id, createdAt });
+    expect(calls[0]?.now).toBe(NOW);
+    const row = await readPost(id);
+    expect(row).toMatchObject({ body: '書き直した本文', guestVisible: false, editedAt: NOW });
+  });
+
+  it('編集：差し込み口が投げれば、投稿の行の書き込みも戻り、編集のログも出さない (1.10)', async () => {
+    const member = await createMember();
+    const id = await insertPost(member.id);
+    const before = await readPost(id);
+    logLines.length = 0;
+
+    await expect(store.update(member, id, input({ body: '保存されない本文' }), NOW, failingHook)).rejects.toThrow('hook failed');
+
+    expect(await readPost(id)).toEqual(before);
+    expect(logLines.join('')).not.toContain('post updated');
+  });
+
+  it('編集：他人の投稿、削除済みの投稿、入力の誤りでは、差し込み口を呼ばない', async () => {
+    const member = await createMember();
+    const other = await createMember('ほかの会員');
+    const othersPost = await insertPost(other.id);
+    const deletedPost = await insertPost(member.id, { deletedAt: NOW, deletionReason: 'author' });
+    const ownPost = await insertPost(member.id);
+    const { hook, calls } = recordingHook();
+
+    expect(await store.update(member, othersPost, input(), NOW, hook)).toEqual({ ok: false, error: 'forbidden' });
+    expect(await store.update(member, deletedPost, input(), NOW, hook)).toEqual({ ok: false, error: 'not-found' });
+    expect(await store.update(member, ownPost, input({ body: '' }), NOW, hook)).toMatchObject({ ok: false, error: 'invalid' });
+    expect(calls).toEqual([]);
   });
 });

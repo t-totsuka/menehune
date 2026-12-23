@@ -3,6 +3,9 @@
 // 読み取り（詳細、新しい投稿、日ごと、自分の投稿。3.3〜3.5、4.*、6.1〜6.4、7.10、7.11、9.2、9.5、9.8、9.9、13.1、13.2）。
 // コメントの作成と削除（7.2、7.3、7.5、7.11、7.13、8.2、8.4、8.8、10.1、10.2、11.2、11.3、11.5、13.3）。
 // コメントの編集の操作は持たない（8.2）。
+// 080 の差し込み口（PostWriteHook）：作成と編集は、投稿の行を書いたのと同じトランザクションで差し込み口を呼ぶ。
+// 差し込み口が投げれば投稿の行も保存されず、誤りはそのまま呼び出し元に投げる（080 の 1.10）。
+// このファイルは locations/ を import しない（差し込み口の型だけを持ち、中身は窓口が渡す）
 // 書き込みの規則：
 //   - 本人であることは、書き込みの SQL の条件に author_id を入れて確かめる（確かめてから書くまでの間の競合を避ける）
 //   - 削除済みの投稿は、編集も削除もできない（「見つからない」）。一時非表示の自分の投稿は、編集と削除ができる（13.6）
@@ -31,6 +34,9 @@ export interface PostInput {
   body: string;
   guestVisible: boolean;
 }
+
+/** 投稿の行を書いたのと同じトランザクションで呼ぶ。投げれば投稿の行も保存されない（080 の 1.10） */
+export type PostWriteHook = (tx: Db, post: { readonly id: string; readonly createdAt: Date }, now: Date) => Promise<void>;
 
 export type FieldErrors = Partial<Record<'targetDate' | 'body', 'out-of-range' | 'empty' | 'too-long'>>;
 
@@ -83,10 +89,16 @@ export type PostDetail =
   | { status: 'members-only' | 'hidden' | 'deleted' };
 
 export interface PostStore {
-  /** 本文と対象日を確かめ、回数を確かめてから、前後の空白を除いた本文で作る（1.4、1.6、1.8、11.1、11.3） */
-  create(member: Member, input: PostInput, now: Date): Promise<WriteResult<{ id: string }>>;
-  /** 本人の削除済みでない投稿を編集し、edited_at = now にする。対象日は変えたときだけ確かめる（2.2〜2.7、13.6） */
-  update(member: Member, postId: string, input: PostInput, now: Date): Promise<WriteResult<{ id: string }>>;
+  /**
+   * 本文と対象日を確かめ、回数を確かめてから、前後の空白を除いた本文で作る（1.4、1.6、1.8、11.1、11.3）。
+   * hook は投稿の行を作ったのと同じトランザクションで呼ぶ（入力の誤りと回数の上限では呼ばない）
+   */
+  create(member: Member, input: PostInput, now: Date, hook?: PostWriteHook): Promise<WriteResult<{ id: string }>>;
+  /**
+   * 本人の削除済みでない投稿を編集し、edited_at = now にする。対象日は変えたときだけ確かめる（2.2〜2.7、13.6）。
+   * hook は投稿の行の書き込みと同じトランザクションで呼ぶ。post.createdAt は投稿の行の作った日時
+   */
+  update(member: Member, postId: string, input: PostInput, now: Date, hook?: PostWriteHook): Promise<WriteResult<{ id: string }>>;
   /** 本人の削除済みでない投稿に、削除の日時と理由 author を付ける。元に戻す操作は持たない（3.3、3.6、3.8、13.6） */
   remove(member: Member, postId: string, now: Date): Promise<WriteResult<null>>;
   /** 存在しないか、id が uuid でなければ null（4.8）。見られなければ状態だけを返す（3.4、4.5、13.1） */
@@ -191,7 +203,7 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
   }
 
   return {
-    async create(member, input, now) {
+    async create(member, input, now, hook) {
       const fields: FieldErrors = {};
       if (!isAllowedTargetDate(input.targetDate, todayInJst(now))) fields.targetDate = 'out-of-range';
       const body = checkBodyInto(fields, input.body);
@@ -205,15 +217,16 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
         const [row] = await tx
           .insert(posts)
           .values({ authorId: member.id, targetDate: input.targetDate, body, guestVisible: input.guestVisible, createdAt: now })
-          .returning({ id: posts.id });
+          .returning({ id: posts.id, createdAt: posts.createdAt });
         if (!row) throw new Error('post not created');
+        if (hook) await hook(tx, { id: row.id, createdAt: row.createdAt }, now);
         return { ok: true, value: { id: row.id } };
       });
       if (result.ok) logger.info('post created', { postId: result.value.id, memberId: member.id });
       return result;
     },
 
-    async update(member, postId, input, now) {
+    async update(member, postId, input, now, hook) {
       // uuid でない id は、存在しないのと同じに扱う（DB に渡すと型の誤りになるため）
       if (!isUuid(postId)) return { ok: false, error: 'not-found' };
       const [current] = await db
@@ -232,13 +245,19 @@ export function createPostStore(db: Db, deps: PostStoreDeps): PostStore {
       const body = checkBodyInto(fields, input.body);
       if (body === null || hasErrors(fields)) return { ok: false, error: 'invalid', fields };
 
-      // 読んでから書くまでに削除された場合に備えて、書き込みの条件にも本人と削除済みでないことを入れる
-      const updated = await db
-        .update(posts)
-        .set({ targetDate: input.targetDate, body, guestVisible: input.guestVisible, editedAt: now })
-        .where(ownWritableCondition(member, postId))
-        .returning({ id: posts.id });
-      if (updated.length === 0) return { ok: false, error: await refusal(member, postId) };
+      // 読んでから書くまでに削除された場合に備えて、書き込みの条件にも本人と削除済みでないことを入れる。
+      // 書き込みと差し込み口を 1 つのトランザクションにする（差し込み口が投げれば編集も戻す。080 の 1.10）
+      const written = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(posts)
+          .set({ targetDate: input.targetDate, body, guestVisible: input.guestVisible, editedAt: now })
+          .where(ownWritableCondition(member, postId))
+          .returning({ id: posts.id, createdAt: posts.createdAt });
+        if (!row) return false;
+        if (hook) await hook(tx, { id: row.id, createdAt: row.createdAt }, now);
+        return true;
+      });
+      if (!written) return { ok: false, error: await refusal(member, postId) };
       logger.info('post updated', { postId, memberId: member.id });
       return { ok: true, value: { id: postId } };
     },

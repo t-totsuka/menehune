@@ -113,7 +113,7 @@
   - _Requirements: 4.4, 7.1, 7.4, 11.3, 11.5_
 
 - [ ] 4. API：070 の差し込み口、位置のサービス、天気の処理
-- [ ] 4.1 070 の投稿の保存と定期的な処理に、差し込み口を足す
+- [x] 4.1 070 の投稿の保存と定期的な処理に、差し込み口を足す
   - 投稿の作成と編集に、投稿の行を書いたのと同じトランザクションで呼ぶ差し込み口を足す。編集の書き込みをトランザクションにし、本人と削除済みでないことの条件は今のままにする
   - 定期的な処理に、本文の消去と同じトランザクションで呼ぶ手順の一覧を足し、終わりのログに手順ごとの件数を足す
   - 表示の判定の部品に「削除済みでない投稿」の条件を足す
@@ -290,3 +290,4 @@
 - 3.2：`createGeoLookup(db)`（apps/api/src/locations/geo-lookup.ts）。区域のデータがないときは `GeoDataMissingError` を投げる（JP の行や都道府県の行がないときも同じ。窓口で 503 にする）。形は `GeoJsonMultiPolygon`（geo-lookup.ts で定義、Web で使うなら shared に移すかを決める）。同じ距離ならコードの小さいほう。KNN の限界（高い緯度、経度 ±180）と、日本の形の中で市区町村から遠い点が国外の JP になることは、design の GeoLookup に書いた
 - 3.3：`createTimeZoneLookup()`（apps/api/src/locations/time-zone.ts）。geo-tz（CJS 専用、1970 年版）は最初の国外の呼び出しで createRequire で読む（import の時点では読まない）。geo-tz が空を返したときは投げる（妥当な緯度経度では起きない。呼ぶ側は受け止めなくてよい）。読んだ形は geo-tz の Map に残る（上限はデータの大きさ）
 - 3.4：`createOpenMeteoProvider({ forecastUrl, historyUrl, apiKey, fetch?, timeoutMs? })` と `createFixedWeatherProvider()`（apps/api/src/locations/weather-provider.ts）、WMO の表は weather-codes.ts の `conditionOfWmoCode`。座標は小数 2 桁で送るので、呼ぶ側は `weatherGridOf` の格子の点を渡す。429 は rate-limited、5xx・通信・時間切れ・URL を組み立てられないときは unavailable、ほかの 4xx・形の違い・値の欠け・表にない符号は invalid-response。どの経路でも投げない。ログは出さない
+- 4.1：`PostWriteHook`（post-store.ts）は create では回数の確認と INSERT のあと、update では UPDATE のあとに同じトランザクションで呼ばれ、`createdAt` は投稿の行の値（編集でも元の作成の時刻）。投げると投稿の行も保存されず、ログも出ない。`MaintenanceStep`（maintenance.ts）は本文の消去のあと、同じトランザクションで `{ content: 本文の消去の基準 }` を受ける。手順の名前を notices、posts、comments にしない（ログの件数を上書きする）。`undeletedPostsCondition()` は visibility.ts
