@@ -417,15 +417,15 @@ export const PREFECTURE_NAMES_EN: Readonly<Record<string, string>>;
 
 ##### Batch / Job Contract
 - **Trigger**：運用者が手順書（`docs/development.md`「区域のデータ」）に従って手で実行する
-  1. `docker compose run --rm -w /workspace api pnpm db:geo:fetch` — `geo/datasets.ts` の URL から取得し、SHA-256 を確かめて `.geo-cache/` に置く。合わなければ止まる
+  1. `docker compose run --rm -w /workspace api pnpm --filter @menehune/db db:geo:fetch` — `geo/datasets.ts` の URL から取得し、SHA-256 を確かめて `.geo-cache/` に置く。合わなければ止まる
   2. `docker compose --profile geo run --rm geo-import` — `docker/geo-import.sh` が ogr2ogr で `geo_staging.n03`、`geo_staging.countries` に入れる（既存の staging は作り直す）
-  3. `docker compose run --rm -w /workspace api pnpm db:geo:build` — `geo/build.sql` を 1 つのトランザクションで流す
+  3. `docker compose run --rm -w /workspace api pnpm --filter @menehune/db db:geo:build` — `geo/build.sql` を 1 つのトランザクションで流す
 - **build.sql の内容**：
   - 市区町村：所属未定地（コードの末尾が 000）を除き、政令市の区は `datasets.ts` の 20 市の表で市のコードと名前にまとめ、ほかは `N03_007` ごとに `ST_Union` する。名前は `N03_004`（郡は付けない）
   - 都道府県：所属未定地を含め、都道府県ごとに `ST_Union` する
-  - 国：`ISO_A2_EH`（-99 なら `ADM0_A3`）をコード、`NAME_JA`、`NAME_EN` を名前にする
+  - 国：`ISO_A2_EH`（-99 なら `ADM0_A3`）をコード、`NAME_JA`、`NAME_EN` を名前にする。同じコードの地物が複数ある国（日本の視点の版の FR、AU、BR）はコードごとに `ST_Union` し、名前は `ADM0_A3 = ISO_A3_EH` の地物（本国）から取る
   - どれも `geom`（判定用）、`display_geom`（`ST_SimplifyPreserveTopology`、市区町村 0.0005°、都道府県 0.001°、国 0.01°）、`representative_point`（`ST_PointOnSurface`）を持つ
-  - 最終の表を `TRUNCATE` してから入れ、`geo_datasets` に版と取り込んだ日時を書く
+  - 最終の表を `TRUNCATE` してから入れ、`geo_datasets` に版と取り込んだ日時を書く（`geo_datasets` は基準日を定数から渡すため、`geo-build.ts` が同じトランザクションで書く）
 - **GeoDatasets**：`GEO_DATASET_VERSIONS = { n03: { version: 'N03-2026', baseDate: '2026-01-01' }, naturalEarth: { version: '5.1.2', edition: 'admin-0-countries-jpn-10m' } }` を `@menehune/shared` にも置き（出典表示が読む）、`datasets.ts` は URL と SHA-256 を持つ。`db:geo:build` は staging の版が定数と違えば止まる
 - **GeoFixture**：`pnpm db:geo:fixture [--if-empty]` が fixture の GeoJSON を区域の表に入れる。結合テストは一時の DB ごとに入れ、Compose の `migrate` は `GEO_FIXTURE=enabled` のとき `--if-empty` で入れる（開発と E2E）。fixture は実データの次の区域を簡略化したもの：東京都（千代田区、中央区、所属未定地を含む都の区域）、神奈川県（横浜市、相模原市）、長野県（南牧村）、北海道（色丹村）。国は日本、大韓民国、アメリカ合衆国（ハワイを含む）、フランス
 - **Idempotency**：どの手順も何度流しても同じ結果。build は 1 つのトランザクションなので、途中で失敗すれば前の表が残る

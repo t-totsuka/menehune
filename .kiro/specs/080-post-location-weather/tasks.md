@@ -53,7 +53,7 @@
   - _Boundary: ApiEnv, WebEnv_
   - _Requirements: 11.3, 11.4_
 
-- [ ] 2. 区域のデータの取り込み
+- [x] 2. 区域のデータの取り込み
 - [x] 2.1 テストと開発用の小さな区域の fixture と、それを入れる手順を作る
   - 実データを簡略化した区域を GeoJSON で置く：東京都（千代田区、中央区、所属未定地を含む都の区域）、神奈川県（横浜市、相模原市）、長野県（南牧村）、北海道（色丹村）と、日本、大韓民国、アメリカ合衆国（ハワイを含む）、フランスの国
   - fixture を区域の表に入れるスクリプトを作る。空のときだけ入れる指定を持ち、判定用の形、表示用の簡略化した形、代表点も作る
@@ -62,7 +62,7 @@
   - _Depends: 1.2_
   - _Requirements: 3.12_
 
-- [ ] 2.2 実データの取得、取り込み、最終の表の作り直しの手順を作る
+- [x] 2.2 実データの取得、取り込み、最終の表の作り直しの手順を作る
   - 取り込むデータの版、URL、SHA-256 を 1 か所に置き、取得のスクリプトが SHA-256 を確かめてキャッシュのフォルダに置く（合わなければ止まる）。キャッシュのフォルダは commit しない
   - GDAL のコンテナで ogr2ogr を使い、staging の schema に作り直して入れるスクリプトと、Compose のプロファイル `geo` のサービスを作る
   - staging から最終の表を作る SQL を作る：所属未定地を除いた市区町村、政令市の区を市にまとめる、都道府県ごとの結合、国のコードと日英の名前、簡略化した表示用の形、代表点。最終の表を空にしてから入れ、版と取り込んだ日時を記録する。全体を 1 つのトランザクションで流し、staging の版が定数と違えば止まる
@@ -284,3 +284,4 @@
 - 1.3：080 のキーは import-mock-messages.test.ts の LATER_SPEC_KEYS（080 の区画）にある。主なもの：位置の入力 `location.current`、`location.center`、`location.map.label`、`location.point.{unset,checking,placed}`、`location.abroad-note`、`location.owner-note`、`location.place.municipality`、`location.star-chart-link`、誤り `location.error.{point-required,out-of-range,far-from-land,precision-invalid,geolocation-failed}`、503 の `error.unavailable`、地図 `map.describe.{exact,fuzzed-1km,municipality,prefecture,country,owner}`（引数は `{region}` と `{precision}`）、`map.caption`、`map.unavailable`、`map.attribution-list`、天気 `weather.{pending,unavailable,credit,label,observed-at,temperature,humidity,wind}`、`weather.condition.*`、出典 `attribution.map.*`（`dataset-version` は n03Version、n03BaseDate、naturalEarthVersion）と `attribution.weather.*`、プライバシー `privacy.location.body`、`privacy.sharing.body`。既存のまま使うもの：見出し `screen.post-detail.location`、折りたたみ `location.summary`＋`location.label`、チェックボックス `screen.post-edit.location-on`／`location-hint`、出没 `astro.riseset.*`、`almanac.riseset-none`。精度の段階名は要件 2.1 に合わせて「正確な地点」／「Exact spot」に直した（060 の SettingsForm.test.tsx の期待も直した）。privacy.sharing.body は提供元の名前を固定で書いているので、提供元を替えるときは文面も直す
 - 1.4：依存は leaflet 1.9.4、@types/leaflet 1.9.23（web）、geo-tz 8.1.11（api）。API の env：`WEATHER_PROVIDER`（スキーマの既定は open-meteo、`.env.example` は fixed）、`WEATHER_API_URL`／`WEATHER_HISTORY_API_URL`（Open-Meteo の既定）、`WEATHER_API_KEY`（なければ null）、`LOCATION_FUZZ_SECRET`（必須、32 文字以上）。fixed と production は起動を拒む。Web の env の `MAP_*` はサーバの側だけで読む（NEXT_PUBLIC_ にしない。地図の設定は props で渡す）。手元の `.env` に `LOCATION_FUZZ_SECRET` がないと api が起動しない（`.env.example` の区画を写す）
 - 2.1：fixture は packages/db/geo/fixtures/、読み込みは `loadGeoFixture(url, { ifEmpty })`（packages/db/scripts/geo-fixture.ts）。結合テストは `@menehune/db/test-support` の `loadGeoFixture(database.url)` を `runMigrations` のあとに呼ぶ。テストの地点は `GEO_FIXTURE_POINTS`（chiyoda、tokyoStation、chuo、yokohama、sagamihara、minamimaki、shikotan、tokyoUnassigned（所属未定地、最も近いのは中央区）、offshore1km（色丹の約 1 km 沖）、offshore30km（どこからも 22 km より遠い）、koreaOffshore（KR の約 7 km 沖）、seoul、honolulu、paris）。fixture の本州の形は東京湾の海も覆うので、海上のテストは色丹の周りを使う。geo_datasets の版は `fixture:N03-2026`、`fixture:5.1.2`（版を定数と完全一致で比べる実装では `fixture:` を許すこと）。Compose の migrate は `GEO_FIXTURE=enabled` のときだけ `--if-empty` で入れる。`--if-empty` なしで流すと実データも上書きする（2.2 の手順書に書く）
+- 2.2：手順は `pnpm --filter @menehune/db db:geo:{fetch,build}` と `docker compose --profile geo run --rm geo-import`（GDAL は ghcr.io/osgeo/gdal:ubuntu-small-3.13.4）。実データでは市区町村 1,747、都道府県 47、国 245。build は約 2 分、fixture の 11 点の判定はまとめて 131 ms。開発の DB は fixture に戻してある。`.geo-cache/` に実データ（約 800 MB）が残る（git の管理外）。N03 を geo-fetch で一から取り直す経路は、実データではまだ試していない

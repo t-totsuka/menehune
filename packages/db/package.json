@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/migrate-cli.ts",
-    "db:geo:fixture": "tsx scripts/geo-fixture.ts"
+    "db:geo:fixture": "tsx scripts/geo-fixture.ts",
+    "db:geo:fetch": "tsx scripts/geo-fetch.ts",
+    "db:geo:build": "tsx scripts/geo-build.ts"
   },
   "dependencies": {
     "@menehune/shared": "workspace:*",

@@ -123,6 +123,22 @@ services:
       web:
         condition: service_healthy
 
+  # 区域のデータを geo_staging に入れる（プロファイル geo のときだけ動く。docker compose --profile geo run --rm geo-import）。
+  # 先に pnpm --filter @menehune/db db:geo:fetch で .geo-cache/ に取得し、あとで db:geo:build で最終の表を作る
+  # （docs/development.md「区域のデータ」）。GDAL のイメージの版は固定する
+  geo-import:
+    image: ghcr.io/osgeo/gdal:ubuntu-small-3.13.4
+    profiles: ["geo"]
+    env_file: .env
+    volumes:
+      - ./.geo-cache:/geo-cache:ro
+      - ./docker/geo-import.sh:/geo-import.sh:ro
+    command: ["sh", "/geo-import.sh"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
   pnpm-store:

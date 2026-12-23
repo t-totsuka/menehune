@@ -162,6 +162,8 @@
 - 日本の視点の版 `ne_10m_admin_0_countries_jpn`（1:10m だけ、GeoJSON 約 13 MB）がある。択捉、国後、色丹、歯舞、竹島、尖閣は日本（ISO_A2=JP）。ウルップ島と南樺太はロシア
 - 国のコードは `ISO_A2_EH` を使う（`ISO_A2` は France、Norway、Kosovo で -99）。`EH` も -99 のもの（基地、係争地など）は `ADM0_A3` を使う。名前は `NAME_JA`、`NAME_EN`
 - 出典：https://www.naturalearthdata.com/about/terms-of-use/、https://github.com/nvkelso/natural-earth-vector
+- 実装で確かめた（タスク 2.2）：日本の視点の版では FR（本国とクリッパートン島）、AU（5 件）、BR（2 件）が同じ `ISO_A2_EH` を持つ。コードを主キーにするので、コードごとにまとめ、名前は `ADM0_A3 = ISO_A3_EH` の地物から取る
+- N03 は JGD2011（EPSG:6668）だが、WGS 84 との差は 1 m 未満なので、変換せずに SRID 4326 とみなす（ogr2ogr の `-a_srs`）
 
 ### Open-Meteo（実際の要求で確かめた）
 - `GET https://api.open-meteo.com/v1/forecast?latitude&longitude&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&wind_speed_unit=ms&timezone=GMT&start_hour=YYYY-MM-DDTHH:mm&end_hour=同じ` で、1 時刻だけが返る。`start_hour` は `timezone` の時刻として解釈されるので、`timezone=GMT` を必ず付ける
