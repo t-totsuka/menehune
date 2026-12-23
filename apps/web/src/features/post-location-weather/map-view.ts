@@ -2,7 +2,8 @@
 // LeafletMap（React の部品）から、読み込んだ Leaflet と地図の入れ物を受けて呼ぶ。React には依存しない。
 // - 縮尺：点は z16、円は z14、区域と国は形の範囲に合わせる。国外では最大を maxZoomAbroad にする (5.4)
 // - 本人（owner）は公開の形に加えて地点の印を出し、公開（public）は地点の印を出さない (4.5, 4.6)
-// - 入力（picker）は、クリックで地点を置き、中心の地点を返せる (1.6, 1.7)
+// - 入力（picker）は、クリックで地点を置き、中心の地点を返せる (1.6, 1.7)。地点の確かめで国外とわかったら
+//   setDomestic(false) で最大の縮尺を国外の上限に替える（地図は作り直さない）
 // - 地図の状態（読み込み中、描けた、出せない）を onStatus で知らせる。出せないときは部品が説明文を文字で出す (5.6)。
 //   区域の形を読めないときは出せない（あとから地図の画像が読めても戻さない）。
 //   地図の画像は、読み込みの 1 回分（Leaflet の loading から load まで。load は失敗も含めて全部の画像が済んでから
@@ -31,7 +32,8 @@ const PICK_DECIMALS = 6;
 export type MapView =
   | { readonly mode: 'public'; readonly subject: MapSubject; readonly domestic: boolean }
   | { readonly mode: 'owner'; readonly subject: MapSubject; readonly exact: LatLon; readonly domestic: boolean }
-  | { readonly mode: 'picker'; readonly point: LatLon | null };
+  /** domestic：地点が国内か（地点の確かめの結果）。省くと国内 */
+  | { readonly mode: 'picker'; readonly point: LatLon | null; readonly domestic?: boolean };
 
 export interface MapViewOptions {
   readonly view: MapView;
@@ -55,6 +57,8 @@ export interface MapController {
   center(): LatLon;
   /** 入力の地点を替える。地図で置いた地点でなければ（現在地など）その地点へ地図を動かす */
   setPickerPoint(point: LatLon | null): void;
+  /** 入力の地点が国内か国外かを替え、最大の縮尺（地図と地図の画像の層）を合わせる (5.4)。作り直さない */
+  setDomestic(domestic: boolean): void;
   destroy(): void;
 }
 
@@ -71,8 +75,9 @@ function pickedPoint(latlng: { readonly lat: number; readonly lng: number; wrap(
 export function createMapView(L: LeafletModule, container: HTMLElement, options: MapViewOptions): MapController {
   const { view, config } = options;
   const picker = view.mode === 'picker';
-  const domestic = view.mode === 'picker' ? true : view.domestic;
-  const maxZoom = domestic ? config.maxZoom : config.maxZoomAbroad;
+  const maxZoomOf = (inside: boolean) => (inside ? config.maxZoom : config.maxZoomAbroad);
+  const domestic = view.mode === 'picker' ? view.domestic !== false : view.domestic;
+  let maxZoom = maxZoomOf(domestic);
   const zoomFor = (zoom: number) => Math.min(zoom, maxZoom);
   const aborter = new AbortController();
   // 区域の形の状態（区域でなければ初めから ready）と、直近の読み込みの 1 回分で画像を 1 枚も読めなかったか
@@ -92,7 +97,8 @@ export function createMapView(L: LeafletModule, container: HTMLElement, options:
   const map: LeafletMapInstance = L.map(container, { attributionControl: false, zoomControl: false, keyboard: picker, scrollWheelZoom: picker, maxZoom });
   L.control.zoom({ zoomInTitle: options.zoomLabels.zoomIn, zoomOutTitle: options.zoomLabels.zoomOut }).addTo(map);
   let tilesLoaded = 0;
-  L.tileLayer(config.tileUrl, { maxZoom })
+  const tiles = L.tileLayer(config.tileUrl, { maxZoom });
+  tiles
     .on('loading', () => {
       tilesLoaded = 0;
     })
@@ -180,6 +186,14 @@ export function createMapView(L: LeafletModule, container: HTMLElement, options:
       // 地図で置いた地点はそのまま。外から来た地点（現在地、保存した地点）へは地図を動かす
       if (!samePoint(point, lastPicked)) setView(toLatLng(point), Math.max(map.getZoom(), POINT_ZOOM));
       lastPicked = point;
+    },
+    setDomestic: (inside) => {
+      const next = maxZoomOf(inside);
+      if (next === maxZoom) return;
+      maxZoom = next;
+      // 画像の層の上限を先に替え、地図の上限を替える（いまの縮尺が上限を超えていれば Leaflet が上限まで戻す）
+      tiles.options.maxZoom = next;
+      map.setMaxZoom(next);
     },
     destroy: () => {
       aborter.abort();

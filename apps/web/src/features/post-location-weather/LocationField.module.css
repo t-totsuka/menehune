@@ -1,0 +1,40 @@
+/*
+ * フォームの位置の欄。チェックボックスの 1 組はモック集の components.css の screen-check（070 の PostForm の .check）と
+ * 同じ見た目。値はトークンだけを使う
+ */
+.root {
+  display: grid;
+  gap: var(--space-md);
+  min-inline-size: 0;
+}
+
+/* チェックボックスと、その名前の 1 組。案内は名前の下に置く */
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-sm);
+  row-gap: var(--space-2xs);
+  align-items: baseline;
+}
+
+.check input {
+  margin: 0;
+}
+
+.checkHint {
+  grid-column: 2;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* オンのときの中身：地図、現在地、地点の状態、誤り、公開精度 */
+.panel {
+  display: grid;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

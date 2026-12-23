@@ -47,6 +47,7 @@ function createFakeLeaflet() {
     const entry: Layer = { kind, options, handlers: {}, onMap: false, ...extra };
     layers.push(entry);
     const api = {
+      options,
       addTo: () => {
         entry.onMap = true;
         return api;
@@ -86,6 +87,11 @@ function createFakeLeaflet() {
         },
         getCenter: () => map.center,
         getZoom: () => map.view?.zoom ?? 0,
+        setMaxZoom: (zoom: number) => {
+          map.options['maxZoom'] = zoom;
+          if (map.view !== null && map.view.zoom > zoom) map.view = { ...map.view, zoom };
+          return api;
+        },
         remove: () => {
           map.removed = true;
           return api;
@@ -324,6 +330,31 @@ describe('LeafletMap（入力の使い方）', () => {
     rerender(<LeafletMap mode="picker" point={EXACT} onPick={onPick} label={LABEL} config={config} />);
     await waitFor(() => expect(layersOf('marker').map((entry) => entry.latlng)).toEqual([[EXACT.latitude, EXACT.longitude]]));
     expect(map().view?.center).toEqual([EXACT.latitude, EXACT.longitude]);
+  });
+
+  it('国外と分かったら（domestic=false）、地図を作り直さずに最大の縮尺を国外の上限にし、国内に戻れば戻す (5.4)', async () => {
+    const onPick = vi.fn();
+    const { rerender } = renderWithI18n(<LeafletMap mode="picker" point={POINT} onPick={onPick} label={LABEL} config={config} />);
+    await loaded();
+    // 渡さなければ国内
+    expect(map().options['maxZoom']).toBe(18);
+    expect(tile().options['maxZoom']).toBe(18);
+    rerender(<LeafletMap mode="picker" point={POINT} domestic={false} onPick={onPick} label={LABEL} config={config} />);
+    await waitFor(() => expect(map().options['maxZoom']).toBe(8));
+    expect(tile().options['maxZoom']).toBe(8);
+    expect(map().view?.zoom).toBe(8);
+    expect(fake.maps).toHaveLength(1);
+    rerender(<LeafletMap mode="picker" point={POINT} domestic onPick={onPick} label={LABEL} config={config} />);
+    await waitFor(() => expect(map().options['maxZoom']).toBe(18));
+    expect(tile().options['maxZoom']).toBe(18);
+    expect(fake.maps).toHaveLength(1);
+  });
+
+  it('初めから国外なら（domestic=false）、国外の上限で地図を作る (5.4)', async () => {
+    renderWithI18n(<LeafletMap mode="picker" point={POINT} domestic={false} onPick={vi.fn()} label={LABEL} config={config} />);
+    await loaded();
+    expect(map().options['maxZoom']).toBe(8);
+    expect(map().view?.zoom).toBe(8);
   });
 });
 

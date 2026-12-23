@@ -40,6 +40,8 @@ export type LeafletMapProps =
       readonly mode: 'picker';
       readonly point: LatLon | null;
       readonly onPick: (point: LatLon) => void;
+      /** 地点が国内か（地点の確かめの結果）。false なら最大の縮尺を国外の上限にする (5.4)。省くと国内 */
+      readonly domestic?: boolean;
       /** 地図の名前と使い方（location.map.label） */
       readonly label: string;
       readonly config: MapConfig;
@@ -55,11 +57,11 @@ function viewOf(props: LeafletMapProps): MapView {
     case 'owner':
       return { mode: 'owner', subject: props.subject, exact: props.exact, domestic: props.domestic };
     case 'picker':
-      return { mode: 'picker', point: props.point };
+      return { mode: 'picker', point: props.point, domestic: props.domestic !== false };
   }
 }
 
-/** 地図を作り直す条件。入力の地点は作り直さずに印を動かすので含めない */
+/** 地図を作り直す条件。入力の地点と国内かどうかは、作り直さずに印と縮尺の上限を替えるので含めない */
 function viewKeyOf(props: LeafletMapProps): string {
   const view = viewOf(props);
   return JSON.stringify([view.mode === 'picker' ? { mode: 'picker' } : view, props.config]);
@@ -131,6 +133,13 @@ export function LeafletMap(props: LeafletMapProps) {
       pickerLatitude === undefined || pickerLongitude === undefined ? null : { latitude: pickerLatitude, longitude: pickerLongitude },
     );
   }, [pickerLatitude, pickerLongitude]);
+
+  // 入力の地点が国外とわかったら、最大の縮尺を国外の上限にする（地図を読む前なら、作るときに最新の値を使う）
+  const pickerDomestic = props.mode === 'picker' ? props.domestic !== false : true;
+  useEffect(() => {
+    if (propsRef.current.mode !== 'picker') return;
+    controllerRef.current?.setDomestic(pickerDomestic);
+  }, [pickerDomestic]);
 
   const picker = props.mode === 'picker';
   const fallbackText = props.mode === 'picker' ? props.label : props.description;

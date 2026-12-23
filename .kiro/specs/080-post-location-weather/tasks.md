@@ -220,7 +220,7 @@
   - _Requirements: 1.6, 1.7, 4.5, 4.6, 5.4, 5.5, 5.6, 5.7_
 
 - [ ] 7. Web：画面
-- [ ] 7.1 フォームの位置の欄と、公開精度の折りたたみを作る
+- [x] 7.1 フォームの位置の欄と、公開精度の折りたたみを作る
   - 「投稿に位置情報を付ける」のチェックボックスを作る。オンのときだけ地図、「現在地を使う」、公開精度、公開の説明を出す
   - 「現在地を使う」は押したときだけブラウザの位置情報を求める。失敗したら欄の下に出し、地点を変えない
   - 地点か精度が変わったら少し待って地点の確かめを呼び、地名を読み上げの領域に「地点を {地名} に置きました」と出す。国外なら国として公開する注記を出し、陸から遠ければ欄の誤りにする
@@ -304,3 +304,4 @@
 - 6.3：`LeafletMap`（mode は public / owner / picker）と `map-view.ts`（React に依存しない Leaflet の組み立て）、`mapSubjectOf(location)`（map-subject.ts、'use client' なしでサーバからも呼べる）、`fetchAreaShape`（素の fetch）。Leaflet は useEffect の動的な import で読む（design を改訂）。拡大と縮小の名前は辞書の map.zoom-in / map.zoom-out。表示の地図はキーボードとホイールでの拡大を止め、入力の地図だけ動かせる。7.1 への申し送り：preview が国外と返したら、picker に `domestic` を渡して `maxZoomAbroad` にする（MapController に setDomestic を足し、map.setMaxZoom とタイルの層の maxZoom を替える。作り直さない）。next build と実際のブラウザでの leaflet.css・png の import・:global の CSS は 8.x の E2E で確かめる
 - 5.2：投稿の本文の `location` は `locationInputSchema.nullable().optional()`。prepare は 070 の検査より前（意味の誤りは fields.location だけ、形の誤りはほかの欄と一緒に返す。PUT では所有者の確かめより前なので他人の投稿でも 400/503 になりうる）。kick は位置を書いたときだけ。詳細は visible のときだけ `location: PostLocationView | null` のキーを置き、ほかの状態ではキーなし。一覧の各項目は `place: PlaceName | null`（自分の投稿の削除済みは null）。web の 070 のテストの fixture に place / location を足した（本番コードは 7.4）
 - 7.3：`PlaceAndSky`（async の Server の部品、props `{ location, targetDate, mapConfig }`、location は Web 側の同じ形の型 `PlaceAndSkyLocation`）。出没と星図は本人の表示でも公開位置の点だけから読む（own は owner の地図の印だけ）。見出しは h2（id は固定の `place-and-sky-heading`、1 ページに 1 つ）。7.4 では詳細の全幅の領域に渡すだけ。実際のブラウザでの描画は 8.x の E2E で確かめる
+- 7.1：`LocationField`（props value / onChange / error / idPrefix / mapConfig。チェックボックスの id は idPrefix、欄の誤りの id は `{idPrefix}-error`）、`PrecisionField`、`initialLocationValue` と `toLocationInput`（location-form-value.ts）。現在地は位置の入力のスキーマに合わせて小数 6 桁に丸める（design の「丸めない」は公開精度に合わせて粗くしない意味）。確かめは 400 ms 待ってから、前を中断。陸から遠い誤りは保存前は欄の中だけ（role=alert）、保存時の 400 は 7.4 で要約に並べる。preview が国外なら picker に domestic=false（setDomestic）。index.ts は 7.4 で作る
