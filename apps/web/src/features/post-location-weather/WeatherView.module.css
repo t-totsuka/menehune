@@ -1,0 +1,46 @@
+/*
+ * 投稿したときの天気（design.md「WeatherView」）。モック集の components.css の mk-weather を移した。
+ * 値はトークンだけを使う。取得中と取得できないの文は、色だけに頼らず文で伝える
+ */
+.weather {
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.condition {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.value {
+  overflow-wrap: anywhere;
+}
+
+/* 観測の時刻と提供元 */
+.observed,
+.credit {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* 取得中と取得できないの文 */
+.message {
+  margin: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}

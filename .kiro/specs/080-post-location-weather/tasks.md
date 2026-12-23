@@ -230,7 +230,7 @@
   - _Depends: 6.1, 6.3_
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.11, 2.1, 2.2, 2.3, 2.4, 2.5, 13.3, 13.4_
 
-- [ ] 7.2 (P) 天気の表示と、カードの地名の 1 行を作る
+- [x] 7.2 (P) 天気の表示と、カードの地名の 1 行を作る
   - 天気は、取得中に「天気を取得しています」、取得できないときに「天気を取得できませんでした。」、取得済みで天候、気温、湿度、風速、観測の時刻（日本時間）を出し、提供元のリンクを添える。単位はどの言語でも °C、%、m/s
   - カードの地名は、地名があるときだけ 1 行で出す
   - 完了状態：部品のテストで、天気の 3 つの状態、数値の桁と単位（英語でも同じ）、提供元のリンク、地名がないと行が出ないことを確かめる
@@ -298,3 +298,4 @@
 - 6.2：features/post-location-weather の `loadMapConfig()`（サーバ専用、Client は `import type { MapConfig }` だけ）、`formatPlace(place, locale)`、`describeMap(location, locale, { owner? })`（本人は map.describe.owner を後ろに足す）、`starChartTime(riseSet | null, targetDate, timeZone)`（`loadRiseSet` の `result.ok ? result.data : null` をそのまま渡せる。出力は `starChartHref` の at の形）、`previewLocation(input, signal?)`（いまは素の fetch。5.1 のあとで型付きのクライアントに替える）
 - 4.3：`forPost(postId, isAuthor)` と `placesFor(ids)`（post-location-service.ts、型 `PostLocationView`、`OwnLocation` も同じファイル）。`own` は本人でなければキーを置かない（design を改訂。5.2 の zod は `.optional()`、Web は `own !== undefined` で本人の表示）。`domestic` は行から推し量る（design の「国内かどうかの推定」）。どちらも削除済みの投稿を除く。placesFor は空なら問い合わせない。表の検査に反する行では投げる（500）
 - 7.5：出典の地図の節（地理院タイル、国土数値情報 N03、Natural Earth、timezone-boundary-builder）と版の行（`versionNote`、GEO_DATASET_VERSIONS、基準日は ISO の書式）、天気の節（Open-Meteo）。プライバシーポリシーで準備中に残るのは「お問い合わせ」だけで、e2e/layout.spec.ts の期待もそれに合わせた（E2E は 8.2 で流す）。天気の使い回しの表（7 日）は個人と結び付かないのでポリシーに書かない
+- 7.2：`WeatherView`（pending と unavailable は role=status、取得済みは天候・気温・湿度・風速と日付つきの観測の時刻（日本時間）と Open-Meteo のリンク。リンクは取得済みのときだけ）と `PlaceLine`（Client の部品。place が null なら何も描かない。PostCard と MyPostList が Client なので Client のまま使う）。「観測」の文言は辞書の weather.observed-at だけで直せる
