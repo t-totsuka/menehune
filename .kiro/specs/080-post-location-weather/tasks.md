@@ -142,7 +142,7 @@
   - 完了状態：結合テストで、本人には地点が入り、本人でなければ地点の欄がなく、応答のどこにも丸める前の緯度経度がないこと、一覧の地名がそろうことを確かめる
   - _Requirements: 4.1, 4.2, 7.3, 9.1, 9.2, 9.3, 10.1_
 
-- [ ] 4.4 (P) 天気の取得とやり直しの処理を作る
+- [x] 4.4 (P) 天気の取得とやり直しの処理を作る
   - 起動の 1 分後とその後 5 分ごと、保存のあとの呼び出しで動き、重ねて動かさない。タイマーは止められるようにする
   - 1 回の処理：24 時間を過ぎた取得を待つ天気を取得できないにする。次の試行の時刻を過ぎたものを、削除済みでない投稿だけ、古い順に 20 件まで選ぶ。格子と時刻で使い回しの表を引き、なければ提供元に求めて使い回しの表に入れてから写す。失敗したら回数を増やし、2、5、10、30、60 分、その後 60 分ごとに次の試行を延ばす。上限の応答を受けたらその回の残りを止める
   - 写すときは、選んだときと同じ状態と要求の時刻の行だけを更新する
@@ -292,3 +292,4 @@
 - 3.4：`createOpenMeteoProvider({ forecastUrl, historyUrl, apiKey, fetch?, timeoutMs? })` と `createFixedWeatherProvider()`（apps/api/src/locations/weather-provider.ts）、WMO の表は weather-codes.ts の `conditionOfWmoCode`。座標は小数 2 桁で送るので、呼ぶ側は `weatherGridOf` の格子の点を渡す。429 は rate-limited、5xx・通信・時間切れ・URL を組み立てられないときは unavailable、ほかの 4xx・形の違い・値の欠け・表にない符号は invalid-response。どの経路でも投げない。ログは出さない
 - 4.1：`PostWriteHook`（post-store.ts）は create では回数の確認と INSERT のあと、update では UPDATE のあとに同じトランザクションで呼ばれ、`createdAt` は投稿の行の値（編集でも元の作成の時刻）。投げると投稿の行も保存されず、ログも出ない。`MaintenanceStep`（maintenance.ts）は本文の消去のあと、同じトランザクションで `{ content: 本文の消去の基準 }` を受ける。手順の名前を notices、posts、comments にしない（ログの件数を上書きする）。`undeletedPostsCondition()` は visibility.ts
 - 4.5：`locationPurgeStep`（apps/api/src/locations/purge.ts、名前 'locations'）。返す件数は消した post_locations の行の数（天気の行は外部キーの連鎖で消える。使い回しの行の消去は数えない）。基準は本文の消去と同じ `deleted_at < cutoffs.content`（退会による削除も含む）。5.3 で `startMaintenance(..., { steps: [locationPurgeStep] })` に渡す
+- 4.4：`startWeatherJob({ db, provider, logger, now? })`（apps/api/src/locations/weather-job.ts）は `{ kick, runOnce, stop }` を返す。1 分後に 1 回目、その後 5 分ごと、重ねない。rate-limited の行は失敗として数えてからその回を止める。古い順は requested_at、post_id の昇順。公開位置の点がない行は選ばず 24 時間で unavailable。誤りのログは Drizzle の params と pg の detail を落とす（cause は code と message だけ）。server.ts でのつなぎと 4.2 からの kick は 5.3
