@@ -199,7 +199,7 @@
   - _Boundary: astronomy-events index, star-chart index, auth-users PrecisionPicker_
   - _Requirements: 2.1, 6.4, 6.5, 8.2, 13.3_
 
-- [ ] 6.2 (P) 地図の設定、地名の書式、星図の日時、地点の確かめの呼び出しを作る
+- [x] 6.2 (P) 地図の設定、地名の書式、星図の日時、地点の確かめの呼び出しを作る
   - Web の環境変数から地図の設定を作る
   - 地名を日英で組み立てる（日本語は「長野県 南牧村」、英語は「南牧村, Nagano」、国だけなら国名）。精度と公開位置から、地図の内容を読み上げで伝える説明文を作る
   - 星図を開く日時を、その場所の日の入りの 1 時間後、なければ対象日のその場所の 21 時にし、日本時間の文字列にする
@@ -295,3 +295,4 @@
 - 4.4：`startWeatherJob({ db, provider, logger, now? })`（apps/api/src/locations/weather-job.ts）は `{ kick, runOnce, stop }` を返す。1 分後に 1 回目、その後 5 分ごと、重ねない。rate-limited の行は失敗として数えてからその回を止める。古い順は requested_at、post_id の昇順。公開位置の点がない行は選ばず 24 時間で unavailable。誤りのログは Drizzle の params と pg の detail を落とす（cause は code と message だけ）。server.ts でのつなぎと 4.2 からの kick は 5.3
 - 4.2：`createPostLocationService(deps)`（apps/api/src/locations/post-location-service.ts）。prepare / preview / hookFor のみ（forPost / placesFor は 4.3）。preview は 0 埋めの鍵で toPublicLocation を通し中心を捨てる（地名と実際の精度は鍵によらない）。保存は差し込み口の tx だけ、deps.db は 4.3 用。時刻帯は公開位置の点で引く。天気は新しい行か、地点か選んだ精度が変わったときだけ作り直す（observed_at は作成の日時の UTC 正時）。`location saved` のログはコミット前に出る。kick（天気の処理を起こす）は 5.3 でつなぐ
 - 6.1：astronomy-events の入口が `RiseSetTimes`、`loadRiseSet`、`AccuracyNote`（と型 `RiseSetSource`、`RiseSetData` など）を書き出す。入口は next/headers に依存するので Client の部品から読まない。star-chart の入口は `starChartHref({ at, latitude, longitude, name })` だけで、名前は 40 コードポイントに切り、空なら name を付けない（PlaceAndSky で切らなくてもよい）。auth-users の入口が `PrecisionPicker`（`invalid`、`describedBy` で fieldset に aria-invalid と aria-describedby）を書き出す。features 間を index だけから読む決まりは eslint で強制していない
+- 6.2：features/post-location-weather の `loadMapConfig()`（サーバ専用、Client は `import type { MapConfig }` だけ）、`formatPlace(place, locale)`、`describeMap(location, locale, { owner? })`（本人は map.describe.owner を後ろに足す）、`starChartTime(riseSet | null, targetDate, timeZone)`（`loadRiseSet` の `result.ok ? result.data : null` をそのまま渡せる。出力は `starChartHref` の at の形）、`previewLocation(input, signal?)`（いまは素の fetch。5.1 のあとで型付きのクライアントに替える）
