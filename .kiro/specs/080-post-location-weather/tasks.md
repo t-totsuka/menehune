@@ -94,7 +94,7 @@
   - _Depends: 2.1_
   - _Requirements: 1.14, 3.5, 3.6, 3.9, 3.10, 3.12_
 
-- [ ] 3.3 (P) 公開位置の時刻帯を決める部品を作る
+- [x] 3.3 (P) 公開位置の時刻帯を決める部品を作る
   - 国内は判定せずに日本時間、国外は geo-tz の最初の結果を返す。海の上の `Etc/GMT±N` もそのまま使う
   - geo-tz のデータは最初の呼び出しで読み、API の起動を遅らせない
   - 完了状態：単体テストで、国内の点が日本時間、パリとホノルルがそれぞれの時刻帯、外洋の点が `Etc/GMT` の形になる
@@ -288,3 +288,4 @@
 - 2.2：手順は `pnpm --filter @menehune/db db:geo:{fetch,build}` と `docker compose --profile geo run --rm geo-import`（GDAL は ghcr.io/osgeo/gdal:ubuntu-small-3.13.4）。実データでは市区町村 1,747、都道府県 47、国 245。build は約 2 分、fixture の 11 点の判定はまとめて 131 ms。開発の DB は fixture に戻してある。`.geo-cache/` に実データ（約 800 MB）が残る（git の管理外）。N03 を geo-fetch で一から取り直す経路は、実データではまだ試していない
 - 3.1：公開位置の計算は apps/api/src/locations/public-location.ts（`memberFuzzKey`、`fuzzedCenter`、`toPublicLocation`、`publicPointOf`、`weatherGridOf`、テスト用に `offsetPoint`、`distanceMeters`）。区域の判定の型 `Resolution` は locations/resolution.ts にあり、geo-lookup.ts が書き出す。レビューで、設計の「100 m への押し出し」が地点を 1 m 未満で復元させることがわかり、利用者の判断で押し出しを外した（要件 3.3、設計、research を改訂）。中心は（会員の鍵、セル）だけで決まり、地点との距離は 1000 m 未満。経度 180 は −180 とみなす
 - 3.2：`createGeoLookup(db)`（apps/api/src/locations/geo-lookup.ts）。区域のデータがないときは `GeoDataMissingError` を投げる（JP の行や都道府県の行がないときも同じ。窓口で 503 にする）。形は `GeoJsonMultiPolygon`（geo-lookup.ts で定義、Web で使うなら shared に移すかを決める）。同じ距離ならコードの小さいほう。KNN の限界（高い緯度、経度 ±180）と、日本の形の中で市区町村から遠い点が国外の JP になることは、design の GeoLookup に書いた
+- 3.3：`createTimeZoneLookup()`（apps/api/src/locations/time-zone.ts）。geo-tz（CJS 専用、1970 年版）は最初の国外の呼び出しで createRequire で読む（import の時点では読まない）。geo-tz が空を返したときは投げる（妥当な緯度経度では起きない。呼ぶ側は受け止めなくてよい）。読んだ形は geo-tz の Map に残る（上限はデータの大きさ）
