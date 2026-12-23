@@ -3,6 +3,7 @@
 // 見出し「投稿の一覧」、新しく投稿する導線、アイコンの見方の凡例（閉じた details）、一覧、ページ送りを出す。
 // 1 件ごとに、対象日（詳細への導線）、本文の冒頭、公開範囲のアイコン、状態、コメントの件数、編集の導線を出す。
 // 状態は、公開中と会員だけを記号（説明と読み上げ用の文字を付ける）、一時非表示と削除済みを見える文字で示す (9.7)。
+// 位置のある投稿は、本文の冒頭の後に地点ではなく地名を 1 行で出す（080 の PlaceLine。080 の 9.1–9.3）。
 // 削除済みの投稿には、件数と編集の導線を出さない (9.9)。空のときはまだ投稿していないことを出し (9.10)、
 // 取得の失敗はこの節の中だけに出す (9.11)。形はモックアップ（mockups/screens/my-posts.html）に合わせる
 import Link from 'next/link';
@@ -11,6 +12,7 @@ import { Pager } from '../../components/pager/Pager';
 import type { Loaded, Page } from '../../components/pager/types';
 import { usePagedList } from '../../components/pager/use-paged-list';
 import { useFormatDate, useT } from '../../platform/i18n-client';
+import { PlaceLine } from '../post-location-weather';
 import { loadMyPostsPage, type MyPostSummary } from './client-api';
 import styles from './MyPostList.module.css';
 import { postDetailPath } from './PostCard';
@@ -158,6 +160,7 @@ function MyPostItem({ post }: { post: MyPostSummary }) {
           </a>
         </p>
         {post.excerpt !== null && <p className={styles.excerpt}>{post.excerpt}</p>}
+        <PlaceLine place={post.place} />
         <p className={styles.meta}>
           <VisibilityIcon guestVisible={post.guestVisible} />
           <StatusBadge status={post.status} />

@@ -4,6 +4,12 @@ import { renderWithI18n } from '../../test/render';
 import type { PostSummary } from './client-api';
 import { PostCard } from './PostCard';
 
+const MINAMIMAKI = {
+  country: { code: 'JP', ja: '日本', en: 'Japan' },
+  prefecture: { code: '20', ja: '長野県' },
+  municipality: '南牧村',
+} as const;
+
 const POST: PostSummary = {
   id: '0b7e6d3c-1f2a-4b5c-8d9e-0a1b2c3d4e5f',
   authorName: '星見の会員',
@@ -58,5 +64,20 @@ describe('PostCard (6.7)', () => {
     expect(screen.getByText('By 星見の会員')).toBeTruthy();
     expect(screen.getByText('Visibility: also shown to people who are not logged in')).toBeTruthy();
     expect(screen.getByRole('link', { name: "星見の会員's post (Mon, Nov 16, 2026)" })).toBeTruthy();
+  });
+
+  it('位置のある投稿は、地名を 1 行で出す (9.1)', () => {
+    renderWithI18n(<PostCard post={{ ...POST, place: MINAMIMAKI }} />);
+    expect(within(screen.getByRole('article')).getByText('長野県 南牧村')).toBeTruthy();
+  });
+
+  it('英語では、都道府県名を英語に、市区町村名を日本語の表記のままにする (9.1)', () => {
+    renderWithI18n(<PostCard post={{ ...POST, place: MINAMIMAKI }} />, { locale: 'en' });
+    expect(screen.getByText('南牧村, Nagano')).toBeTruthy();
+  });
+
+  it('位置のない投稿には、地名の行を出さない (9.2)', () => {
+    renderWithI18n(<PostCard post={POST} />);
+    expect(screen.getByRole('article').querySelectorAll('p')).toHaveLength(4);
   });
 });

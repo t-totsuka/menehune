@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LocationFieldValue, MapConfig } from '../post-location-weather';
 import type { MutationResult, PostInput } from './client-api';
 
 const env = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -9,9 +10,21 @@ const api = vi.hoisted(() => ({
   updatePost: vi.fn<(id: string, input: PostInput) => Promise<MutationResult<{ id: string }>>>(),
 }));
 vi.mock('./client-api', () => ({ createPost: api.createPost, updatePost: api.updatePost }));
+// 位置の欄（080）の地図は jsdom で描けないので、地点を置くボタンだけの代わりの部品にする。地点の確かめの呼び出しも差し替える
+const PICKED = { latitude: 35.9123, longitude: 138.4567 };
+vi.mock('../post-location-weather/LeafletMap', () => ({
+  LeafletMap: (props: { onPick: (point: typeof PICKED) => void }) => (
+    <button type="button" onClick={() => props.onPick(PICKED)}>
+      fake-pick
+    </button>
+  ),
+}));
+const preview = vi.hoisted(() => ({ previewLocation: vi.fn() }));
+vi.mock('../post-location-weather/client-api', () => preview);
 
 const { renderWithI18n } = await import('../../test/render');
 const { PostForm } = await import('./PostForm');
+const { initialLocationValue } = await import('../post-location-weather');
 
 const TODAY = '2026-12-19';
 const POST_ID = '0b7e6d3c-1f2a-4b5c-8d9e-0a1b2c3d4e5f';
@@ -22,11 +35,31 @@ beforeEach(() => {
   env.refresh.mockReset();
   api.createPost.mockReset();
   api.updatePost.mockReset();
+  preview.previewLocation.mockReset();
+  // 確かめは結果を返さないまま（地名の読み上げはこのテストの対象ではない）
+  preview.previewLocation.mockReturnValue(new Promise(() => undefined));
 });
 
-function renderForm(props: { postId?: string; initial?: Partial<PostInput>; locale?: 'ja' | 'en' } = {}) {
+const MAP_CONFIG: MapConfig = {
+  tileUrl: 'https://tiles.example/{z}/{x}/{y}.png',
+  attribution: '地理院タイル',
+  attributionUrl: 'https://maps.gsi.go.jp/development/ichiran.html',
+  maxZoom: 18,
+  maxZoomAbroad: 8,
+};
+
+function renderForm(props: { postId?: string; initial?: Partial<PostInput>; location?: LocationFieldValue; locale?: 'ja' | 'en' } = {}) {
   const initial: PostInput = { targetDate: TODAY, body: '', guestVisible: true, ...props.initial };
-  renderWithI18n(<PostForm {...(props.postId === undefined ? {} : { postId: props.postId })} initial={initial} today={TODAY} />, { locale: props.locale ?? 'ja' });
+  renderWithI18n(
+    <PostForm
+      {...(props.postId === undefined ? {} : { postId: props.postId })}
+      initial={initial}
+      initialLocation={props.location ?? initialLocationValue('municipality')}
+      mapConfig={MAP_CONFIG}
+      today={TODAY}
+    />,
+    { locale: props.locale ?? 'ja' },
+  );
   const date = screen.getByLabelText('対象日') as HTMLInputElement;
   const body = screen.getByRole('textbox', { name: '本文' }) as HTMLTextAreaElement;
   const guest = screen.getByRole('checkbox', { name: 'ログインしていない人にも公開する' }) as HTMLInputElement;
@@ -72,7 +105,15 @@ describe('PostForm の欄 (1.1, 1.5)', () => {
   });
 
   it('英語なら英語の辞書で出す (14.5)', () => {
-    renderWithI18n(<PostForm initial={{ targetDate: TODAY, body: '', guestVisible: true }} today={TODAY} />, { locale: 'en' });
+    renderWithI18n(
+      <PostForm
+        initial={{ targetDate: TODAY, body: '', guestVisible: true }}
+        initialLocation={initialLocationValue('municipality')}
+        mapConfig={MAP_CONFIG}
+        today={TODAY}
+      />,
+      { locale: 'en' },
+    );
     expect(screen.getByRole('textbox', { name: 'Text' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Post' })).toBeTruthy();
   });
@@ -148,7 +189,7 @@ describe('PostForm の作成の送信 (1.8, 1.9, 1.10, 11.4)', () => {
     fireEvent.change(body, { target: { value: '  ふたご座流星群  ' } });
     fireEvent.click(guest);
     await submit();
-    expect(api.createPost).toHaveBeenCalledWith({ targetDate: '2027-12-31', body: 'ふたご座流星群', guestVisible: false });
+    expect(api.createPost).toHaveBeenCalledWith({ targetDate: '2027-12-31', body: 'ふたご座流星群', guestVisible: false, location: null });
     expect(env.push).toHaveBeenCalledWith(`/posts/${NEW_ID}`);
   });
 
@@ -197,7 +238,7 @@ describe('PostForm の編集 (2.3, 2.4, 2.5, 2.8)', () => {
     expect([date.value, body.value, guest.checked]).toEqual(['2027-01-02', '保存した本文', false]);
     fireEvent.change(body, { target: { value: '直した本文 ' } });
     await submit();
-    expect(api.updatePost).toHaveBeenCalledWith(POST_ID, { targetDate: '2027-01-02', body: '直した本文', guestVisible: false });
+    expect(api.updatePost).toHaveBeenCalledWith(POST_ID, { targetDate: '2027-01-02', body: '直した本文', guestVisible: false, location: null });
     expect(api.createPost).not.toHaveBeenCalled();
     expect(env.push).toHaveBeenCalledWith(`/posts/${POST_ID}`);
   });
@@ -208,7 +249,7 @@ describe('PostForm の編集 (2.3, 2.4, 2.5, 2.8)', () => {
     // 保存した過去の日付を選び直せるように、min はもとの対象日にする
     expect(date.min).toBe('2026-11-16');
     await submit();
-    expect(api.updatePost).toHaveBeenCalledWith(POST_ID, { targetDate: '2026-11-16', body: '過去の投稿', guestVisible: true });
+    expect(api.updatePost).toHaveBeenCalledWith(POST_ID, { targetDate: '2026-11-16', body: '過去の投稿', guestVisible: true, location: null });
   });
 
   it('対象日を変えたら、新しい対象日を範囲で確かめる (2.3)', async () => {
@@ -229,5 +270,85 @@ describe('PostForm の編集 (2.3, 2.4, 2.5, 2.8)', () => {
     );
     expect(body.value).toBe('直した本文');
     expect(env.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('PostForm の位置の欄（080 の 1.1、1.9、1.11、2.2、13.3）', () => {
+  const locationBox = () => screen.getByRole('checkbox', { name: '投稿に位置情報を付ける' }) as HTMLInputElement;
+  const POINT_REQUIRED = '地点を指定してください。地図をクリックするか、「現在地を使う」を押してください。';
+  const FAR_FROM_LAND = '陸から遠すぎる地点です。陸の近くの地点を指定してください。';
+
+  it('公開範囲の後に「投稿に位置情報を付ける」を置き、作成の初期値はオフで、オフのまま送ると位置なしで送る (1.1, 1.2)', async () => {
+    api.createPost.mockResolvedValue({ ok: true, value: { id: NEW_ID } });
+    const { guest, body, submit } = renderForm();
+    const box = locationBox();
+    expect(box.checked).toBe(false);
+    expect((guest.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    fireEvent.change(body, { target: { value: 'こんばんは' } });
+    await submit();
+    expect(api.createPost).toHaveBeenCalledWith({ targetDate: TODAY, body: 'こんばんは', guestVisible: true, location: null });
+  });
+
+  it('オンで地点がないまま送ると、送らずに、位置の誤りを欄に結び付けて要約に並べる (1.9, 13.3)', async () => {
+    const { body, submit } = renderForm();
+    fireEvent.click(locationBox());
+    fireEvent.change(body, { target: { value: '   ' } });
+    await submit();
+    expect(api.createPost).not.toHaveBeenCalled();
+    expect(fieldError(locationBox())).toBe(POINT_REQUIRED);
+    const links = within(screen.getByRole('alert')).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['本文を入力してください。', `#${body.id}`],
+      [POINT_REQUIRED, `#${locationBox().id}`],
+    ]);
+  });
+
+  it('要約の位置の導線を押すと、「投稿に位置情報を付ける」にフォーカスを置く', async () => {
+    const { body, submit } = renderForm();
+    fireEvent.click(locationBox());
+    fireEvent.change(body, { target: { value: 'こんばんは' } });
+    await submit();
+    fireEvent.click(screen.getByRole('link', { name: POINT_REQUIRED }));
+    expect(document.activeElement).toBe(locationBox());
+  });
+
+  it('地点を置いて送ると、地点と選んだ精度を位置として送る', async () => {
+    api.createPost.mockResolvedValue({ ok: true, value: { id: NEW_ID } });
+    const { body, submit } = renderForm({ location: initialLocationValue('prefecture') });
+    fireEvent.click(locationBox());
+    fireEvent.click(screen.getByRole('button', { name: 'fake-pick' }));
+    fireEvent.change(body, { target: { value: 'こんばんは' } });
+    await submit();
+    expect(api.createPost).toHaveBeenCalledWith({
+      targetDate: TODAY,
+      body: 'こんばんは',
+      guestVisible: true,
+      location: { ...PICKED, precision: 'prefecture' },
+    });
+  });
+
+  it('サーバの fields.location を、位置の欄の誤りと要約に写す (1.14, 13.3)', async () => {
+    api.createPost.mockResolvedValue({ ok: false, kind: 'fields', fields: { location: 'location.error.far-from-land' } });
+    const { body, submit } = renderForm();
+    fireEvent.click(locationBox());
+    fireEvent.click(screen.getByRole('button', { name: 'fake-pick' }));
+    fireEvent.change(body, { target: { value: 'こんばんは' } });
+    await submit();
+    expect(fieldError(locationBox())).toBe(FAR_FROM_LAND);
+    expect(screen.getByRole('link', { name: FAR_FROM_LAND }).getAttribute('href')).toBe(`#${locationBox().id}`);
+    expect(env.push).not.toHaveBeenCalled();
+  });
+
+  it('編集では、保存した地点と精度をオンの初期値にし、そのまま送ると同じ位置を送る (1.11)', async () => {
+    api.updatePost.mockResolvedValue({ ok: true, value: { id: POST_ID } });
+    const saved = { latitude: 35.6812, longitude: 139.7671, precision: 'exact' } as const;
+    const { submit } = renderForm({
+      postId: POST_ID,
+      initial: { targetDate: '2027-01-02', body: '保存した本文' },
+      location: initialLocationValue('municipality', saved),
+    });
+    expect(locationBox().checked).toBe(true);
+    await submit();
+    expect(api.updatePost).toHaveBeenCalledWith(POST_ID, { targetDate: '2027-01-02', body: '保存した本文', guestVisible: true, location: saved });
   });
 });

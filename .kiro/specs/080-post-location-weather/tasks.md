@@ -219,7 +219,7 @@
   - _Depends: 6.2_
   - _Requirements: 1.6, 1.7, 4.5, 4.6, 5.4, 5.5, 5.6, 5.7_
 
-- [ ] 7. Web：画面
+- [x] 7. Web：画面
 - [x] 7.1 フォームの位置の欄と、公開精度の折りたたみを作る
   - 「投稿に位置情報を付ける」のチェックボックスを作る。オンのときだけ地図、「現在地を使う」、公開精度、公開の説明を出す
   - 「現在地を使う」は押したときだけブラウザの位置情報を求める。失敗したら欄の下に出し、地点を変えない
@@ -246,7 +246,7 @@
   - _Depends: 6.1, 6.3, 7.2_
   - _Requirements: 4.5, 5.1, 5.2, 5.3, 5.6, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 7.3, 8.1, 8.2, 8.3, 8.4_
 
-- [ ] 7.4 070 の画面に、位置の欄、「場所と空のようす」、カードの地名をつなぐ
+- [x] 7.4 070 の画面に、位置の欄、「場所と空のようす」、カードの地名をつなぐ
   - 投稿のフォームに位置の欄を足し、誤りの要約に並べ、サーバの `fields.location` を欄の誤りに写す。送るときに位置の値を足す
   - 作成の画面は会員の既定の精度、編集の画面は保存した地点と精度を渡し、どちらも地図の設定を渡す
   - 投稿の詳細の表示に、2 つの列の下の全幅の差し込みの領域を足し、位置があれば「場所と空のようす」を渡す。表示してよい状態でなければ渡さない
@@ -305,3 +305,4 @@
 - 5.2：投稿の本文の `location` は `locationInputSchema.nullable().optional()`。prepare は 070 の検査より前（意味の誤りは fields.location だけ、形の誤りはほかの欄と一緒に返す。PUT では所有者の確かめより前なので他人の投稿でも 400/503 になりうる）。kick は位置を書いたときだけ。詳細は visible のときだけ `location: PostLocationView | null` のキーを置き、ほかの状態ではキーなし。一覧の各項目は `place: PlaceName | null`（自分の投稿の削除済みは null）。web の 070 のテストの fixture に place / location を足した（本番コードは 7.4）
 - 7.3：`PlaceAndSky`（async の Server の部品、props `{ location, targetDate, mapConfig }`、location は Web 側の同じ形の型 `PlaceAndSkyLocation`）。出没と星図は本人の表示でも公開位置の点だけから読む（own は owner の地図の印だけ）。見出しは h2（id は固定の `place-and-sky-heading`、1 ページに 1 つ）。7.4 では詳細の全幅の領域に渡すだけ。実際のブラウザでの描画は 8.x の E2E で確かめる
 - 7.1：`LocationField`（props value / onChange / error / idPrefix / mapConfig。チェックボックスの id は idPrefix、欄の誤りの id は `{idPrefix}-error`）、`PrecisionField`、`initialLocationValue` と `toLocationInput`（location-form-value.ts）。現在地は位置の入力のスキーマに合わせて小数 6 桁に丸める（design の「丸めない」は公開精度に合わせて粗くしない意味）。確かめは 400 ms 待ってから、前を中断。陸から遠い誤りは保存前は欄の中だけ（role=alert）、保存時の 400 は 7.4 で要約に並べる。preview が国外なら picker に domestic=false（setDomestic）。index.ts は 7.4 で作る
+- 7.4：features/post-location-weather/index.ts は Client でも読めるもの（LocationField、PlaceLine、initialLocationValue、toLocationInput と型）だけ。PlaceAndSky と loadMapConfig はサーバ専用なので app/ のページがファイルから直接読む。070 の PostForm・PostCard・MyPostList は 080 の index を読み（逆向きは禁止）、PostDetailView は `afterColumns`（visible のときだけ、2 列の下の全幅）。PostForm は常に location を送る（オフなら null）。編集のページは getMember の失敗で共有の既定の精度にする。client の bundle の大きさは 8.x の next build で確かめる

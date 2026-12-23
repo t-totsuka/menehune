@@ -26,8 +26,8 @@ export type NoticesPage = Page<NoticeView> & { readonly unread: number; readonly
 /** 投稿の作成と編集の入力 */
 export type PostInput = InferRequestType<PostsApi['$post']>['json'];
 
-/** フォームの欄 */
-type FormField = 'targetDate' | 'body';
+/** フォームの欄（location は 080 の位置の欄） */
+type FormField = 'targetDate' | 'body' | 'location';
 
 export type MutationResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -83,6 +83,11 @@ type FieldRules = { readonly [F in FormField]?: { readonly allowed: readonly Mes
 const POST_FIELDS: FieldRules = {
   targetDate: { allowed: ['post.error.target-date'], fallback: 'post.error.target-date' },
   body: { allowed: ['post.error.body-empty', 'post.error.body-too-long'], fallback: 'post.error.body-too-long' },
+  // 080 の位置の入力の誤り（陸から遠い、範囲の外、精度）。精度の誤りは位置の欄が公開精度の折りたたみに出す
+  location: {
+    allowed: ['location.error.far-from-land', 'location.error.out-of-range', 'location.error.precision-invalid'],
+    fallback: 'location.error.out-of-range',
+  },
 };
 
 const COMMENT_FIELDS: FieldRules = {
@@ -109,7 +114,7 @@ async function mapFailure(res: Response, keys: MutationKeys): Promise<Exclude<Mu
   // 入力の誤り (1.7, 7.4)。フォームの欄の誤りがあれば、欄ごとのキーにする
   if (code === 'bad_request' && fields !== undefined && keys.fields !== undefined) {
     const mapped: Partial<Record<FormField, MessageKey>> = {};
-    for (const field of ['targetDate', 'body'] as const) {
+    for (const field of ['targetDate', 'body', 'location'] as const) {
       const rule = keys.fields[field];
       const value = fields[field];
       if (rule === undefined || value === undefined) continue;

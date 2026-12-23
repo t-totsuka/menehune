@@ -3,10 +3,14 @@
 // 対象日を入れるのは visible のときだけで、会員だけ、一時非表示、削除済み、読み取りの失敗、存在しない投稿では
 // 一般の題名（screen.post-detail.title）にする（4.5、5.7）。存在しない投稿は共通の見つからないページにする（4.8）。
 // 状態ごとの表示は PostDetailView が持つ。見られる投稿では、コメントの節（CommentSection）を PostDetailView の
-// comments に渡す。入力欄を出すかの判定に使うログイン状態は getViewer で読む（未ログインはツリーだけ、7.12）
+// comments に渡す。入力欄を出すかの判定に使うログイン状態は getViewer で読む（未ログインはツリーだけ、7.12）。
+// 位置のある見られる投稿では、080 の「場所と空のようす」（PlaceAndSky、サーバ）を PostDetailView の afterColumns に渡す
+// （080 の 5.1）。位置は応答の visible のときだけあるので、ほかの状態と位置のない投稿では渡さない（080 の 5.2、5.8）
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { pendingMetadata } from '../../../components/shell/pending-metadata';
+import { loadMapConfig } from '../../../features/post-location-weather/map-config';
+import { PlaceAndSky } from '../../../features/post-location-weather/PlaceAndSky';
 import { CommentSection } from '../../../features/posts-comments/CommentSection';
 import { loadPostDetail } from '../../../features/posts-comments/load';
 import { PostDetailView } from '../../../features/posts-comments/PostDetailView';
@@ -45,5 +49,9 @@ export default async function PostDetailPage({ params }: PostDetailPageProps) {
       hiddenForOthers={detail.hiddenForOthers}
     />
   );
-  return <PostDetailView postId={id} result={result} comments={comments} />;
+  const afterColumns =
+    detail.location === null ? undefined : (
+      <PlaceAndSky location={detail.location} targetDate={detail.post.targetDate} mapConfig={loadMapConfig()} />
+    );
+  return <PostDetailView postId={id} result={result} comments={comments} afterColumns={afterColumns} />;
 }

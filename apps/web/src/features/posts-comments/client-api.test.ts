@@ -53,9 +53,9 @@ const NOTICE_ID = '0193e5a4-0000-7000-8000-000000000003';
 const input: PostInput = { targetDate: '2026-12-19', body: '星がよく見えた', guestVisible: true };
 
 describe('型', () => {
-  it('失敗は、欄ごとのキー（対象日と本文）か、1 つの文言のキーのどちらか', () => {
+  it('失敗は、欄ごとのキー（対象日、本文、080 の位置）か、1 つの文言のキーのどちらか', () => {
     type Failure = Exclude<MutationResult<null>, { ok: true }>;
-    expectTypeOf<Extract<Failure, { kind: 'fields' }>['fields']>().toEqualTypeOf<Partial<Record<'targetDate' | 'body', MessageKey>>>();
+    expectTypeOf<Extract<Failure, { kind: 'fields' }>['fields']>().toEqualTypeOf<Partial<Record<'targetDate' | 'body' | 'location', MessageKey>>>();
     expectTypeOf<Extract<Failure, { kind: 'message' }>['messageKey']>().toEqualTypeOf<MessageKey>();
   });
 });
@@ -101,6 +101,19 @@ describe('createPost', () => {
       kind: 'fields',
       fields: { targetDate: 'post.error.target-date', body: 'post.error.body-too-long' },
     });
+  });
+
+  it.each(['location.error.far-from-land', 'location.error.out-of-range', 'location.error.precision-invalid'] as const)(
+    '400 の fields.location の %s を、位置の欄のキーにする（080 の 1.14、13.3）',
+    async (key) => {
+      fetchMock.mockResolvedValue(json(errorBody('bad_request', 'error.validation', { fields: { location: key } }), 400));
+      expect(await createPost(input)).toEqual({ ok: false, kind: 'fields', fields: { location: key } });
+    },
+  );
+
+  it('入力の形の検査の fields.location は、範囲の外のキーにする（080）', async () => {
+    fetchMock.mockResolvedValue(json(errorBody('bad_request', 'error.validation', { fields: { location: 'error.validation' } }), 400));
+    expect(await createPost(input)).toEqual({ ok: false, kind: 'fields', fields: { location: 'location.error.out-of-range' } });
   });
 
   it('フォームの欄でない誤りだけの 400 は、入力の誤りの文言にする', async () => {

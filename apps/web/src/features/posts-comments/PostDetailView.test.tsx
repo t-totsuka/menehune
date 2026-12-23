@@ -114,6 +114,32 @@ describe('PostDetailView の見られる投稿 (5.1, 5.2, 5.5, 5.6, 5.8)', () =>
   });
 });
 
+describe('PostDetailView の 2 つの列の下の領域（080 の 5.1、5.8）', () => {
+  const after = <section aria-label="差し込みの節">場所と空のようす</section>;
+
+  it('見られる投稿では、渡された中身を投稿とコメントの 2 つの列の外（下、全幅）に描く (5.1)', () => {
+    renderWithI18n(<PostDetailView postId={ID} result={{ ok: true, data: visible() }} comments={<p>コメントの中身</p>} afterColumns={after} />);
+    const slot = screen.getByRole('region', { name: '差し込みの節' });
+    const article = screen.getByRole('article', { name: '投稿の内容' });
+    const comments = screen.getByRole('region', { name: 'コメント' });
+    // 2 つの列の入れ物の中には入れず、その後ろに置く
+    const columns = article.parentElement;
+    expect(columns?.contains(comments)).toBe(true);
+    expect(columns?.contains(slot)).toBe(false);
+    expect((columns!.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+  });
+
+  it('渡されなければ、何も足さない', () => {
+    renderView(visible());
+    expect(screen.queryByRole('region', { name: '差し込みの節' })).toBeNull();
+  });
+
+  it.each(['members-only', 'hidden', 'deleted'] as const)('%s の投稿では、渡されても描かない (5.8)', (status) => {
+    renderWithI18n(<PostDetailView postId={ID} result={{ ok: true, data: { status } }} afterColumns={after} />);
+    expect(screen.queryByText('場所と空のようす')).toBeNull();
+  });
+});
+
 describe('PostDetailView の見られない投稿 (3.4, 4.3, 4.4, 13.1)', () => {
   it('会員だけに公開の投稿は、本文も投稿者も出さず、ログインの導線を出す。戻り先はこの詳細 (4.3, 4.4)', () => {
     renderView({ status: 'members-only' });
