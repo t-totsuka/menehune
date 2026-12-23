@@ -949,6 +949,8 @@
   "map.describe.owner": "The spot you set is also marked. Only you can see this mark.",
   "map.attribution-list": "All sources",
   "map.unavailable": "The map could not be shown.",
+  "map.zoom-in": "Zoom in",
+  "map.zoom-out": "Zoom out",
   "weather.pending": "Getting the weather",
   "weather.credit": "Weather data by Open-Meteo.com",
   "attribution.map.gsi.name": "GSI Tiles (Standard Map)",

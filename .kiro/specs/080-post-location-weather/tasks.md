@@ -209,7 +209,7 @@
   - _Depends: 1.1, 1.4_
   - _Requirements: 5.5, 8.2, 8.3, 11.4, 13.2_
 
-- [ ] 6.3 Leaflet の地図の部品を作る
+- [x] 6.3 Leaflet の地図の部品を作る
   - ブラウザだけで読み、読む前とスクリプトが動かないときは説明文を出す。タイルが読めなくても説明文を残す
   - 公開の表示：「正確な地点」は印（街路が見える縮尺）、「約 1 km」は円（印なし）、区域と国は形を読んで塗る。国外では最大の縮尺を国外の上限にする
   - 本人の表示は、公開の形に加えて地点の印を出す
@@ -301,3 +301,4 @@
 - 7.2：`WeatherView`（pending と unavailable は role=status、取得済みは天候・気温・湿度・風速と日付つきの観測の時刻（日本時間）と Open-Meteo のリンク。リンクは取得済みのときだけ）と `PlaceLine`（Client の部品。place が null なら何も描かない。PostCard と MyPostList が Client なので Client のまま使う）。「観測」の文言は辞書の weather.observed-at だけで直せる
 - 5.1：`locationRoute`（apps/api/src/routes/post-location-weather.ts）。`locationInputSchema`（post-location-weather-schemas.ts、小数 6 桁まで、範囲はサービスが見る）は 5.2 でも使う。preview の形の誤りは `fields.location`（精度だけなら `location.error.precision-invalid`、ほかは out-of-range。Web の client-api も precision-invalid を受ける）。形は `/geo/areas/:kind/:code`（municipality|prefecture）と `/geo/countries/:code`、200 だけ `public, max-age=86400`。AppDeps に `locations` と `weatherJob`。test-support は `noopWeatherJob()` が既定で `weatherJob` を差し替えられる。GeoLookup は窓口の中で作る
 - 5.3：`startLocationRuntime`、`createWeatherProviderFromEnv`、`checkGeoDatasets`（apps/api/src/locations/runtime.ts）。server.ts は runtime の `locations` と `weatherJob` を createApp に渡し、runtime 全体を createShutdown の `maintenance` に渡す（天気と定期的な処理の両方のタイマーを止める）。起動時の確かめは geo_datasets の記録だけ（空の区域の表は 503 の経路）。kick は窓口（5.2）から `deps.weatherJob.kick()` で呼ぶ
+- 6.3：`LeafletMap`（mode は public / owner / picker）と `map-view.ts`（React に依存しない Leaflet の組み立て）、`mapSubjectOf(location)`（map-subject.ts、'use client' なしでサーバからも呼べる）、`fetchAreaShape`（素の fetch）。Leaflet は useEffect の動的な import で読む（design を改訂）。拡大と縮小の名前は辞書の map.zoom-in / map.zoom-out。表示の地図はキーボードとホイールでの拡大を止め、入力の地図だけ動かせる。7.1 への申し送り：preview が国外と返したら、picker に `domestic` を渡して `maxZoomAbroad` にする（MapController に setDomestic を足し、map.setMaxZoom とタイルの層の maxZoom を替える。作り直さない）。next build と実際のブラウザでの leaflet.css・png の import・:global の CSS は 8.x の E2E で確かめる

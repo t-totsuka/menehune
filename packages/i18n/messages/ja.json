@@ -949,6 +949,8 @@
   "map.describe.owner": "あなたが指定した地点も印で示しています。この印はあなたにだけ表示されます。",
   "map.attribution-list": "出典の一覧",
   "map.unavailable": "地図を表示できませんでした。",
+  "map.zoom-in": "拡大",
+  "map.zoom-out": "縮小",
   "weather.pending": "天気を取得しています",
   "weather.credit": "Weather data by Open-Meteo.com",
   "attribution.map.gsi.name": "地理院タイル（標準地図）",

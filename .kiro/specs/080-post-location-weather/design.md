@@ -108,7 +108,7 @@ graph TB
 
 | Layer | Choice / Version | Role in Feature | Notes |
 |---|---|---|---|
-| Web | leaflet 1.9.4、@types/leaflet | 地図の表示と地点の入力 | 新しい依存。react-leaflet は使わない（Hippocratic-2.1）。`next/dynamic` でブラウザだけで読む |
+| Web | leaflet 1.9.4、@types/leaflet | 地図の表示と地点の入力 | 新しい依存。react-leaflet は使わない（Hippocratic-2.1）。ブラウザだけで読む（部品の中の動的な import） |
 | API | geo-tz 8.1.11 | 国外の公開位置の時刻帯 | 新しい依存。データは timezone-boundary-builder（ODbL、出典を表示） |
 | API | Node の `fetch`（`AbortSignal.timeout`） | 天気の取得 | 外部の呼び出しの初めての前例 |
 | Data | PostgreSQL 18 + PostGIS 3.7 | 区域、点を含むか、最も近い区域、代表点、簡略化 | 空間の列は Drizzle の `customType` |
@@ -723,7 +723,7 @@ export type LeafletMapProps =
   | { readonly mode: 'owner'; readonly subject: MapSubject; readonly exact: LatLon; readonly domestic: boolean; readonly description: string; readonly config: MapConfig }
   | { readonly mode: 'picker'; readonly point: LatLon | null; readonly onPick: (point: LatLon) => void; readonly label: string; readonly config: MapConfig };
 ```
-- `next/dynamic(..., { ssr: false })` で読み、読む前とスクリプトが動かないときは `description` の文字を出す（5.6）。タイルの読み込みに失敗しても、文字の説明は残す
+- Leaflet は部品の描画のあと `useEffect` の中の動的な import（`import('./leaflet-setup')`）で読む（`next/dynamic(..., { ssr: false })` と同じくサーバの HTML に入れずコードを分ける。部品が読み込みと失敗の状態を持てるようにこの形にした）。読む前とスクリプトが動かないときは `description` の文字を出す（5.6）。地図の画像の失敗は読み込みの 1 回分（loading から load まで）で 1 枚も読めなかったときだけとし、あとで読めたら地図に戻す。失敗の間は文字の説明を不透明な背景で地図の代わりに出す。区域の形を読めないときは文字の説明のまま
 - 縮尺：点は z16、円は z14、区域と国は形の範囲に合わせる。国外では最大を `config.maxZoomAbroad`（既定 8）にする（5.4）
 - 本人（`owner`）は公開の形に加えて地点の印を出す（4.5）。`public` は地点の印を出さない（4.6。円の精度でも印は出さない）
 - `picker`：クリックで点を置く（1.6）。地図の中心に十字の印（`aria-hidden`）を出し、地図の外の「地図の中心を地点にする」ボタンで中心を点にする（1.7）。地図はキーボードで動かせる（Leaflet の既定）

@@ -181,6 +181,8 @@ const LATER_SPEC_KEYS: readonly string[] = [
   'map.describe.owner',
   'map.attribution-list',
   'map.unavailable',
+  'map.zoom-in',
+  'map.zoom-out',
   'weather.pending',
   'weather.credit',
   'attribution.map.gsi.name',
