@@ -11,6 +11,7 @@ const POST: PostSummary = {
   excerpt: '今夜はしし座流星群を見に行きます',
   guestVisible: true,
   createdAt: '2026-11-10T03:00:00.000Z',
+  place: null,
 };
 
 describe('PostCard (6.7)', () => {

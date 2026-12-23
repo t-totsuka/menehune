@@ -25,6 +25,7 @@ function postOf(n: number, targetDate = DATE): PostSummary {
     excerpt: `本文の冒頭 ${n}`,
     guestVisible: n % 2 === 0,
     createdAt: '2027-02-20T03:00:00.000Z',
+    place: null,
   };
 }
 

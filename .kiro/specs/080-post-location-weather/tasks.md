@@ -169,7 +169,7 @@
   - _Depends: 4.2, 4.3_
   - _Requirements: 1.14, 2.5, 5.4, 13.4_
 
-- [ ] 5.2 投稿の窓口に、位置の入力と応答を足す
+- [x] 5.2 投稿の窓口に、位置の入力と応答を足す
   - 作成と編集の本文に位置を足す。作成で省略と「なし」は位置なし、編集で省略は変えない（差し込み口を渡さない）、「なし」は外す
   - 位置の確かめに失敗したら、070 の検査の前に `fields.location` の 400 を返し、投稿は作らない
   - 区域のデータがなければ、位置つきの作成と編集は 503 にする（位置なしの投稿はそのまま作れる）
@@ -302,3 +302,4 @@
 - 5.1：`locationRoute`（apps/api/src/routes/post-location-weather.ts）。`locationInputSchema`（post-location-weather-schemas.ts、小数 6 桁まで、範囲はサービスが見る）は 5.2 でも使う。preview の形の誤りは `fields.location`（精度だけなら `location.error.precision-invalid`、ほかは out-of-range。Web の client-api も precision-invalid を受ける）。形は `/geo/areas/:kind/:code`（municipality|prefecture）と `/geo/countries/:code`、200 だけ `public, max-age=86400`。AppDeps に `locations` と `weatherJob`。test-support は `noopWeatherJob()` が既定で `weatherJob` を差し替えられる。GeoLookup は窓口の中で作る
 - 5.3：`startLocationRuntime`、`createWeatherProviderFromEnv`、`checkGeoDatasets`（apps/api/src/locations/runtime.ts）。server.ts は runtime の `locations` と `weatherJob` を createApp に渡し、runtime 全体を createShutdown の `maintenance` に渡す（天気と定期的な処理の両方のタイマーを止める）。起動時の確かめは geo_datasets の記録だけ（空の区域の表は 503 の経路）。kick は窓口（5.2）から `deps.weatherJob.kick()` で呼ぶ
 - 6.3：`LeafletMap`（mode は public / owner / picker）と `map-view.ts`（React に依存しない Leaflet の組み立て）、`mapSubjectOf(location)`（map-subject.ts、'use client' なしでサーバからも呼べる）、`fetchAreaShape`（素の fetch）。Leaflet は useEffect の動的な import で読む（design を改訂）。拡大と縮小の名前は辞書の map.zoom-in / map.zoom-out。表示の地図はキーボードとホイールでの拡大を止め、入力の地図だけ動かせる。7.1 への申し送り：preview が国外と返したら、picker に `domestic` を渡して `maxZoomAbroad` にする（MapController に setDomestic を足し、map.setMaxZoom とタイルの層の maxZoom を替える。作り直さない）。next build と実際のブラウザでの leaflet.css・png の import・:global の CSS は 8.x の E2E で確かめる
+- 5.2：投稿の本文の `location` は `locationInputSchema.nullable().optional()`。prepare は 070 の検査より前（意味の誤りは fields.location だけ、形の誤りはほかの欄と一緒に返す。PUT では所有者の確かめより前なので他人の投稿でも 400/503 になりうる）。kick は位置を書いたときだけ。詳細は visible のときだけ `location: PostLocationView | null` のキーを置き、ほかの状態ではキーなし。一覧の各項目は `place: PlaceName | null`（自分の投稿の削除済みは null）。web の 070 のテストの fixture に place / location を足した（本番コードは 7.4）

@@ -125,6 +125,7 @@ describe('トップのページ（070 の 6.1, 6.8, 6.9, 6.10, 6.11, 6.12）', (
     excerpt: '今夜はしし座流星群を見に行きます',
     guestVisible: true,
     createdAt: '2026-11-10T03:00:00.000Z',
+    place: null,
   };
   const SECTION_PENDING = 'この節の内容は準備中です。';
 
@@ -555,6 +556,7 @@ describe('日の詳細のページ (8.1–8.7, 10.4, 12.2)', () => {
             excerpt: '本文の冒頭 1',
             guestVisible: true,
             createdAt: '2027-02-20T03:00:00.000Z',
+            place: null,
           },
         ],
         total: 1,
@@ -672,6 +674,7 @@ describe('投稿の詳細のページ（070 の 4.3, 4.5, 4.8, 5.1, 5.7）', () 
     comments: [],
     canComment: true,
     commentLimitReached: false,
+    location: null,
   };
   const params = { params: Promise.resolve({ id: ID }) };
 
@@ -781,6 +784,7 @@ describe('自分の投稿のページ（070 の 9.1, 9.11, 9.12, 9.13）', () =>
     status: 'public',
     commentCount: 0,
     createdAt: '2026-11-10T03:00:00.000Z',
+    place: null,
   };
 
   afterEach(async () => {

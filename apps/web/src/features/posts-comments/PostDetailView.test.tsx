@@ -25,6 +25,7 @@ const VISIBLE: Extract<PostDetail, { status: 'visible' }> = {
   comments: [],
   canComment: true,
   commentLimitReached: false,
+  location: null,
 };
 
 function visible(over: Partial<typeof VISIBLE> = {}, post: Partial<typeof VISIBLE.post> = {}): PostDetail {

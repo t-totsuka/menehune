@@ -40,7 +40,8 @@ const AREA_KINDS = new Set(['municipality', 'prefecture'] as const);
 type AreaKind = 'municipality' | 'prefecture';
 const isAreaKind = (value: string): value is AreaKind => (AREA_KINDS as ReadonlySet<string>).has(value);
 
-const locationFieldError = (key: MessageKey) => new ApiError('bad_request', 'error.validation', { fields: { location: key } });
+/** fields.location の 400。投稿の窓口（posts-comments.ts）も使う */
+export const locationFieldError = (key: MessageKey) => new ApiError('bad_request', 'error.validation', { fields: { location: key } });
 const notFound = () => new ApiError('not_found', 'error.not-found');
 
 interface ValidationResult {
@@ -49,14 +50,33 @@ interface ValidationResult {
 }
 
 /**
- * zValidator に渡す hook。位置の入力の形の誤りを、fields.location の 400 にする。
- * 精度だけの誤りは precision-invalid、緯度経度の誤り（数でない、有限でない、小数 7 桁以上、欠け）は out-of-range
+ * 位置の入力の形の誤り（issue の path は位置の入力の中の道）を、fields.location の文言のキーにする。
+ * 精度だけの誤りは precision-invalid、緯度経度の誤り（数でない、有限でない、小数 7 桁以上、欠け）と、
+ * 位置の入力そのものの形の誤りは out-of-range。投稿の窓口（posts-comments.ts）も使う
  */
+export function locationIssueKey(issues: readonly { path: readonly PropertyKey[] }[]): MessageKey {
+  const precisionOnly = issues.length > 0 && issues.every((issue) => issue.path[0] === 'precision');
+  return precisionOnly ? 'location.error.precision-invalid' : 'location.error.out-of-range';
+}
+
+/** zValidator に渡す hook。位置の入力の形の誤りを、fields.location の 400 にする */
 function locationValidationHook(result: ValidationResult): void {
   if (result.success) return;
-  const issues = result.error?.issues ?? [];
-  const precisionOnly = issues.length > 0 && issues.every((issue) => issue.path[0] === 'precision');
-  throw locationFieldError(precisionOnly ? 'location.error.precision-invalid' : 'location.error.out-of-range');
+  throw locationFieldError(locationIssueKey(result.error?.issues ?? []));
+}
+
+/**
+ * 区域のデータがないときの失敗（GeoDataMissingError）を 503 にする関数を作る。ほかの例外はそのまま投げる（errorHandler の 500）。
+ * ログは `geo data missing` だけ。投稿の窓口（posts-comments.ts）も使う
+ */
+export function unavailableIfGeoMissing(logger: Logger): (err: unknown) => never {
+  return (err) => {
+    if (err instanceof GeoDataMissingError) {
+      logger.warn('geo data missing');
+      throw new ApiError('unavailable', 'error.unavailable');
+    }
+    throw err;
+  };
 }
 
 /** 区域の形を、1 日のキャッシュの指定つきで返す。なければ 404（キャッシュを指定しない） */
@@ -71,20 +91,13 @@ export function locationRoute(deps: LocationRouteDeps) {
   const guard = sameOriginGuard(deps.trustedOrigins);
   const readMember = memberMiddleware({ auth: deps.auth, members: deps.members });
 
-  /** 区域のデータがないときの失敗を 503 にする。ほかの例外はそのまま投げる（errorHandler の 500） */
-  function unavailableIfGeoMissing(err: unknown): never {
-    if (err instanceof GeoDataMissingError) {
-      deps.logger.warn('geo data missing');
-      throw new ApiError('unavailable', 'error.unavailable');
-    }
-    throw err;
-  }
+  const geoUnavailable = unavailableIfGeoMissing(deps.logger);
 
   return (
     new Hono<MemberEnv>()
       // 地点の確かめ（1.14、2.5、13.4）。国外の地点は国として公開する精度（effective）と abroad: true を返す
       .post('/locations/preview', guard, readMember, requireMember, zValidator('json', locationInputSchema, locationValidationHook), async (c) => {
-        const outcome = await deps.locations.preview(c.req.valid('json')).catch(unavailableIfGeoMissing);
+        const outcome = await deps.locations.preview(c.req.valid('json')).catch(geoUnavailable);
         if (!outcome.ok) throw locationFieldError(`location.error.${outcome.reason}`);
         // 入力した地点から決まる応答なので、途中で保存させない
         c.header('Cache-Control', 'no-store');

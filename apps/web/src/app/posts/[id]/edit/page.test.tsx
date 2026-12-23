@@ -40,6 +40,7 @@ const visible: Extract<PostDetail, { status: 'visible' }> = {
   comments: [],
   canComment: true,
   commentLimitReached: false,
+  location: null,
 };
 const params = () => ({ params: Promise.resolve({ id: ID }) });
 

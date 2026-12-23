@@ -22,6 +22,7 @@ function postOf(n: number, overrides: Partial<MyPostSummary> = {}): MyPostSummar
     status: 'public',
     commentCount: 2,
     createdAt: '2027-02-20T03:00:00.000Z',
+    place: null,
     ...overrides,
   };
 }
