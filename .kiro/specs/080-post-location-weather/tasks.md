@@ -160,7 +160,7 @@
   - _Requirements: 10.2_
 
 - [ ] 5. API：窓口と起動
-- [ ] 5.1 地点の確かめと区域の形の窓口を作り、API のアプリにつなぐ
+- [x] 5.1 地点の確かめと区域の形の窓口を作り、API のアプリにつなぐ
   - 位置の入力のスキーマ（緯度経度は有限の数、精度は 5 つのどれか）を作る。投稿の窓口も同じスキーマを使う
   - 地点の確かめは POST、会員だけ、同じ origin だけにする。誤りは `fields.location` の 400、区域のデータがなければ 503
   - 市区町村と都道府県の形、国の形を、未ログインでも読める GET で返し、1 日のキャッシュを付ける。なければ 404
@@ -183,7 +183,7 @@
     - 会員だけ、一時非表示、削除済みの投稿の詳細に位置がない
   - _Requirements: 1.10, 1.12, 1.13, 1.14, 4.1, 4.2, 5.8, 7.6, 9.1, 9.2, 9.3, 10.1_
 
-- [ ] 5.3 API の起動に、天気の処理と消去の手順をつなぐ
+- [x] 5.3 API の起動に、天気の処理と消去の手順をつなぐ
   - 環境変数で天気の提供元を選び、天気の処理を起動し、終わるときに止める
   - 定期的な処理に位置と天気の消去の手順を渡す
   - 起動時に区域のデータの版の記録を確かめ、なければ警告のログを出す
@@ -299,3 +299,5 @@
 - 4.3：`forPost(postId, isAuthor)` と `placesFor(ids)`（post-location-service.ts、型 `PostLocationView`、`OwnLocation` も同じファイル）。`own` は本人でなければキーを置かない（design を改訂。5.2 の zod は `.optional()`、Web は `own !== undefined` で本人の表示）。`domestic` は行から推し量る（design の「国内かどうかの推定」）。どちらも削除済みの投稿を除く。placesFor は空なら問い合わせない。表の検査に反する行では投げる（500）
 - 7.5：出典の地図の節（地理院タイル、国土数値情報 N03、Natural Earth、timezone-boundary-builder）と版の行（`versionNote`、GEO_DATASET_VERSIONS、基準日は ISO の書式）、天気の節（Open-Meteo）。プライバシーポリシーで準備中に残るのは「お問い合わせ」だけで、e2e/layout.spec.ts の期待もそれに合わせた（E2E は 8.2 で流す）。天気の使い回しの表（7 日）は個人と結び付かないのでポリシーに書かない
 - 7.2：`WeatherView`（pending と unavailable は role=status、取得済みは天候・気温・湿度・風速と日付つきの観測の時刻（日本時間）と Open-Meteo のリンク。リンクは取得済みのときだけ）と `PlaceLine`（Client の部品。place が null なら何も描かない。PostCard と MyPostList が Client なので Client のまま使う）。「観測」の文言は辞書の weather.observed-at だけで直せる
+- 5.1：`locationRoute`（apps/api/src/routes/post-location-weather.ts）。`locationInputSchema`（post-location-weather-schemas.ts、小数 6 桁まで、範囲はサービスが見る）は 5.2 でも使う。preview の形の誤りは `fields.location`（精度だけなら `location.error.precision-invalid`、ほかは out-of-range。Web の client-api も precision-invalid を受ける）。形は `/geo/areas/:kind/:code`（municipality|prefecture）と `/geo/countries/:code`、200 だけ `public, max-age=86400`。AppDeps に `locations` と `weatherJob`。test-support は `noopWeatherJob()` が既定で `weatherJob` を差し替えられる。GeoLookup は窓口の中で作る
+- 5.3：`startLocationRuntime`、`createWeatherProviderFromEnv`、`checkGeoDatasets`（apps/api/src/locations/runtime.ts）。server.ts は runtime の `locations` と `weatherJob` を createApp に渡し、runtime 全体を createShutdown の `maintenance` に渡す（天気と定期的な処理の両方のタイマーを止める）。起動時の確かめは geo_datasets の記録だけ（空の区域の表は 503 の経路）。kick は窓口（5.2）から `deps.weatherJob.kick()` で呼ぶ

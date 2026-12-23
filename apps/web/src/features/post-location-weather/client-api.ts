@@ -27,7 +27,12 @@ export type PreviewOutcome =
   | { readonly ok: false; readonly kind: 'aborted' };
 
 /** 400 の fields.location のうち、応答のまま使ってよいキー。ほか（入力の形の検査の誤り）は範囲の外にする */
-const LOCATION_FIELD_KEYS: readonly MessageKey[] = ['location.error.out-of-range', 'location.error.far-from-land'];
+// 窓口（5.1）が fields.location に入れるキー。精度だけの形の誤りは precision-invalid になる
+const LOCATION_FIELD_KEYS: readonly MessageKey[] = [
+  'location.error.out-of-range',
+  'location.error.far-from-land',
+  'location.error.precision-invalid',
+];
 const FIELD_FALLBACK: MessageKey = 'location.error.out-of-range';
 const UNAVAILABLE: MessageKey = 'error.unavailable';
 

@@ -63,6 +63,8 @@ describe('previewLocation', () => {
     expect(await previewLocation(input)).toEqual({ ok: false, kind: 'field', messageKey: 'location.error.far-from-land' });
     fetchMock.mockResolvedValueOnce(json(errorBody('bad_request', 'error.bad-request', { fields: { location: 'location.error.out-of-range' } }), 400));
     expect(await previewLocation(input)).toEqual({ ok: false, kind: 'field', messageKey: 'location.error.out-of-range' });
+    fetchMock.mockResolvedValueOnce(json(errorBody('bad_request', 'error.bad-request', { fields: { location: 'location.error.precision-invalid' } }), 400));
+    expect(await previewLocation(input)).toEqual({ ok: false, kind: 'field', messageKey: 'location.error.precision-invalid' });
   });
 
   it('400 でほかのキーや欄がないときは、範囲の外のキーにする', async () => {

@@ -13,10 +13,13 @@ import { errorHandler, handleNotFound } from './http/errors';
 import { requestLogger, type Logger } from './http/logger';
 import type { MemberEnv } from './http/member';
 import { rateLimitMiddleware, type RateLimitConfig } from './http/rate-limit';
+import type { PostLocationService } from './locations/post-location-service';
+import type { WeatherJob } from './locations/weather-job';
 import { almanacRoute } from './routes/almanac';
 import { astronomyEventsRoute } from './routes/astronomy-events';
 import { authUsersRoute } from './routes/auth-users';
 import { healthRoute } from './routes/health';
+import { locationRoute } from './routes/post-location-weather';
 import { postsCommentsRoute } from './routes/posts-comments';
 
 export interface AppDeps {
@@ -32,6 +35,10 @@ export interface AppDeps {
   trustedOrigins: readonly string[];
   /** 退会のトランザクションの中で呼ぶ処理の一覧。本 spec では空。server.ts が members を作るときに渡す */
   withdrawalSteps: readonly WithdrawalStep[];
+  /** 投稿の位置のサービス（createPostLocationService）。地点の確かめと、投稿の位置の保存と読み出しに使う（080） */
+  locations: PostLocationService;
+  /** 天気の取得の処理（startWeatherJob）。位置の保存のあとに kick する（080） */
+  weatherJob: WeatherJob;
   /** 現在時刻（投稿の対象日の範囲と回数の上限に使う）。既定は実行時の時計。テストで差し替える */
   now?: () => Date;
 }
@@ -50,7 +57,8 @@ export function createApp(deps: AppDeps) {
     .route('/astronomy', astronomyEventsRoute({ logger: deps.logger }))
     .route('/almanac', almanacRoute({ logger: deps.logger }))
     .route('/', authUsersRoute(deps))
-    .route('/', postsCommentsRoute(deps));
+    .route('/', postsCommentsRoute(deps))
+    .route('/', locationRoute(deps));
 }
 
 /** The app's type, imported by the web app with `import type` only. */
