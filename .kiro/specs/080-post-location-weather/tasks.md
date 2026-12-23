@@ -152,7 +152,7 @@
   - _Depends: 3.4, 4.1_
   - _Requirements: 7.1, 7.2, 7.6, 7.7, 7.8, 7.10, 10.3, 11.5_
 
-- [ ] 4.5 (P) 位置と天気の消去の手順を作る
+- [x] 4.5 (P) 位置と天気の消去の手順を作る
   - 削除の日時が本文の消去の基準より前の投稿の、位置と天気を消す。あわせて、取ってから 7 日を過ぎた天気の使い回しの行を消す
   - 完了状態：結合テストで、削除から 180 日を過ぎた投稿の位置と天気が本文と同じ回で消え、180 日に満たない投稿と削除済みでない投稿の行は残ることを確かめる
   - _Boundary: LocationPurgeStep_
@@ -291,3 +291,4 @@
 - 3.3：`createTimeZoneLookup()`（apps/api/src/locations/time-zone.ts）。geo-tz（CJS 専用、1970 年版）は最初の国外の呼び出しで createRequire で読む（import の時点では読まない）。geo-tz が空を返したときは投げる（妥当な緯度経度では起きない。呼ぶ側は受け止めなくてよい）。読んだ形は geo-tz の Map に残る（上限はデータの大きさ）
 - 3.4：`createOpenMeteoProvider({ forecastUrl, historyUrl, apiKey, fetch?, timeoutMs? })` と `createFixedWeatherProvider()`（apps/api/src/locations/weather-provider.ts）、WMO の表は weather-codes.ts の `conditionOfWmoCode`。座標は小数 2 桁で送るので、呼ぶ側は `weatherGridOf` の格子の点を渡す。429 は rate-limited、5xx・通信・時間切れ・URL を組み立てられないときは unavailable、ほかの 4xx・形の違い・値の欠け・表にない符号は invalid-response。どの経路でも投げない。ログは出さない
 - 4.1：`PostWriteHook`（post-store.ts）は create では回数の確認と INSERT のあと、update では UPDATE のあとに同じトランザクションで呼ばれ、`createdAt` は投稿の行の値（編集でも元の作成の時刻）。投げると投稿の行も保存されず、ログも出ない。`MaintenanceStep`（maintenance.ts）は本文の消去のあと、同じトランザクションで `{ content: 本文の消去の基準 }` を受ける。手順の名前を notices、posts、comments にしない（ログの件数を上書きする）。`undeletedPostsCondition()` は visibility.ts
+- 4.5：`locationPurgeStep`（apps/api/src/locations/purge.ts、名前 'locations'）。返す件数は消した post_locations の行の数（天気の行は外部キーの連鎖で消える。使い回しの行の消去は数えない）。基準は本文の消去と同じ `deleted_at < cutoffs.content`（退会による削除も含む）。5.3 で `startMaintenance(..., { steps: [locationPurgeStep] })` に渡す
