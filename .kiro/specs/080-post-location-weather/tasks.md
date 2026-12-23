@@ -264,7 +264,7 @@
   - _Requirements: 11.2, 12.1, 12.2, 12.3, 12.4, 12.5_
 
 - [ ] 8. 検証：E2E と、全体の検査
-- [ ] 8.1 位置と天気の E2E を作る
+- [x] 8.1 位置と天気の E2E を作る
   - 地図の画像の要求を 1 px の画像で返す支えを作る。天気は固定の値の提供元、区域は fixture を使う
   - 会員が地図の中心のボタンで地点を置き「市区町村」で投稿し、詳細で地名、出没、天気、星図の導線を見る。未ログインでも同じ公開の表示で、地点の印がない
   - 本人の詳細に「ほかの人には…として表示されています」と地点の印がある
@@ -306,3 +306,4 @@
 - 7.3：`PlaceAndSky`（async の Server の部品、props `{ location, targetDate, mapConfig }`、location は Web 側の同じ形の型 `PlaceAndSkyLocation`）。出没と星図は本人の表示でも公開位置の点だけから読む（own は owner の地図の印だけ）。見出しは h2（id は固定の `place-and-sky-heading`、1 ページに 1 つ）。7.4 では詳細の全幅の領域に渡すだけ。実際のブラウザでの描画は 8.x の E2E で確かめる
 - 7.1：`LocationField`（props value / onChange / error / idPrefix / mapConfig。チェックボックスの id は idPrefix、欄の誤りの id は `{idPrefix}-error`）、`PrecisionField`、`initialLocationValue` と `toLocationInput`（location-form-value.ts）。現在地は位置の入力のスキーマに合わせて小数 6 桁に丸める（design の「丸めない」は公開精度に合わせて粗くしない意味）。確かめは 400 ms 待ってから、前を中断。陸から遠い誤りは保存前は欄の中だけ（role=alert）、保存時の 400 は 7.4 で要約に並べる。preview が国外なら picker に domestic=false（setDomestic）。index.ts は 7.4 で作る
 - 7.4：features/post-location-weather/index.ts は Client でも読めるもの（LocationField、PlaceLine、initialLocationValue、toLocationInput と型）だけ。PlaceAndSky と loadMapConfig はサーバ専用なので app/ のページがファイルから直接読む。070 の PostForm・PostCard・MyPostList は 080 の index を読み（逆向きは禁止）、PostDetailView は `afterColumns`（visible のときだけ、2 列の下の全幅）。PostForm は常に location を送る（オフなら null）。編集のページは getMember の失敗で共有の既定の精度にする。client の bundle の大きさは 8.x の next build で確かめる
+- 8.1：e2e/post-location-weather.spec.ts（2 本）と e2e/helpers/offline-map.ts（`blockExternalRequests`：別の origin の画像は 1 px の PNG、ほかは止める）。天気と区域は .env の `WEATHER_PROVIDER=fixed` と `GEO_FIXTURE=enabled` に頼る（ほかの E2E 用の設定と同じ扱い）。キーボードの操作は Leaflet のアニメーションの終わりを待つ（waitForMapToSettle）。fixture では入力の地図の初めの中心が国外の JP になる（fixture だけのこと）。実際のブラウザ（next dev）で leaflet.css、目印の png、:global の CSS は動いた。next build は 8.2 で確かめる
