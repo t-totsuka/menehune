@@ -41,7 +41,8 @@ docker compose up -d                                                 # 直した
 docker compose ps                                                    # api と web が healthy になるのを待つ
 ```
 
-- 写した変数のうち、秘密（`BETTER_AUTH_SECRET`）は自分の値にします（例：`openssl rand -base64 32`）。
+- 写した変数のうち、秘密（`BETTER_AUTH_SECRET`、`LOCATION_FUZZ_SECRET`）は自分の値にします（例：`openssl rand -base64 32`）。`LOCATION_FUZZ_SECRET` は 32 文字以上で、ないと `api` が起動しません。
+- `LOCATION_FUZZ_SECRET` は、公開精度「約 1 km」の円の位置を決める鍵です（会員ごとに HMAC で格子をずらす）。鍵を替えると、既存のすべての投稿の「約 1 km」の円の位置が変わります（保存した地点は変わりません）。漏れたとき以外は替えません。
 - 既存の行は消さずに、足りない行だけを足します。
 - `docker compose restart` は `.env` を読み直しません（コンテナを作り直さないため）。`.env` を変えたら `docker compose up -d` を使います。
 

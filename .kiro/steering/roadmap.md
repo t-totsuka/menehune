@@ -67,6 +67,6 @@
 - [x] 050-star-chart -- 指定日時・地点の全天星図（自作 d3-geo/Canvas、BSC 恒星、星座線、惑星・月）。Dependencies: 030-astronomy-events
 - [x] 060-auth-users -- Google OAuth2（Better Auth、最小スコープ）、セッション、ユーザ設定（既定の公開範囲、返信のお知らせの受け取り）、管理者ロール。Dependencies: 020-platform-foundation
 - [x] 070-posts-comments -- 当日〜未来日への投稿、ツリー状コメント、未ログイン閲覧可否、自分の投稿一覧、返信のお知らせ（サイト内）、論理削除、可視性判定層。Dependencies: 060-auth-users
-- [ ] 080-post-location-weather -- 位置 5 段階精度・N03 による市区町村判定・地理院タイル地図・地点の日月出没・投稿時天気保存。Dependencies: 070-posts-comments, 030-astronomy-events
+- [x] 080-post-location-weather -- 位置 5 段階精度・N03 による市区町村判定・地理院タイル地図・地点の日月出没・投稿時天気保存。Dependencies: 070-posts-comments, 030-astronomy-events
 - [ ] 090-moderation-reports -- 通報（n 件で一時非表示、管理者即時非表示）、異議申し立て、管理画面。Dependencies: 070-posts-comments, 060-auth-users
 - [ ] 100-reactions-likes -- 投稿（必要ならコメント）へのいいね投票と集計表示。Dependencies: 070-posts-comments
