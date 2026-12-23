@@ -115,7 +115,7 @@ graph TB
 | API | Node の `fetch`（`AbortSignal.timeout`） | 天気の取得 | 外部の呼び出しの初めての前例 |
 | Data | PostgreSQL 18 + PostGIS 3.7 | 区域、点を含むか、最も近い区域、代表点、簡略化 | 空間の列は Drizzle の `customType` |
 | Data | 国土数値情報 N03-2026、Natural Earth 5.1.2（1:10m、日本の視点） | 国内の市区町村と都道府県、国 | 取り込み。commit しない |
-| Infra | GDAL のイメージ（`ghcr.io/osgeo/gdal`、版は実装のときに固定） | ogr2ogr で区域を取り込む | Compose のプロファイル `geo` だけ |
+| Infra | GDAL のイメージ（`ghcr.io/osgeo/gdal:ubuntu-small-3.13.4`） | ogr2ogr で区域を取り込む | Compose のプロファイル `geo` だけ |
 | External | Open-Meteo Forecast API、Historical Forecast API | 投稿したときの天気 | 非商用は API キーなし |
 | External | 地理院タイル（標準地図） | 地図の画像 | 国内 z18、国外 z8 まで |
 
