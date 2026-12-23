@@ -158,6 +158,46 @@ const LATER_SPEC_KEYS: readonly string[] = [
   'screen.post-detail.delete',
   'screen.post-edit.create-title',
   'screen.post-edit.edit-title',
+  // 080-post-location-weather（design.md「LocationField / PrecisionField」「LeafletMap」「PlaceAndSky」「画面の部品」
+  // 「Error Handling」「PostsCommentsRoute（変更）」、12.1〜12.5）。折りたたみの見出しは location.summary と
+  // location.label、節の説明は map.caption、出没は astro.riseset.*、天気の天候と単位は weather.* を使い回す
+  'location.current',
+  'location.current.locating',
+  'location.center',
+  'location.map.label',
+  'location.point.unset',
+  'location.point.checking',
+  'location.point.placed',
+  'location.abroad-note',
+  'location.owner-note',
+  'location.place.municipality',
+  'location.star-chart-link',
+  'location.error.point-required',
+  'location.error.out-of-range',
+  'location.error.far-from-land',
+  'location.error.precision-invalid',
+  'location.error.geolocation-failed',
+  'error.unavailable',
+  'map.describe.owner',
+  'map.attribution-list',
+  'map.unavailable',
+  'weather.pending',
+  'weather.credit',
+  'attribution.map.gsi.name',
+  'attribution.map.gsi.provider',
+  'attribution.map.n03.name',
+  'attribution.map.n03.provider',
+  'attribution.map.natural-earth.name',
+  'attribution.map.natural-earth.provider',
+  'attribution.map.timezone.name',
+  'attribution.map.timezone.provider',
+  'attribution.map.dataset-version',
+  'attribution.map.note',
+  'attribution.weather.open-meteo.name',
+  'attribution.weather.open-meteo.provider',
+  'attribution.weather.note',
+  'privacy.location.body',
+  'privacy.sharing.body',
 ];
 // モック集から移したが、後の spec が文言を直したキー（「モック集と同じ文言」の検査から除く）
 const LATER_SPEC_CHANGED_KEYS: readonly string[] = [
@@ -168,6 +208,16 @@ const LATER_SPEC_CHANGED_KEYS: readonly string[] = [
   'screen.settings.reply-notices',
   'screen.settings.reply-notices-hint',
   'screen.my-posts.notices-hint',
+  // 080-post-location-weather：地図の説明は模式地図でなく本物の地図の文面にする (5.5)。約 1 km の円の中心は
+  // 地点と一致させないので「地点を中心とした」と書かない (3.3, 2.1)
+  'map.describe.exact',
+  'map.describe.fuzzed-1km',
+  'map.describe.municipality',
+  'map.describe.prefecture',
+  'map.describe.country',
+  'location.precision.fuzzed-1km.description',
+  // 080-post-location-weather：段階の名前は要件 2.1 と 060 の 8.3 の「正確な地点」（en は辞書の spot に合わせる）
+  'location.precision.exact',
 ];
 // モック集から移したが、後の spec が消したキー（どちらの検査でも、移したキーから除く）
 const LATER_SPEC_REMOVED_KEYS: readonly string[] = [
@@ -189,7 +239,7 @@ describe('messages/*.json moved from the mockups', () => {
     expect(Object.keys(product.en).sort()).toEqual(Object.keys(product.ja).sort());
   });
 
-  it('keeps the keys a later spec rewrote, with new copy (050, 070)', () => {
+  it('keeps the keys a later spec rewrote, with new copy (050, 070, 080)', () => {
     for (const lang of LANGS) {
       for (const key of LATER_SPEC_CHANGED_KEYS) {
         expect(mock[lang]).toHaveProperty([key]);

@@ -35,7 +35,7 @@
   - _Boundary: LocationSchema_
   - _Requirements: 3.5, 3.6, 3.11, 7.1, 7.10, 10.2_
 
-- [ ] 1.3 (P) 本 spec の文言を日英の辞書に足す
+- [x] 1.3 (P) 本 spec の文言を日英の辞書に足す
   - 位置の入力（チェックボックス、現在地、地図の中心を地点にする、公開の説明、精度の 5 段階とそれぞれの説明、折りたたみの見出し、国外の注記、地点を置いたことの読み上げ）の文言を足す
   - 入力の誤り（地点がない、範囲の外、陸から遠い、現在地を得られない）の文言を足す
   - 「場所と空のようす」（節の見出し、本人への注記、地図の説明文、地図を出せないときの文、星図への導線）と、天気（8 区分の天候、取得中、取得できない、観測の時刻、提供元）の文言を足す
@@ -281,3 +281,4 @@
 ## Implementation Notes
 - 1.1：位置の型と定数は `@menehune/shared` の locations.ts（index から書き出し）。`isValidLatLon` は範囲と有限の数だけを見る。「小数 6 桁まで」は 5.1 の位置の入力の zod のスキーマで確かめる。地名の書式の関数は shared に置かず、Web の place-format（6.2）が持つ。全体の `pnpm test` では既存の perf 8.5 のテスト（astro-core の events、API の astronomy-events）が負荷で 1 秒を超えて落ちることがある（単独では通る。080 とは無関係）
 - 1.2：点の列（customType）は書くときに `ST_SetSRID(ST_MakePoint(lon, lat), 4326)`、読むときに EWKB を TS で読む（`parsePointEwkb`。ST_X/ST_Y と同じ値になることをテストで確かめた）。多角形の列の TS の値は EWKB の 16 進の文字列で、取り込みの SQL だけが書き、形は ST_AsGeoJSON で読む。後のタスクのために `@menehune/db` から `lte`、`ne`、`exists` も書き出した。天候の値は DB の検査を置かず、TS の型だけで縛る。drizzle-kit の生成のファイル名は乱数になるので、`0003_post_location_weather.sql` に直し、`_journal.json` の tag も合わせた
+- 1.3：080 のキーは import-mock-messages.test.ts の LATER_SPEC_KEYS（080 の区画）にある。主なもの：位置の入力 `location.current`、`location.center`、`location.map.label`、`location.point.{unset,checking,placed}`、`location.abroad-note`、`location.owner-note`、`location.place.municipality`、`location.star-chart-link`、誤り `location.error.{point-required,out-of-range,far-from-land,precision-invalid,geolocation-failed}`、503 の `error.unavailable`、地図 `map.describe.{exact,fuzzed-1km,municipality,prefecture,country,owner}`（引数は `{region}` と `{precision}`）、`map.caption`、`map.unavailable`、`map.attribution-list`、天気 `weather.{pending,unavailable,credit,label,observed-at,temperature,humidity,wind}`、`weather.condition.*`、出典 `attribution.map.*`（`dataset-version` は n03Version、n03BaseDate、naturalEarthVersion）と `attribution.weather.*`、プライバシー `privacy.location.body`、`privacy.sharing.body`。既存のまま使うもの：見出し `screen.post-detail.location`、折りたたみ `location.summary`＋`location.label`、チェックボックス `screen.post-edit.location-on`／`location-hint`、出没 `astro.riseset.*`、`almanac.riseset-none`。精度の段階名は要件 2.1 に合わせて「正確な地点」／「Exact spot」に直した（060 の SettingsForm.test.tsx の期待も直した）。privacy.sharing.body は提供元の名前を固定で書いているので、提供元を替えるときは文面も直す
