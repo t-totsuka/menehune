@@ -281,3 +281,87 @@ describe('LocationField（フォームの誤り）', () => {
     expect(screen.getByRole('group', { name: '投稿に位置情報を付ける' }).getAttribute('aria-invalid')).toBeNull();
   });
 });
+
+describe('LocationField（磨き込み）', () => {
+  it('編集を開いたときの初めの確かめは読み上げの文を変えず、結果は国外の注記と地図に使う。そのあとの変更は読み上げる (13.4, 2.5)', async () => {
+    previewMock.mockResolvedValue(SEOUL);
+    renderWithI18n(<Harness initial={initialLocationValue('municipality', { ...PICKED, precision: 'municipality' })} />);
+    const before = liveRegion().textContent;
+    expect(before).toBe('');
+    await settle();
+    expect(previewMock).toHaveBeenCalledTimes(1);
+    expect(liveRegion().textContent).toBe(before);
+    expect(screen.getByText(/国外の地点では/)).toBeTruthy();
+    expect(mapState.props?.domestic).toBe(false);
+    fireEvent.click(screen.getByRole('radio', { name: '都道府県', hidden: true }));
+    await settle();
+    expect(liveRegion().textContent).toBe('地点を 大韓民国 に置きました');
+  });
+
+  it('同じ地点で精度だけを変えて確かめ直すあいだも、国外の注記とその結び付けを保つ (2.5)', async () => {
+    previewMock.mockResolvedValue(SEOUL);
+    renderWithI18n(<Harness initial={{ enabled: true, point: null, precision: 'municipality' }} />);
+    pick();
+    await settle();
+    const note = screen.getByText(/国外の地点では/);
+    fireEvent.click(screen.getByRole('radio', { name: '都道府県', hidden: true }));
+    await settle(100);
+    expect(liveRegion().textContent).toBe('地点を確かめています…');
+    const stillNote = screen.getByText(/国外の地点では/);
+    expect(stillNote.id).toBe(note.id);
+    const group = screen.getByRole('group', { name: '位置の公開精度', hidden: true });
+    expect(group.getAttribute('aria-describedby')?.split(' ')).toContain(note.id);
+  });
+
+  it('チェックボックスをオフにすると現在地の失敗の文を消し、オンに戻しても出さない (1.5)', () => {
+    renderWithI18n(<Harness initial={{ enabled: true, point: PICKED, precision: 'municipality' }} />);
+    fireEvent.click(screen.getByRole('button', { name: '現在地を使う' }));
+    const failure = getCurrentPosition.mock.calls[0]?.[1];
+    act(() => failure?.({ code: 1, message: 'denied' } as GeolocationPositionError));
+    expect(screen.getByText('現在地を取得できませんでした。地点は変わっていません。')).toBeTruthy();
+    fireEvent.click(checkbox());
+    fireEvent.click(checkbox());
+    expect(screen.queryByText('現在地を取得できませんでした。地点は変わっていません。')).toBeNull();
+  });
+
+  const OTHER = { latitude: 35.0, longitude: 139.0 };
+
+  it('国外の結果のあとで別の地点を置くと、確かめ直すあいだは国外の注記を出さない (2.5)', async () => {
+    previewMock.mockResolvedValue(SEOUL);
+    renderWithI18n(<Harness initial={{ enabled: true, point: null, precision: 'municipality' }} />);
+    pick();
+    await settle();
+    expect(screen.getByText(/国外の地点では/)).toBeTruthy();
+    mapState.picked = OTHER;
+    pick();
+    await settle(100);
+    expect(screen.queryByText(/国外の地点では/)).toBeNull();
+    const group = screen.getByRole('group', { name: '位置の公開精度', hidden: true });
+    expect(group.getAttribute('aria-describedby') ?? '').not.toContain('note');
+    // 地図の縮尺の上限は行き来させない
+    expect(mapState.props?.domestic).toBe(false);
+  });
+
+  it.each([
+    ['503', { ok: false, kind: 'message', messageKey: 'error.unavailable' }],
+    ['陸から遠い', { ok: false, kind: 'field', messageKey: 'location.error.far-from-land' }],
+  ] as const)('別の地点の確かめが失敗（%s）しても、国外の注記を出さない (2.5)', async (_label, failure) => {
+    previewMock.mockResolvedValueOnce(SEOUL).mockResolvedValueOnce(failure);
+    renderWithI18n(<Harness initial={{ enabled: true, point: null, precision: 'municipality' }} />);
+    pick();
+    await settle();
+    expect(screen.getByText(/国外の地点では/)).toBeTruthy();
+    mapState.picked = OTHER;
+    pick();
+    await settle();
+    expect(previewMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/国外の地点では/)).toBeNull();
+  });
+
+  it('開いたときに確かめられなかった（503 など）ことは、読み上げの領域に出す', async () => {
+    previewMock.mockResolvedValue({ ok: false, kind: 'message', messageKey: 'error.unavailable' });
+    renderWithI18n(<Harness initial={initialLocationValue('municipality', { ...PICKED, precision: 'municipality' })} />);
+    await settle();
+    expect(liveRegion().textContent).not.toBe('');
+  });
+});
