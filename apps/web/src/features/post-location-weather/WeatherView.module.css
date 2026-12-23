@@ -29,7 +29,7 @@
   overflow-wrap: anywhere;
 }
 
-/* 観測の時刻と提供元 */
+/* 天気の時刻と提供元 */
 .observed,
 .credit {
   margin: 0;

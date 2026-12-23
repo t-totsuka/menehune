@@ -38,7 +38,7 @@
 - [x] 1.3 (P) 本 spec の文言を日英の辞書に足す
   - 位置の入力（チェックボックス、現在地、地図の中心を地点にする、公開の説明、精度の 5 段階とそれぞれの説明、折りたたみの見出し、国外の注記、地点を置いたことの読み上げ）の文言を足す
   - 入力の誤り（地点がない、範囲の外、陸から遠い、現在地を得られない）の文言を足す
-  - 「場所と空のようす」（節の見出し、本人への注記、地図の説明文、地図を出せないときの文、星図への導線）と、天気（8 区分の天候、取得中、取得できない、観測の時刻、提供元）の文言を足す
+  - 「場所と空のようす」（節の見出し、本人への注記、地図の説明文、地図を出せないときの文、星図への導線）と、天気（8 区分の天候、取得中、取得できない、天気の時刻、提供元）の文言を足す
   - 出典表示の「地図」「天気」の節と、プライバシーポリシーの「位置情報の扱い」「第三者への提供」と、保存の期間の位置と天気の部分の本文を足す。モックの文面を変えるキーは、変えるキーの一覧に足す
   - 完了状態：日英の両方に同じキーがそろい、`import-mock-messages.test.ts` と `pnpm test` が通る
   - _Boundary: i18n messages_
@@ -231,7 +231,7 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.11, 2.1, 2.2, 2.3, 2.4, 2.5, 13.3, 13.4_
 
 - [x] 7.2 (P) 天気の表示と、カードの地名の 1 行を作る
-  - 天気は、取得中に「天気を取得しています」、取得できないときに「天気を取得できませんでした。」、取得済みで天候、気温、湿度、風速、観測の時刻（日本時間）を出し、提供元のリンクを添える。単位はどの言語でも °C、%、m/s
+  - 天気は、取得中に「天気を取得しています」、取得できないときに「天気を取得できませんでした。」、取得済みで天候、気温、湿度、風速、天気の時刻（日本時間）を出し、提供元のリンクを添える。単位はどの言語でも °C、%、m/s
   - カードの地名は、地名があるときだけ 1 行で出す
   - 完了状態：部品のテストで、天気の 3 つの状態、数値の桁と単位（英語でも同じ）、提供元のリンク、地名がないと行が出ないことを確かめる
   - _Boundary: WeatherView, PlaceLine_
@@ -298,7 +298,7 @@
 - 6.2：features/post-location-weather の `loadMapConfig()`（サーバ専用、Client は `import type { MapConfig }` だけ）、`formatPlace(place, locale)`、`describeMap(location, locale, { owner? })`（本人は map.describe.owner を後ろに足す）、`starChartTime(riseSet | null, targetDate, timeZone)`（`loadRiseSet` の `result.ok ? result.data : null` をそのまま渡せる。出力は `starChartHref` の at の形）、`previewLocation(input, signal?)`（いまは素の fetch。5.1 のあとで型付きのクライアントに替える）
 - 4.3：`forPost(postId, isAuthor)` と `placesFor(ids)`（post-location-service.ts、型 `PostLocationView`、`OwnLocation` も同じファイル）。`own` は本人でなければキーを置かない（design を改訂。5.2 の zod は `.optional()`、Web は `own !== undefined` で本人の表示）。`domestic` は行から推し量る（design の「国内かどうかの推定」）。どちらも削除済みの投稿を除く。placesFor は空なら問い合わせない。表の検査に反する行では投げる（500）
 - 7.5：出典の地図の節（地理院タイル、国土数値情報 N03、Natural Earth、timezone-boundary-builder）と版の行（`versionNote`、GEO_DATASET_VERSIONS、基準日は ISO の書式）、天気の節（Open-Meteo）。プライバシーポリシーで準備中に残るのは「お問い合わせ」だけで、e2e/layout.spec.ts の期待もそれに合わせた（E2E は 8.2 で流す）。天気の使い回しの表（7 日）は個人と結び付かないのでポリシーに書かない
-- 7.2：`WeatherView`（pending と unavailable は role=status、取得済みは天候・気温・湿度・風速と日付つきの観測の時刻（日本時間）と Open-Meteo のリンク。リンクは取得済みのときだけ）と `PlaceLine`（Client の部品。place が null なら何も描かない。PostCard と MyPostList が Client なので Client のまま使う）。「観測」の文言は辞書の weather.observed-at だけで直せる
+- 7.2：`WeatherView`（pending と unavailable は role=status、取得済みは天候・気温・湿度・風速と日付つきの天気の時刻（日本時間）と Open-Meteo のリンク。リンクは取得済みのときだけ）と `PlaceLine`（Client の部品。place が null なら何も描かない。PostCard と MyPostList が Client なので Client のまま使う）。天気の時刻は辞書の weather.observed-at（ja「{time} 時点」、en「As of {time}」。要件 7.4 を「観測」から改めた）
 - 5.1：`locationRoute`（apps/api/src/routes/post-location-weather.ts）。`locationInputSchema`（post-location-weather-schemas.ts、小数 6 桁まで、範囲はサービスが見る）は 5.2 でも使う。preview の形の誤りは `fields.location`（精度だけなら `location.error.precision-invalid`、ほかは out-of-range。Web の client-api も precision-invalid を受ける）。形は `/geo/areas/:kind/:code`（municipality|prefecture）と `/geo/countries/:code`、200 だけ `public, max-age=86400`。AppDeps に `locations` と `weatherJob`。test-support は `noopWeatherJob()` が既定で `weatherJob` を差し替えられる。GeoLookup は窓口の中で作る
 - 5.3：`startLocationRuntime`、`createWeatherProviderFromEnv`、`checkGeoDatasets`（apps/api/src/locations/runtime.ts）。server.ts は runtime の `locations` と `weatherJob` を createApp に渡し、runtime 全体を createShutdown の `maintenance` に渡す（天気と定期的な処理の両方のタイマーを止める）。起動時の確かめは geo_datasets の記録だけ（空の区域の表は 503 の経路）。kick は窓口（5.2）から `deps.weatherJob.kick()` で呼ぶ
 - 6.3：`LeafletMap`（mode は public / owner / picker）と `map-view.ts`（React に依存しない Leaflet の組み立て）、`mapSubjectOf(location)`（map-subject.ts、'use client' なしでサーバからも呼べる）、`fetchAreaShape`（素の fetch）。Leaflet は useEffect の動的な import で読む（design を改訂）。拡大と縮小の名前は辞書の map.zoom-in / map.zoom-out。表示の地図はキーボードとホイールでの拡大を止め、入力の地図だけ動かせる。7.1 への申し送り：preview が国外と返したら、picker に `domestic` を渡して `maxZoomAbroad` にする（MapController に setDomestic を足し、map.setMaxZoom とタイルの層の maxZoom を替える。作り直さない）。next build と実際のブラウザでの leaflet.css・png の import・:global の CSS は 8.x の E2E で確かめる

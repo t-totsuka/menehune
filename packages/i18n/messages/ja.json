@@ -827,7 +827,7 @@
   "weather.temperature": "気温 {value}°C",
   "weather.humidity": "湿度 {value}%",
   "weather.wind": "風速 {value} m/s",
-  "weather.observed-at": "{time} 観測",
+  "weather.observed-at": "{time} 時点",
   "weather.unavailable": "天気を取得できませんでした。",
   "post.status.public": "公開中",
   "post.status.members-only": "ログインユーザのみ",

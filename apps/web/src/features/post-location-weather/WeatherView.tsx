@@ -1,7 +1,7 @@
 'use client';
 // 投稿したときの天気（design.md「画面の部品」の WeatherView）(7.4, 7.5, 7.7, 7.8, 7.9)。
 // 取得中と取得できないときは、その文を読み上げられる状態（role="status"）として出す。
-// 取得済みは天候、気温、湿度、風速、観測の時刻（日本時間）と、提供元のリンクを出す。構造はモック集の mk-weather に合わせる。
+// 取得済みは天候、気温、湿度、風速、天気の時刻（日本時間、「{時刻} 時点」。値は観測ではなく気象モデルの推定値なので「観測」と書かない）と、提供元のリンクを出す。構造はモック集の mk-weather に合わせる。
 // 単位は辞書の文に入っていて、どの言語でも °C、%、m/s（7.5）。桁はここでそろえる（気温と風速は小数 1 桁、湿度は整数）
 import type { WeatherView as WeatherViewData } from '@menehune/shared';
 import { useFormatDate, useT } from '../../platform/i18n-client';
@@ -42,7 +42,7 @@ export function WeatherView({ weather }: WeatherViewProps) {
         ))}
       </ul>
       <p className={styles.observed}>
-        {/* 観測の時刻は日本時間（formatDate の既定の時刻帯）で書く */}
+        {/* 天気の時刻は日本時間（formatDate の既定の時刻帯）で書く */}
         <time dateTime={weather.observedAt}>
           {t('weather.observed-at', { time: formatDate(weather.observedAt, 'datetime') })}
         </time>

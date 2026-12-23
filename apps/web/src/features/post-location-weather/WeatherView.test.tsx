@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderWithI18n } from '../../test/render';
 import { WeatherView } from './WeatherView';
 
-/** 取得済みの天気。観測は UTC の 09:00（日本時間の 18:00） */
+/** 取得済みの天気。天気の時刻は UTC の 09:00（日本時間の 18:00） */
 const AVAILABLE: WeatherViewData = {
   status: 'available',
   condition: 'partly-cloudy',
@@ -63,19 +63,19 @@ describe('WeatherView (7.4, 7.5, 7.7, 7.8, 7.9)', () => {
     expect(valueTexts()).toEqual(['気温 -12.3°C', '湿度 100%', '風速 0.0 m/s']);
   });
 
-  it('観測の時刻を日本時間で出し、time 要素に元の時刻を持たせる (7.4)', () => {
+  it('天気の時刻を日本時間で出し、time 要素に元の時刻を持たせる (7.4)', () => {
     const { container, unmount } = renderWithI18n(<WeatherView weather={AVAILABLE} />);
     const time = container.querySelector('time');
     expect(time?.getAttribute('dateTime')).toBe('2026-11-16T09:00:00.000Z');
-    expect(time?.textContent).toBe('2026年11月16日(月) 18:00 観測');
+    expect(time?.textContent).toBe('2026年11月16日(月) 18:00 時点');
     unmount();
     const en = renderWithI18n(<WeatherView weather={AVAILABLE} />, { locale: 'en' });
-    expect(en.container.querySelector('time')?.textContent).toBe('Observed at Mon, Nov 16, 2026, 18:00');
+    expect(en.container.querySelector('time')?.textContent).toBe('As of Mon, Nov 16, 2026, 18:00');
   });
 
-  it('日本時間で日付が変わる観測も日本時間の日付で出す', () => {
+  it('日本時間で日付が変わる天気の時刻も日本時間の日付で出す', () => {
     const { container } = renderWithI18n(<WeatherView weather={{ ...AVAILABLE, observedAt: '2026-11-16T15:00:00.000Z' }} />);
-    expect(container.querySelector('time')?.textContent).toBe('2026年11月17日(火) 00:00 観測');
+    expect(container.querySelector('time')?.textContent).toBe('2026年11月17日(火) 00:00 時点');
   });
 
   it('取得済みは提供元のリンク「Weather data by Open-Meteo.com」を添える (7.9)', () => {

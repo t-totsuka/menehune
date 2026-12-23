@@ -770,7 +770,7 @@ export interface PlaceAndSkyProps {
 - 070 の `PostDetailView` の `afterColumns` に渡す（投稿とコメントの下、全幅。5.1）
 
 #### 画面の部品（summary-only）
-- **WeatherView**：`pending` は「天気を取得しています」、`unavailable` は「天気を取得できませんでした。」（`role="status"`）、`available` は天候、気温、湿度、風速、「{時刻} 観測」（日本時間）と、提供元のリンク「Weather data by Open-Meteo.com」（7.4、7.5、7.7–7.9）
+- **WeatherView**：`pending` は「天気を取得しています」、`unavailable` は「天気を取得できませんでした。」（`role="status"`）、`available` は天候、気温、湿度、風速、「{時刻} 時点」（日本時間。Open-Meteo の値は気象モデルの推定値と再解析で、観測所の観測ではないため「観測」と書かない）と、提供元のリンク「Weather data by Open-Meteo.com」（7.4、7.5、7.7–7.9）
 - **PlaceLine**：カードの地名の 1 行（`place` が null なら描かない）（9.1–9.3）
 - **place-format.ts**：`formatPlace(place, locale)`（ja：「長野県 南牧村」、en：「南牧村, Nagano」の順で、市区町村は日本語の表記のまま。国だけなら国名）、`describeMap(location, locale)`（5.5）
 - **star-chart-time.ts**：日の入りの 1 時間後、なければ対象日のその場所の 21 時を、日本時間の文字列にする（8.2、8.3）

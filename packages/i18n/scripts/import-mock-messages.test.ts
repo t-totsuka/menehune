@@ -220,6 +220,8 @@ const LATER_SPEC_CHANGED_KEYS: readonly string[] = [
   'location.precision.fuzzed-1km.description',
   // 080-post-location-weather：段階の名前は要件 2.1 と 060 の 8.3 の「正確な地点」（en は辞書の spot に合わせる）
   'location.precision.exact',
+  // 080-post-location-weather：天気の値は気象モデルの推定値で観測所の観測ではないので「観測」でなく「時点」と書く (7.4)
+  'weather.observed-at',
 ];
 // モック集から移したが、後の spec が消したキー（どちらの検査でも、移したキーから除く）
 const LATER_SPEC_REMOVED_KEYS: readonly string[] = [
