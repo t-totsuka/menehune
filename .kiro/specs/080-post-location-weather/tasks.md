@@ -191,7 +191,7 @@
   - _Requirements: 7.1, 10.2, 11.3, 11.5_
 
 - [ ] 6. Web：基盤の部品
-- [ ] 6.1 (P) ほかの機能の部品を index から使えるようにする
+- [x] 6.1 (P) ほかの機能の部品を index から使えるようにする
   - 天文現象の機能から、日月の出没の時刻、出没の読み出し、照合の範囲の注記を書き出す
   - 星図の機能に index を作り、条件から星図の URL を作る部品を書き出す
   - 設定の機能の精度の選択に、誤りの結び付け（説明の id と誤りの状態）を足し、index から書き出す
@@ -294,3 +294,4 @@
 - 4.5：`locationPurgeStep`（apps/api/src/locations/purge.ts、名前 'locations'）。返す件数は消した post_locations の行の数（天気の行は外部キーの連鎖で消える。使い回しの行の消去は数えない）。基準は本文の消去と同じ `deleted_at < cutoffs.content`（退会による削除も含む）。5.3 で `startMaintenance(..., { steps: [locationPurgeStep] })` に渡す
 - 4.4：`startWeatherJob({ db, provider, logger, now? })`（apps/api/src/locations/weather-job.ts）は `{ kick, runOnce, stop }` を返す。1 分後に 1 回目、その後 5 分ごと、重ねない。rate-limited の行は失敗として数えてからその回を止める。古い順は requested_at、post_id の昇順。公開位置の点がない行は選ばず 24 時間で unavailable。誤りのログは Drizzle の params と pg の detail を落とす（cause は code と message だけ）。server.ts でのつなぎと 4.2 からの kick は 5.3
 - 4.2：`createPostLocationService(deps)`（apps/api/src/locations/post-location-service.ts）。prepare / preview / hookFor のみ（forPost / placesFor は 4.3）。preview は 0 埋めの鍵で toPublicLocation を通し中心を捨てる（地名と実際の精度は鍵によらない）。保存は差し込み口の tx だけ、deps.db は 4.3 用。時刻帯は公開位置の点で引く。天気は新しい行か、地点か選んだ精度が変わったときだけ作り直す（observed_at は作成の日時の UTC 正時）。`location saved` のログはコミット前に出る。kick（天気の処理を起こす）は 5.3 でつなぐ
+- 6.1：astronomy-events の入口が `RiseSetTimes`、`loadRiseSet`、`AccuracyNote`（と型 `RiseSetSource`、`RiseSetData` など）を書き出す。入口は next/headers に依存するので Client の部品から読まない。star-chart の入口は `starChartHref({ at, latitude, longitude, name })` だけで、名前は 40 コードポイントに切り、空なら name を付けない（PlaceAndSky で切らなくてもよい）。auth-users の入口が `PrecisionPicker`（`invalid`、`describedBy` で fieldset に aria-invalid と aria-describedby）を書き出す。features 間を index だけから読む決まりは eslint で強制していない

@@ -194,3 +194,21 @@ export function validateForm(input: ConditionsFormInput): { ok: true; conditions
   if (latitude === null || longitude === null || Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, conditions: { at, latitude, longitude, place: input.place, limit: input.limit } };
 }
+
+/** 080（投稿の「この場所の星図を見る」）が星図を開く条件。日時は日本時間 YYYY-MM-DDTHH:mm、name は地名 */
+export interface StarChartQuery {
+  readonly at: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly name: string;
+}
+
+/**
+ * 080 の星図への導線の URL（080 の 8.2）。toSearchParams と同じ形（at、lat、lon、mag、name）で、限界等級は既定値にする。
+ * 名前は 40 文字（サロゲートペアは 1 文字）までに切り、空なら name を付けず緯度経度だけの地点にする（4.5 の読み取りで誤りにしない）
+ */
+export function starChartHref({ at, latitude, longitude, name }: StarChartQuery): string {
+  const trimmed = Array.from(name).slice(0, MAX_NAME_LENGTH).join('');
+  const place: ChartPlace = trimmed === '' ? { kind: 'coordinates' } : { kind: 'named', name: trimmed };
+  return `/star-chart?${toSearchParams({ at, latitude, longitude, place, limit: DEFAULT_MAGNITUDE_LIMIT }).toString()}`;
+}
