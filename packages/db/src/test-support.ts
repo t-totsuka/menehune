@@ -9,6 +9,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import postgres from 'postgres';
 
+// 区域の表を使う結合テストは、一時の DB に変更を適用したあと loadGeoFixture(url) で fixture の区域を入れる。
+// GEO_FIXTURE_POINTS は fixture の形が成り立たせる地点（区域の中、海上 1 km、30 km 沖、所属未定地、国外）
+export { GEO_FIXTURE_POINTS, loadGeoFixture, type GeoFixturePoint } from '../scripts/geo-fixture';
+
 export function testDatabaseUrl(): string {
   const explicit = process.env['TEST_DATABASE_URL'];
   if (explicit) return explicit;
