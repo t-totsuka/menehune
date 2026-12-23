@@ -25,7 +25,7 @@
   - 完了状態：単体テストで、緯度経度の境界（±90、±180 ちょうどと超えた値、NaN）、国内と国外の精度の読み替え、英語の都道府県名が 47 件そろうことを確かめ、`pnpm typecheck` と `pnpm test` が通る
   - _Requirements: 1.13, 2.5, 3.7, 3.8, 7.4, 11.2, 13.2_
 
-- [ ] 1.2 (P) 区域、投稿の位置、天気、天気の使い回しの表と、構造の変更を作る
+- [x] 1.2 (P) 区域、投稿の位置、天気、天気の使い回しの表と、構造の変更を作る
   - PostGIS の点と多角形（SRID 4326）を表す列の型を作る
   - 設計の Physical Data Model のとおりに、区域の 4 つの表、投稿の位置、投稿の天気、天気の使い回しの表を定義する。投稿の位置にずらしの列は持たない
   - 検査の制約：精度の値が 5 つのどれか、「国」のときだけ公開位置の点がない、天気は取得済みのときだけ天候がある
@@ -280,3 +280,4 @@
 
 ## Implementation Notes
 - 1.1：位置の型と定数は `@menehune/shared` の locations.ts（index から書き出し）。`isValidLatLon` は範囲と有限の数だけを見る。「小数 6 桁まで」は 5.1 の位置の入力の zod のスキーマで確かめる。地名の書式の関数は shared に置かず、Web の place-format（6.2）が持つ。全体の `pnpm test` では既存の perf 8.5 のテスト（astro-core の events、API の astronomy-events）が負荷で 1 秒を超えて落ちることがある（単独では通る。080 とは無関係）
+- 1.2：点の列（customType）は書くときに `ST_SetSRID(ST_MakePoint(lon, lat), 4326)`、読むときに EWKB を TS で読む（`parsePointEwkb`。ST_X/ST_Y と同じ値になることをテストで確かめた）。多角形の列の TS の値は EWKB の 16 進の文字列で、取り込みの SQL だけが書き、形は ST_AsGeoJSON で読む。後のタスクのために `@menehune/db` から `lte`、`ne`、`exists` も書き出した。天候の値は DB の検査を置かず、TS の型だけで縛る。drizzle-kit の生成のファイル名は乱数になるので、`0003_post_location_weather.sql` に直し、`_journal.json` の tag も合わせた

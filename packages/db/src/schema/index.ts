@@ -4,3 +4,4 @@
 // (platform.schema_migrations is created by the migrator).
 export * from './auth-users';
 export * from './posts-comments';
+export * from './post-location-weather';
