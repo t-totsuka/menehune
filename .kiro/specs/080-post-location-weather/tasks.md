@@ -84,7 +84,7 @@
   - _Depends: 1.1_
   - _Requirements: 3.2, 3.3, 3.4, 3.7, 3.8, 4.2, 4.4_
 
-- [ ] 3.2 (P) 点がどの区域にあるかを決める判定と、区域の形の読み出しを作る
+- [x] 3.2 (P) 点がどの区域にあるかを決める判定と、区域の形の読み出しを作る
   - 判定の順を設計のとおりにする：点を含む市区町村 → 22,224 m 以内の最も近い市区町村 → 点を含む国 → 22,224 m 以内の最も近い国 → 陸から遠い。最も近い区域は近い順の候補を 5 件に絞ってから、地球の上の距離で確かめる
   - 国内のときの国の名前は、国の表の日本の行から取る
   - 市区町村、都道府県、国の表示用の形を GeoJSON で返し、ないときは「なし」を返す
@@ -287,3 +287,4 @@
 - 2.1：fixture は packages/db/geo/fixtures/、読み込みは `loadGeoFixture(url, { ifEmpty })`（packages/db/scripts/geo-fixture.ts）。結合テストは `@menehune/db/test-support` の `loadGeoFixture(database.url)` を `runMigrations` のあとに呼ぶ。テストの地点は `GEO_FIXTURE_POINTS`（chiyoda、tokyoStation、chuo、yokohama、sagamihara、minamimaki、shikotan、tokyoUnassigned（所属未定地、最も近いのは中央区）、offshore1km（色丹の約 1 km 沖）、offshore30km（どこからも 22 km より遠い）、koreaOffshore（KR の約 7 km 沖）、seoul、honolulu、paris）。fixture の本州の形は東京湾の海も覆うので、海上のテストは色丹の周りを使う。geo_datasets の版は `fixture:N03-2026`、`fixture:5.1.2`（版を定数と完全一致で比べる実装では `fixture:` を許すこと）。Compose の migrate は `GEO_FIXTURE=enabled` のときだけ `--if-empty` で入れる。`--if-empty` なしで流すと実データも上書きする（2.2 の手順書に書く）
 - 2.2：手順は `pnpm --filter @menehune/db db:geo:{fetch,build}` と `docker compose --profile geo run --rm geo-import`（GDAL は ghcr.io/osgeo/gdal:ubuntu-small-3.13.4）。実データでは市区町村 1,747、都道府県 47、国 245。build は約 2 分、fixture の 11 点の判定はまとめて 131 ms。開発の DB は fixture に戻してある。`.geo-cache/` に実データ（約 800 MB）が残る（git の管理外）。N03 を geo-fetch で一から取り直す経路は、実データではまだ試していない
 - 3.1：公開位置の計算は apps/api/src/locations/public-location.ts（`memberFuzzKey`、`fuzzedCenter`、`toPublicLocation`、`publicPointOf`、`weatherGridOf`、テスト用に `offsetPoint`、`distanceMeters`）。区域の判定の型 `Resolution` は locations/resolution.ts にあり、geo-lookup.ts が書き出す。レビューで、設計の「100 m への押し出し」が地点を 1 m 未満で復元させることがわかり、利用者の判断で押し出しを外した（要件 3.3、設計、research を改訂）。中心は（会員の鍵、セル）だけで決まり、地点との距離は 1000 m 未満。経度 180 は −180 とみなす
+- 3.2：`createGeoLookup(db)`（apps/api/src/locations/geo-lookup.ts）。区域のデータがないときは `GeoDataMissingError` を投げる（JP の行や都道府県の行がないときも同じ。窓口で 503 にする）。形は `GeoJsonMultiPolygon`（geo-lookup.ts で定義、Web で使うなら shared に移すかを決める）。同じ距離ならコードの小さいほう。KNN の限界（高い緯度、経度 ±180）と、日本の形の中で市区町村から遠い点が国外の JP になることは、design の GeoLookup に書いた
