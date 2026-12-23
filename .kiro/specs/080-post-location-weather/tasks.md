@@ -136,7 +136,7 @@
   - _Depends: 3.1, 3.2, 3.3, 4.1_
   - _Requirements: 1.10, 1.12, 1.13, 1.14, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 4.3, 7.1, 7.2, 7.3_
 
-- [ ] 4.3 位置のサービスの、詳細と一覧のための読み出しを作る
+- [x] 4.3 位置のサービスの、詳細と一覧のための読み出しを作る
   - 詳細のために、公開位置、天気の状態、本人のときだけ地点と選んだ精度を返す。位置がなければ「なし」
   - 一覧のために、渡された投稿の id の地名の材料をまとめて返し、位置がない投稿は入れない
   - 完了状態：結合テストで、本人には地点が入り、本人でなければ地点の欄がなく、応答のどこにも丸める前の緯度経度がないこと、一覧の地名がそろうことを確かめる
@@ -296,3 +296,4 @@
 - 4.2：`createPostLocationService(deps)`（apps/api/src/locations/post-location-service.ts）。prepare / preview / hookFor のみ（forPost / placesFor は 4.3）。preview は 0 埋めの鍵で toPublicLocation を通し中心を捨てる（地名と実際の精度は鍵によらない）。保存は差し込み口の tx だけ、deps.db は 4.3 用。時刻帯は公開位置の点で引く。天気は新しい行か、地点か選んだ精度が変わったときだけ作り直す（observed_at は作成の日時の UTC 正時）。`location saved` のログはコミット前に出る。kick（天気の処理を起こす）は 5.3 でつなぐ
 - 6.1：astronomy-events の入口が `RiseSetTimes`、`loadRiseSet`、`AccuracyNote`（と型 `RiseSetSource`、`RiseSetData` など）を書き出す。入口は next/headers に依存するので Client の部品から読まない。star-chart の入口は `starChartHref({ at, latitude, longitude, name })` だけで、名前は 40 コードポイントに切り、空なら name を付けない（PlaceAndSky で切らなくてもよい）。auth-users の入口が `PrecisionPicker`（`invalid`、`describedBy` で fieldset に aria-invalid と aria-describedby）を書き出す。features 間を index だけから読む決まりは eslint で強制していない
 - 6.2：features/post-location-weather の `loadMapConfig()`（サーバ専用、Client は `import type { MapConfig }` だけ）、`formatPlace(place, locale)`、`describeMap(location, locale, { owner? })`（本人は map.describe.owner を後ろに足す）、`starChartTime(riseSet | null, targetDate, timeZone)`（`loadRiseSet` の `result.ok ? result.data : null` をそのまま渡せる。出力は `starChartHref` の at の形）、`previewLocation(input, signal?)`（いまは素の fetch。5.1 のあとで型付きのクライアントに替える）
+- 4.3：`forPost(postId, isAuthor)` と `placesFor(ids)`（post-location-service.ts、型 `PostLocationView`、`OwnLocation` も同じファイル）。`own` は本人でなければキーを置かない（design を改訂。5.2 の zod は `.optional()`、Web は `own !== undefined` で本人の表示）。`domestic` は行から推し量る（design の「国内かどうかの推定」）。どちらも削除済みの投稿を除く。placesFor は空なら問い合わせない。表の検査に反する行では投げる（500）

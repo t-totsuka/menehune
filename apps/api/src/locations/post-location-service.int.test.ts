@@ -3,12 +3,15 @@
 // 範囲の外と陸から遠い地点を拒むこと（1.13、1.14）、フォーム用の確かめ（2.5、3.7、3.8）、
 // 公開位置と地名の写しと時刻帯を書くこと（3.1–3.8、3.11）、精度だけを変えても円が同じこと（2.6、3.4）、
 // 同じ会員の同じマスの 2 地点が同じ円になること（3.3）、天気の行の作り直しと保持（7.1–7.3）、
-// 位置を外すと位置と天気が消えること（1.10、1.12）、ログに座標と地名がないこと（4.3）を確かめる
+// 位置を外すと位置と天気が消えること（1.10、1.12）、ログに座標と地名がないこと（4.3）を確かめる。
+// 詳細の読み出し（forPost）では、地点を本人にだけ返し、ほかの人の応答のどこにも地点がないこと（4.1、4.2）、
+// 天気の状態と「国」の天気なし（7.3）、削除済みの投稿の位置を返さないこと（10.1）を、
+// 一覧の読み出し（placesFor）では、地名の材料をまとめて返し、位置のない投稿を入れないこと（9.1–9.3、10.1）を確かめる
 import { fileURLToPath } from 'node:url';
 import { createDb, eq, postLocations, postWeather, runMigrations, users, type DbHandle } from '@menehune/db';
 import { createTempDatabase, GEO_FIXTURE_POINTS, loadGeoFixture } from '@menehune/db/test-support';
 import type { LatLon, LocationInput, LocationPrecision } from '@menehune/shared';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Member } from '../auth/members';
 import { createLogger } from '../http/logger';
 import { createNoticeStore } from '../posts/notice-store';
@@ -453,6 +456,197 @@ describe('保存の差し込み口', () => {
     ]) {
       expect(all).not.toContain(needle);
     }
+  });
+});
+
+describe('forPost（詳細の読み出し）', () => {
+  const JAPAN = { code: 'JP', ja: '日本', en: 'Japan' };
+  const TOKYO = { code: '13', ja: '東京都' };
+
+  it('位置がなければ null（「なし」）', async () => {
+    const member = await createMember();
+    const result = await store.create(member, postInput(), CREATED_AT);
+    if (!result.ok) throw new Error('not created');
+    expect(await service.forPost(result.value.id, true)).toBeNull();
+    expect(await service.forPost(result.value.id, false)).toBeNull();
+  });
+
+  it('本人には、公開位置、天気の状態、地点と選んだ精度を返す (4.1)', async () => {
+    const member = await createMember();
+    const postId = await createWithLocation(member, GEO_FIXTURE_POINTS.tokyoStation, 'fuzzed-1km');
+    const center = fuzzedCenter(GEO_FIXTURE_POINTS.tokyoStation, memberFuzzKey(FUZZ_SECRET, member.id));
+
+    expect(await service.forPost(postId, true)).toEqual({
+      public: {
+        effective: 'fuzzed-1km',
+        center,
+        radiusMeters: 1000,
+        place: { country: JAPAN, prefecture: TOKYO, municipality: '千代田区' },
+        domestic: true,
+        timeZone: 'Asia/Tokyo',
+      },
+      weather: { status: 'pending' },
+      own: { ...GEO_FIXTURE_POINTS.tokyoStation, precision: 'fuzzed-1km' },
+    });
+  });
+
+  it('本人でなければ地点の欄がなく、応答のどこにも丸める前の緯度経度がない (4.1、4.2)', async () => {
+    const member = await createMember();
+    const exact = GEO_FIXTURE_POINTS.tokyoStation;
+    const fuzzed = await createWithLocation(member, exact, 'fuzzed-1km');
+    const municipality = await createWithLocation(member, exact, 'municipality');
+    const country = await createWithLocation(member, exact, 'country');
+
+    for (const postId of [fuzzed, municipality, country]) {
+      const view = await service.forPost(postId, false);
+      expect(view).not.toBeNull();
+      expect(Object.keys(view!).sort()).toEqual(['public', 'weather']);
+      const json = JSON.stringify(view);
+      expect(json).not.toContain(String(exact.latitude));
+      expect(json).not.toContain(String(exact.longitude));
+      // 小数 5 桁に丸めた値（「約 1 km」の中心と同じ桁）も入らない
+      expect(json).not.toContain(exact.latitude.toFixed(5));
+      expect(json).not.toContain(exact.longitude.toFixed(5));
+    }
+  });
+
+  it('「市区町村」は区域のコードと代表点を返す (4.2)', async () => {
+    const member = await createMember();
+    const postId = await createWithLocation(member, GEO_FIXTURE_POINTS.yokohama, 'municipality');
+    const resolution = await geo.resolve(GEO_FIXTURE_POINTS.yokohama);
+    if (resolution.kind !== 'domestic') throw new Error('expected domestic');
+
+    expect(await service.forPost(postId, false)).toEqual({
+      public: {
+        effective: 'municipality',
+        areaCode: '14100',
+        point: resolution.municipality.point,
+        place: { country: JAPAN, prefecture: { code: '14', ja: '神奈川県' }, municipality: '横浜市' },
+        domestic: true,
+        timeZone: 'Asia/Tokyo',
+      },
+      weather: { status: 'pending' },
+    });
+  });
+
+  it('「正確な地点」を選んだ投稿は、ほかの人にも地点を公開位置として返す (4.2)', async () => {
+    const member = await createMember();
+    const postId = await createWithLocation(member, GEO_FIXTURE_POINTS.seoul, 'exact');
+
+    expect(await service.forPost(postId, false)).toEqual({
+      public: {
+        effective: 'exact',
+        point: GEO_FIXTURE_POINTS.seoul,
+        place: { country: { code: 'KR', ja: '大韓民国', en: 'South Korea' }, prefecture: null, municipality: null },
+        domestic: false,
+        timeZone: 'Asia/Seoul',
+      },
+      weather: { status: 'pending' },
+    });
+  });
+
+  it('「国」は点を持たず、天気は null (7.3)', async () => {
+    const member = await createMember();
+    const domestic = await createWithLocation(member, GEO_FIXTURE_POINTS.chiyoda, 'country');
+    const abroad = await createWithLocation(member, GEO_FIXTURE_POINTS.seoul, 'municipality');
+
+    expect(await service.forPost(domestic, true)).toEqual({
+      public: { effective: 'country', countryCode: 'JP', place: { country: JAPAN, prefecture: null, municipality: null }, domestic: true },
+      weather: null,
+      own: { ...GEO_FIXTURE_POINTS.chiyoda, precision: 'country' },
+    });
+    expect(await service.forPost(abroad, false)).toEqual({
+      public: {
+        effective: 'country',
+        countryCode: 'KR',
+        place: { country: { code: 'KR', ja: '大韓民国', en: 'South Korea' }, prefecture: null, municipality: null },
+        domestic: false,
+      },
+      weather: null,
+    });
+    // 本人には、国外の読み替えの前の、選んだ精度を返す
+    expect((await service.forPost(abroad, true))?.own).toEqual({ ...GEO_FIXTURE_POINTS.seoul, precision: 'municipality' });
+  });
+
+  it('天気の状態（取得できない、取得済み）を返す。取得済みの値は桁をそろえる (7.4、7.8)', async () => {
+    const member = await createMember();
+    const unavailable = await createWithLocation(member, GEO_FIXTURE_POINTS.chiyoda, 'exact');
+    const available = await createWithLocation(member, GEO_FIXTURE_POINTS.chuo, 'prefecture');
+    await handle.db.update(postWeather).set({ status: 'unavailable', attempts: 9 }).where(eq(postWeather.postId, unavailable));
+    await handle.db
+      .update(postWeather)
+      .set({ status: 'available', condition: 'partly-cloudy', temperatureC: 3.46, humidityPercent: 61, windSpeedMs: 2.14, attempts: 1 })
+      .where(eq(postWeather.postId, available));
+
+    expect((await service.forPost(unavailable, false))?.weather).toEqual({ status: 'unavailable' });
+    expect((await service.forPost(available, false))?.weather).toEqual({
+      status: 'available',
+      condition: 'partly-cloudy',
+      temperatureC: 3.5,
+      humidityPercent: 61,
+      windSpeedMs: 2.1,
+      observedAt: CREATED_HOUR.toISOString(),
+    });
+  });
+
+  it('削除済みの投稿の位置は、本人にも返さない (10.1)', async () => {
+    const member = await createMember();
+    const postId = await createWithLocation(member, GEO_FIXTURE_POINTS.chiyoda, 'exact');
+    const removed = await store.remove(member, postId, new Date(CREATED_AT.getTime() + MINUTE_MS));
+    if (!removed.ok) throw new Error('not removed');
+
+    expect(await service.forPost(postId, true)).toBeNull();
+    expect(await service.forPost(postId, false)).toBeNull();
+  });
+});
+
+describe('placesFor（一覧の地名）', () => {
+  it('渡した投稿の地名の材料を 1 回の問い合わせでまとめて返し、位置のない投稿は入れない (9.1、9.2、9.3)', async () => {
+    const member = await createMember();
+    const exact = await createWithLocation(member, GEO_FIXTURE_POINTS.tokyoStation, 'exact');
+    const prefecture = await createWithLocation(member, GEO_FIXTURE_POINTS.yokohama, 'prefecture');
+    const abroad = await createWithLocation(member, GEO_FIXTURE_POINTS.seoul, 'municipality');
+    const plain = await store.create(member, postInput(), CREATED_AT);
+    if (!plain.ok) throw new Error('not created');
+
+    const spy = vi.spyOn(handle.db, 'select');
+    try {
+      const places = await service.placesFor([exact, prefecture, abroad, plain.value.id]);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(places).toEqual(
+        new Map([
+          [exact, { country: { code: 'JP', ja: '日本', en: 'Japan' }, prefecture: { code: '13', ja: '東京都' }, municipality: '千代田区' }],
+          [prefecture, { country: { code: 'JP', ja: '日本', en: 'Japan' }, prefecture: { code: '14', ja: '神奈川県' }, municipality: null }],
+          [abroad, { country: { code: 'KR', ja: '大韓民国', en: 'South Korea' }, prefecture: null, municipality: null }],
+        ]),
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    // 地名の材料だけで、地点は入らない (9.3)
+    const json = JSON.stringify([...(await service.placesFor([exact]))]);
+    expect(json).not.toContain(String(GEO_FIXTURE_POINTS.tokyoStation.latitude));
+    expect(json).not.toContain('latitude');
+  });
+
+  it('空の一覧には、問い合わせをせずに空を返す', async () => {
+    const spy = vi.spyOn(handle.db, 'select');
+    try {
+      const places = await service.placesFor([]);
+      expect(places.size).toBe(0);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('削除済みの投稿の地名は入れない (10.1)', async () => {
+    const member = await createMember();
+    const postId = await createWithLocation(member, GEO_FIXTURE_POINTS.chiyoda, 'municipality');
+    const removed = await store.remove(member, postId, new Date(CREATED_AT.getTime() + MINUTE_MS));
+    if (!removed.ok) throw new Error('not removed');
+
+    expect((await service.placesFor([postId])).size).toBe(0);
   });
 });
 
