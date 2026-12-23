@@ -121,7 +121,7 @@
   - _Boundary: PostStore, MaintenanceJob_
   - _Requirements: 1.10, 10.2, 10.3_
 
-- [ ] 4.2 位置のサービスの、入力の確かめと保存を作る
+- [x] 4.2 位置のサービスの、入力の確かめと保存を作る
   - 位置の入力を確かめる：範囲の外と陸から遠い地点を拒み、判定の結果を保存の前に用意する。位置を外す指定も受ける
   - フォーム用の確かめで、地名、実際の精度、国外かどうかを返す
   - 保存の差し込み口を作る：位置を外すときは位置と天気を消す。それ以外は公開位置、地名の写し、時刻帯、選んだ精度と実際の精度を書く。新しい行か、地点か選んだ精度が前と違えば天気を作り直し（「国」なら作らない）、どちらも同じなら天気を保つ。天気の時刻は投稿の作成の日時を正時に切り下げた時刻にする
@@ -293,3 +293,4 @@
 - 4.1：`PostWriteHook`（post-store.ts）は create では回数の確認と INSERT のあと、update では UPDATE のあとに同じトランザクションで呼ばれ、`createdAt` は投稿の行の値（編集でも元の作成の時刻）。投げると投稿の行も保存されず、ログも出ない。`MaintenanceStep`（maintenance.ts）は本文の消去のあと、同じトランザクションで `{ content: 本文の消去の基準 }` を受ける。手順の名前を notices、posts、comments にしない（ログの件数を上書きする）。`undeletedPostsCondition()` は visibility.ts
 - 4.5：`locationPurgeStep`（apps/api/src/locations/purge.ts、名前 'locations'）。返す件数は消した post_locations の行の数（天気の行は外部キーの連鎖で消える。使い回しの行の消去は数えない）。基準は本文の消去と同じ `deleted_at < cutoffs.content`（退会による削除も含む）。5.3 で `startMaintenance(..., { steps: [locationPurgeStep] })` に渡す
 - 4.4：`startWeatherJob({ db, provider, logger, now? })`（apps/api/src/locations/weather-job.ts）は `{ kick, runOnce, stop }` を返す。1 分後に 1 回目、その後 5 分ごと、重ねない。rate-limited の行は失敗として数えてからその回を止める。古い順は requested_at、post_id の昇順。公開位置の点がない行は選ばず 24 時間で unavailable。誤りのログは Drizzle の params と pg の detail を落とす（cause は code と message だけ）。server.ts でのつなぎと 4.2 からの kick は 5.3
+- 4.2：`createPostLocationService(deps)`（apps/api/src/locations/post-location-service.ts）。prepare / preview / hookFor のみ（forPost / placesFor は 4.3）。preview は 0 埋めの鍵で toPublicLocation を通し中心を捨てる（地名と実際の精度は鍵によらない）。保存は差し込み口の tx だけ、deps.db は 4.3 用。時刻帯は公開位置の点で引く。天気は新しい行か、地点か選んだ精度が変わったときだけ作り直す（observed_at は作成の日時の UTC 正時）。`location saved` のログはコミット前に出る。kick（天気の処理を起こす）は 5.3 でつなぐ
