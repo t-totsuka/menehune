@@ -70,7 +70,7 @@
   - 完了状態：結合テストで、N03 と Natural Earth の形をまねた小さな staging から最終の表が作られ（政令市の区が市の 1 行になり、所属未定地が市区町村に入らない）、版が記録されること、版が違えば何も変わらないことを確かめる
   - _Requirements: 3.12, 11.1, 11.2_
 
-- [ ] 3. API：純粋な部品と区域の判定
+- [x] 3. API：純粋な部品と区域の判定
 - [x] 3.1 (P) 公開位置を作る計算を作る
   - 会員の id とサーバの鍵から会員ごとのずらしの鍵を作り、鍵で原点をずらした約 1 km の格子と、セルごとに鍵で決まる 250 m 以内の揺らしで、「約 1 km」の円の中心を決める。中心は地点から計算しない（地点からの押し出しはしない）。経度は −180〜180 に戻す
   - 地点、選んだ精度、区域の判定、鍵、時刻帯から、実際の精度ごとの公開位置と地名の材料を作る（国内の市区町村と都道府県は代表点、国外は国）
@@ -102,7 +102,7 @@
   - _Depends: 1.4_
   - _Requirements: 6.3_
 
-- [ ] 3.4 (P) 天気の提供元（Open-Meteo と固定の値）を作る
+- [x] 3.4 (P) 天気の提供元（Open-Meteo と固定の値）を作る
   - WMO の天気の符号を 8 区分にする表を作り、表にない符号は応答の誤りにする
   - Open-Meteo への要求を組み立てる：1 時刻だけ、GMT、風速は m/s、国内は気象庁のモデル、90 日より前は過去の接続先、API キーがあれば付ける。時間切れは 10 秒
   - 429 は上限、ほかの失敗（5xx、400、通信、値の欠け）は取得できないか応答の誤りとして返し、例外を投げない
@@ -289,3 +289,4 @@
 - 3.1：公開位置の計算は apps/api/src/locations/public-location.ts（`memberFuzzKey`、`fuzzedCenter`、`toPublicLocation`、`publicPointOf`、`weatherGridOf`、テスト用に `offsetPoint`、`distanceMeters`）。区域の判定の型 `Resolution` は locations/resolution.ts にあり、geo-lookup.ts が書き出す。レビューで、設計の「100 m への押し出し」が地点を 1 m 未満で復元させることがわかり、利用者の判断で押し出しを外した（要件 3.3、設計、research を改訂）。中心は（会員の鍵、セル）だけで決まり、地点との距離は 1000 m 未満。経度 180 は −180 とみなす
 - 3.2：`createGeoLookup(db)`（apps/api/src/locations/geo-lookup.ts）。区域のデータがないときは `GeoDataMissingError` を投げる（JP の行や都道府県の行がないときも同じ。窓口で 503 にする）。形は `GeoJsonMultiPolygon`（geo-lookup.ts で定義、Web で使うなら shared に移すかを決める）。同じ距離ならコードの小さいほう。KNN の限界（高い緯度、経度 ±180）と、日本の形の中で市区町村から遠い点が国外の JP になることは、design の GeoLookup に書いた
 - 3.3：`createTimeZoneLookup()`（apps/api/src/locations/time-zone.ts）。geo-tz（CJS 専用、1970 年版）は最初の国外の呼び出しで createRequire で読む（import の時点では読まない）。geo-tz が空を返したときは投げる（妥当な緯度経度では起きない。呼ぶ側は受け止めなくてよい）。読んだ形は geo-tz の Map に残る（上限はデータの大きさ）
+- 3.4：`createOpenMeteoProvider({ forecastUrl, historyUrl, apiKey, fetch?, timeoutMs? })` と `createFixedWeatherProvider()`（apps/api/src/locations/weather-provider.ts）、WMO の表は weather-codes.ts の `conditionOfWmoCode`。座標は小数 2 桁で送るので、呼ぶ側は `weatherGridOf` の格子の点を渡す。429 は rate-limited、5xx・通信・時間切れ・URL を組み立てられないときは unavailable、ほかの 4xx・形の違い・値の欠け・表にない符号は invalid-response。どの経路でも投げない。ログは出さない
