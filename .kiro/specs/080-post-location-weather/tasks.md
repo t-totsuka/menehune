@@ -16,7 +16,7 @@
 > - 070 の画面のファイル（`PostForm.tsx`、`PostDetailView.tsx`、`PostCard.tsx`、`MyPostList.tsx`、`app/posts/**`）を変えるのは 7.4 だけ
 > - 既存の E2E（`e2e/overflow.spec.ts`、`e2e/helpers/posts.ts`）を直すのは 8.2 だけ
 
-- [ ] 1. 基盤：共有の規則、DB の表、文言、依存と設定
+- [x] 1. 基盤：共有の規則、DB の表、文言、依存と設定
 - [x] 1.1 位置と天気の共有の規則を作る
   - 位置の入力、地名の材料、公開位置（実際の精度ごとの 4 つの形）、天気の表示（取得中、取得できない、取得済み）の型を、共有のパッケージに置く。精度の段階は 060 の既存の一覧をそのまま使う
   - 定数を置く：ずらしの半径 1000 m、陸からの許容 22,224 m、天気のやり直しの期間 24 時間、天気の格子 0.05°、天候の 8 区分
@@ -44,7 +44,7 @@
   - _Boundary: i18n messages_
   - _Requirements: 13.1, 12.1, 12.2, 12.3, 12.4, 12.5_
 
-- [ ] 1.4 (P) 新しい依存と、API と Web の環境変数を足す
+- [x] 1.4 (P) 新しい依存と、API と Web の環境変数を足す
   - Web に leaflet と @types/leaflet を、API に geo-tz を、版を固定して足す
   - API の環境変数に、天気の提供元（固定の値か Open-Meteo）、予報と過去の接続先、API キー（任意）、約 1 km のずらしの鍵（32 文字以上）を足す。固定の値の提供元と本番の組み合わせは起動を拒む
   - Web の環境変数に、地図の画像の URL、出典の文字とリンク、最大の縮尺（国内と国外）を足す。既定は地理院タイルの標準地図
@@ -282,3 +282,4 @@
 - 1.1：位置の型と定数は `@menehune/shared` の locations.ts（index から書き出し）。`isValidLatLon` は範囲と有限の数だけを見る。「小数 6 桁まで」は 5.1 の位置の入力の zod のスキーマで確かめる。地名の書式の関数は shared に置かず、Web の place-format（6.2）が持つ。全体の `pnpm test` では既存の perf 8.5 のテスト（astro-core の events、API の astronomy-events）が負荷で 1 秒を超えて落ちることがある（単独では通る。080 とは無関係）
 - 1.2：点の列（customType）は書くときに `ST_SetSRID(ST_MakePoint(lon, lat), 4326)`、読むときに EWKB を TS で読む（`parsePointEwkb`。ST_X/ST_Y と同じ値になることをテストで確かめた）。多角形の列の TS の値は EWKB の 16 進の文字列で、取り込みの SQL だけが書き、形は ST_AsGeoJSON で読む。後のタスクのために `@menehune/db` から `lte`、`ne`、`exists` も書き出した。天候の値は DB の検査を置かず、TS の型だけで縛る。drizzle-kit の生成のファイル名は乱数になるので、`0003_post_location_weather.sql` に直し、`_journal.json` の tag も合わせた
 - 1.3：080 のキーは import-mock-messages.test.ts の LATER_SPEC_KEYS（080 の区画）にある。主なもの：位置の入力 `location.current`、`location.center`、`location.map.label`、`location.point.{unset,checking,placed}`、`location.abroad-note`、`location.owner-note`、`location.place.municipality`、`location.star-chart-link`、誤り `location.error.{point-required,out-of-range,far-from-land,precision-invalid,geolocation-failed}`、503 の `error.unavailable`、地図 `map.describe.{exact,fuzzed-1km,municipality,prefecture,country,owner}`（引数は `{region}` と `{precision}`）、`map.caption`、`map.unavailable`、`map.attribution-list`、天気 `weather.{pending,unavailable,credit,label,observed-at,temperature,humidity,wind}`、`weather.condition.*`、出典 `attribution.map.*`（`dataset-version` は n03Version、n03BaseDate、naturalEarthVersion）と `attribution.weather.*`、プライバシー `privacy.location.body`、`privacy.sharing.body`。既存のまま使うもの：見出し `screen.post-detail.location`、折りたたみ `location.summary`＋`location.label`、チェックボックス `screen.post-edit.location-on`／`location-hint`、出没 `astro.riseset.*`、`almanac.riseset-none`。精度の段階名は要件 2.1 に合わせて「正確な地点」／「Exact spot」に直した（060 の SettingsForm.test.tsx の期待も直した）。privacy.sharing.body は提供元の名前を固定で書いているので、提供元を替えるときは文面も直す
+- 1.4：依存は leaflet 1.9.4、@types/leaflet 1.9.23（web）、geo-tz 8.1.11（api）。API の env：`WEATHER_PROVIDER`（スキーマの既定は open-meteo、`.env.example` は fixed）、`WEATHER_API_URL`／`WEATHER_HISTORY_API_URL`（Open-Meteo の既定）、`WEATHER_API_KEY`（なければ null）、`LOCATION_FUZZ_SECRET`（必須、32 文字以上）。fixed と production は起動を拒む。Web の env の `MAP_*` はサーバの側だけで読む（NEXT_PUBLIC_ にしない。地図の設定は props で渡す）。手元の `.env` に `LOCATION_FUZZ_SECRET` がないと api が起動しない（`.env.example` の区画を写す）

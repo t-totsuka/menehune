@@ -11,6 +11,7 @@ const VALID = {
   BETTER_AUTH_SECRET: 'local-dev-secret-0123456789abcdef',
   GOOGLE_CLIENT_ID: 'local-client-id',
   GOOGLE_CLIENT_SECRET: 'local-client-secret',
+  LOCATION_FUZZ_SECRET: 'local-location-fuzz-secret-0123456789',
 };
 
 /** 誤りの変数の名前の一覧（path の先頭） */
@@ -143,6 +144,62 @@ describe('apiEnvSchema', () => {
     ])('%sときにテスト専用のログインを有効にすると、AUTH_TEST_LOGIN の名前で止まる（開発とテストのときだけ許す）', (_label, nodeEnv) => {
       expect(failedVariables({ ...VALID, NODE_ENV: nodeEnv, AUTH_TEST_LOGIN: 'enabled' })).toEqual(['AUTH_TEST_LOGIN']);
       expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: nodeEnv }).success).toBe(true);
+    });
+  });
+
+  describe('位置と天気の変数 (11.3)', () => {
+    it('既定では Open-Meteo の予報と過去の接続先を使い、API キーはない', () => {
+      const env = apiEnvSchema.parse(VALID);
+      expect(env.WEATHER_PROVIDER).toBe('open-meteo');
+      expect(env.WEATHER_API_URL).toBe('https://api.open-meteo.com/v1/forecast');
+      expect(env.WEATHER_HISTORY_API_URL).toBe('https://historical-forecast-api.open-meteo.com/v1/forecast');
+      expect(env.WEATHER_API_KEY).toBeNull();
+      expect(env.LOCATION_FUZZ_SECRET).toBe(VALID.LOCATION_FUZZ_SECRET);
+    });
+
+    it('提供元、接続先、API キーを設定で替えられる', () => {
+      const env = apiEnvSchema.parse({
+        ...VALID,
+        WEATHER_PROVIDER: 'fixed',
+        WEATHER_API_URL: 'https://customer-api.open-meteo.com/v1/forecast',
+        WEATHER_HISTORY_API_URL: 'https://customer-historical-forecast-api.open-meteo.com/v1/forecast',
+        WEATHER_API_KEY: 'k3y',
+      });
+      expect(env).toMatchObject({
+        WEATHER_PROVIDER: 'fixed',
+        WEATHER_API_URL: 'https://customer-api.open-meteo.com/v1/forecast',
+        WEATHER_HISTORY_API_URL: 'https://customer-historical-forecast-api.open-meteo.com/v1/forecast',
+        WEATHER_API_KEY: 'k3y',
+      });
+    });
+
+    it.each([
+      ['WEATHER_PROVIDER', 'openmeteo'],
+      ['WEATHER_API_URL', 'not-a-url'],
+      ['WEATHER_API_URL', 'ftp://api.open-meteo.com/v1/forecast'],
+      ['WEATHER_HISTORY_API_URL', 'not-a-url'],
+    ])('%s が誤り（%s）だと、その変数の名前で止まる', (name, value) => {
+      expect(failedVariables({ ...VALID, [name]: value })).toEqual([name]);
+    });
+
+    it('LOCATION_FUZZ_SECRET がないか 32 文字より短いと止まり、値を出さない', () => {
+      expect(failedVariables({ ...VALID, LOCATION_FUZZ_SECRET: undefined })).toEqual(['LOCATION_FUZZ_SECRET']);
+      const secret = 'fuzz-s3cret-value-32-characters!';
+      expect(secret.length).toBe(32);
+      expect(failedVariables({ ...VALID, LOCATION_FUZZ_SECRET: secret.slice(1) })).toEqual(['LOCATION_FUZZ_SECRET']);
+      expect(messages({ ...VALID, LOCATION_FUZZ_SECRET: secret.slice(1) })).not.toContain(secret.slice(1));
+      expect(apiEnvSchema.safeParse({ ...VALID, LOCATION_FUZZ_SECRET: secret }).success).toBe(true);
+    });
+
+    it('本番（NODE_ENV=production）で固定の値の提供元を選ぶと、WEATHER_PROVIDER の名前で止まる', () => {
+      expect(failedVariables({ ...VALID, NODE_ENV: 'production', WEATHER_PROVIDER: 'fixed' })).toEqual(['WEATHER_PROVIDER']);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'production', WEATHER_PROVIDER: 'open-meteo' }).success).toBe(true);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'development', WEATHER_PROVIDER: 'fixed' }).success).toBe(true);
+      expect(apiEnvSchema.safeParse({ ...VALID, NODE_ENV: 'test', WEATHER_PROVIDER: 'fixed' }).success).toBe(true);
+      // ほかの変数の誤りがあっても、この誤りも出す
+      expect(
+        failedVariables({ ...VALID, NODE_ENV: 'production', WEATHER_PROVIDER: 'fixed', LOCATION_FUZZ_SECRET: undefined }).sort(),
+      ).toEqual(['LOCATION_FUZZ_SECRET', 'WEATHER_PROVIDER']);
     });
   });
 });

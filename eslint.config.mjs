@@ -12,10 +12,12 @@
 //                                       modules or globals, because the web app bundles it (050 design.md;
 //                                       scripts/ and tests may use Node)
 //   apps/api                         -> shared, db, i18n (runtime too: negotiateLocale, isLocale,
-//                                       loadMessages; 060 design.md), astro-core, almanac-core
+//                                       loadMessages; 060 design.md), astro-core, almanac-core; never leaflet
+//                                       (the map runs in the browser only; 080 design.md)
 //   apps/web                         -> shared, i18n, design-tokens, star-catalog, astro-core/contract and
 //                                       almanac-core/contract only (not the computing entries; the almanac
-//                                       and the sky come from the API), api (`import type` of the app only)
+//                                       and the sky come from the API), api (`import type` of the app only);
+//                                       never geo-tz (time zones come from the API; 080 design.md)
 //   packages/* never import apps/*; apps/api never imports apps/web.
 import { builtinModules } from 'node:module';
 import js from '@eslint/js';
@@ -113,7 +115,7 @@ export default defineConfig(
   {
     files: ['apps/api/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ group: ['**/apps/web/**', '../../web/**', '../web/**', '@menehune/web', '@menehune/web/*'], message: 'apps/api must not depend on apps/web.' }, { group: ['@menehune/design-tokens', '@menehune/design-tokens/*'], message: 'apps/api must not depend on design tokens (UI only).' }] }],
+      'no-restricted-imports': ['error', { patterns: [{ group: ['**/apps/web/**', '../../web/**', '../web/**', '@menehune/web', '@menehune/web/*'], message: 'apps/api must not depend on apps/web.' }, { group: ['@menehune/design-tokens', '@menehune/design-tokens/*'], message: 'apps/api must not depend on design tokens (UI only).' }, { group: ['leaflet', 'leaflet/*'], message: 'apps/api must not depend on leaflet (the map runs in the browser only).' }] }],
     },
   },
   {
@@ -130,6 +132,7 @@ export default defineConfig(
             { group: ['@menehune/db', '@menehune/db/*', '**/apps/api/**', '**/api/src/**'], message: 'apps/web must not depend on the DB or on API sources; use the typed client.' },
             { group: ['@menehune/astro-core/*', '!@menehune/astro-core/contract', '**/packages/astro-core/**', '**/astro-core/src/**'], message: WEB_ASTRO_MESSAGE },
             { group: ['@menehune/almanac-core/*', '!@menehune/almanac-core/contract', '**/packages/almanac-core/**', '**/almanac-core/src/**'], message: WEB_ALMANAC_MESSAGE },
+            { group: ['geo-tz', 'geo-tz/*'], message: 'apps/web must not depend on geo-tz; get the time zone from the API.' },
           ],
         },
       ],
