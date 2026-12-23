@@ -238,7 +238,7 @@
   - _Depends: 6.2_
   - _Requirements: 7.4, 7.5, 7.7, 7.8, 7.9, 9.1, 9.2, 9.3_
 
-- [ ] 7.3 「場所と空のようす」の節を作る
+- [x] 7.3 「場所と空のようす」の節を作る
   - 見出し、地図、「{地名}（{公開精度}）」の説明、本人には「ほかの人には {地名}（{公開精度}）として表示されています」を出す
   - 「国」以外では、公開位置の点で対象日の日月の出没を読み、4 つの時刻と照合の範囲の注記を出す。国外では時刻帯のずれを添える。読めなければ天文現象の読み込みの誤りを節の中に出し、ほかは出す
   - 「国」以外では天気と「この場所の星図を見る」の導線（日の入りの 1 時間後、または 21 時、地名は 40 文字まで）を出し、「国」では出没、天気、星図の導線を出さない
@@ -303,3 +303,4 @@
 - 5.3：`startLocationRuntime`、`createWeatherProviderFromEnv`、`checkGeoDatasets`（apps/api/src/locations/runtime.ts）。server.ts は runtime の `locations` と `weatherJob` を createApp に渡し、runtime 全体を createShutdown の `maintenance` に渡す（天気と定期的な処理の両方のタイマーを止める）。起動時の確かめは geo_datasets の記録だけ（空の区域の表は 503 の経路）。kick は窓口（5.2）から `deps.weatherJob.kick()` で呼ぶ
 - 6.3：`LeafletMap`（mode は public / owner / picker）と `map-view.ts`（React に依存しない Leaflet の組み立て）、`mapSubjectOf(location)`（map-subject.ts、'use client' なしでサーバからも呼べる）、`fetchAreaShape`（素の fetch）。Leaflet は useEffect の動的な import で読む（design を改訂）。拡大と縮小の名前は辞書の map.zoom-in / map.zoom-out。表示の地図はキーボードとホイールでの拡大を止め、入力の地図だけ動かせる。7.1 への申し送り：preview が国外と返したら、picker に `domestic` を渡して `maxZoomAbroad` にする（MapController に setDomestic を足し、map.setMaxZoom とタイルの層の maxZoom を替える。作り直さない）。next build と実際のブラウザでの leaflet.css・png の import・:global の CSS は 8.x の E2E で確かめる
 - 5.2：投稿の本文の `location` は `locationInputSchema.nullable().optional()`。prepare は 070 の検査より前（意味の誤りは fields.location だけ、形の誤りはほかの欄と一緒に返す。PUT では所有者の確かめより前なので他人の投稿でも 400/503 になりうる）。kick は位置を書いたときだけ。詳細は visible のときだけ `location: PostLocationView | null` のキーを置き、ほかの状態ではキーなし。一覧の各項目は `place: PlaceName | null`（自分の投稿の削除済みは null）。web の 070 のテストの fixture に place / location を足した（本番コードは 7.4）
+- 7.3：`PlaceAndSky`（async の Server の部品、props `{ location, targetDate, mapConfig }`、location は Web 側の同じ形の型 `PlaceAndSkyLocation`）。出没と星図は本人の表示でも公開位置の点だけから読む（own は owner の地図の印だけ）。見出しは h2（id は固定の `place-and-sky-heading`、1 ページに 1 つ）。7.4 では詳細の全幅の領域に渡すだけ。実際のブラウザでの描画は 8.x の E2E で確かめる
