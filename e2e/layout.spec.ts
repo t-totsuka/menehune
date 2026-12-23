@@ -233,9 +233,10 @@ async function mainHeadings(page: Page): Promise<string[]> {
     );
 }
 
-// プライバシーポリシーの章：本 spec が文面を入れた 4 章 (2.4) と、準備中のままの 3 章 (2.5)
-const PRIVACY_WITH_BODY = ['collected', 'purpose', 'retention', 'cookies'] as const;
-const PRIVACY_PENDING = ['location', 'sharing', 'contact'] as const;
+// プライバシーポリシーの章：本 spec が文面を入れた 4 章 (2.4) と、080 が文面を入れた位置情報と第三者への提供の 2 章
+// （080 の 12.3, 12.4）。お問い合わせの章だけ準備中のまま (2.5)
+const PRIVACY_WITH_BODY = ['collected', 'purpose', 'location', 'sharing', 'retention', 'cookies'] as const;
+const PRIVACY_PENDING = ['contact'] as const;
 
 async function expectPrivacyChapters(page: Page) {
   const main = page.locator('main#main-content');

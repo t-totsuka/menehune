@@ -255,7 +255,7 @@
   - _Depends: 5.2, 7.1, 7.3_
   - _Requirements: 1.1, 1.11, 2.2, 5.1, 5.2, 5.8, 9.1, 9.2, 9.3, 13.3_
 
-- [ ] 7.5 (P) 出典表示とプライバシーポリシーの節を本物の文面にする
+- [x] 7.5 (P) 出典表示とプライバシーポリシーの節を本物の文面にする
   - 出典表示の「地図」の節に、地理院タイル、国土数値情報、Natural Earth、timezone-boundary-builder の名前、提供元、ライセンス、リンクと、取り込んでいる区域のデータの版を出す。「天気」の節に Open-Meteo（CC BY 4.0）を出す
   - プライバシーポリシーの「位置情報の扱い」「第三者への提供」と、保存の期間の位置と天気の部分を、準備中から本物の文面にする
   - 完了状態：ページの部品のテストで、各節の項目と版、プライバシーポリシーの本文が日英で出ることを確かめる
@@ -297,3 +297,4 @@
 - 6.1：astronomy-events の入口が `RiseSetTimes`、`loadRiseSet`、`AccuracyNote`（と型 `RiseSetSource`、`RiseSetData` など）を書き出す。入口は next/headers に依存するので Client の部品から読まない。star-chart の入口は `starChartHref({ at, latitude, longitude, name })` だけで、名前は 40 コードポイントに切り、空なら name を付けない（PlaceAndSky で切らなくてもよい）。auth-users の入口が `PrecisionPicker`（`invalid`、`describedBy` で fieldset に aria-invalid と aria-describedby）を書き出す。features 間を index だけから読む決まりは eslint で強制していない
 - 6.2：features/post-location-weather の `loadMapConfig()`（サーバ専用、Client は `import type { MapConfig }` だけ）、`formatPlace(place, locale)`、`describeMap(location, locale, { owner? })`（本人は map.describe.owner を後ろに足す）、`starChartTime(riseSet | null, targetDate, timeZone)`（`loadRiseSet` の `result.ok ? result.data : null` をそのまま渡せる。出力は `starChartHref` の at の形）、`previewLocation(input, signal?)`（いまは素の fetch。5.1 のあとで型付きのクライアントに替える）
 - 4.3：`forPost(postId, isAuthor)` と `placesFor(ids)`（post-location-service.ts、型 `PostLocationView`、`OwnLocation` も同じファイル）。`own` は本人でなければキーを置かない（design を改訂。5.2 の zod は `.optional()`、Web は `own !== undefined` で本人の表示）。`domestic` は行から推し量る（design の「国内かどうかの推定」）。どちらも削除済みの投稿を除く。placesFor は空なら問い合わせない。表の検査に反する行では投げる（500）
+- 7.5：出典の地図の節（地理院タイル、国土数値情報 N03、Natural Earth、timezone-boundary-builder）と版の行（`versionNote`、GEO_DATASET_VERSIONS、基準日は ISO の書式）、天気の節（Open-Meteo）。プライバシーポリシーで準備中に残るのは「お問い合わせ」だけで、e2e/layout.spec.ts の期待もそれに合わせた（E2E は 8.2 で流す）。天気の使い回しの表（7 日）は個人と結び付かないのでポリシーに書かない

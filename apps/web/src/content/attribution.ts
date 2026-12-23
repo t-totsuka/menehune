@@ -6,7 +6,10 @@
 // 040 で暦の章に暦要項と暦象年表、祝日の章に内閣府の表と、それぞれの注記を足した（040 の design.md
 // 「AttributionSections」、040 の 10.3）。URL と利用条件は packages/almanac-core/fixtures/README.md と同じ。
 // 050 で星図の章に 6 件と注記を足した（050 の design.md「AttributionSections」、050 の 12.5）
-import type { MessageKey } from '@menehune/i18n';
+// 080 で地図の章に 4 件と区域のデータの版と注記を、天気の章に Open-Meteo と注記を足した（080 の 12.1, 12.2,
+// 11.2）。利用条件は 080 の research.md。区域のデータの版は @menehune/shared の GEO_DATASET_VERSIONS から読む
+import type { MessageArgs, MessageKey } from '@menehune/i18n';
+import { GEO_DATASET_VERSIONS } from '@menehune/shared';
 
 export interface AttributionEntry {
   nameKey: MessageKey;
@@ -23,6 +26,8 @@ export interface AttributionSection {
   headingKey: MessageKey;
   // 空なら PendingNote を出す
   entries: readonly AttributionEntry[];
+  // 項目のあとに出す、引数つきの 1 行（任意。080 の 11.2 で、取り込んでいる区域のデータの版を出すために足した）
+  versionNote?: { key: MessageKey; args: MessageArgs };
   // 章の末尾に出す注記（任意。030 の 9.5 で足した）
   noteKey?: MessageKey;
 }
@@ -137,6 +142,65 @@ export const ATTRIBUTION_SECTIONS: readonly AttributionSection[] = [
     // 天体の位置の計算、星座線、47 地点の加工、恒星の和名の表記
     noteKey: 'attribution.star-chart.note',
   },
-  { id: 'map', headingKey: 'screen.attribution.map', entries: [] },
-  { id: 'weather', headingKey: 'screen.attribution.weather', entries: [] },
+  {
+    id: 'map',
+    headingKey: 'screen.attribution.map',
+    // 080 の 12.1。地図の画像、市区町村と都道府県の区域、国の区域、国外の時刻帯
+    entries: [
+      // 標準地図。申請は要らず、「地理院タイル」と一覧のページへのリンクを表示する
+      {
+        nameKey: 'attribution.map.gsi.name',
+        providerKey: 'attribution.map.gsi.provider',
+        license: '公共データ利用規約 第1.0版',
+        url: 'https://maps.gsi.go.jp/development/ichiran.html',
+      },
+      // 行政区域データ。出典と加工した旨の表示を求める（加工の旨は注記に書く）。ページの URL は版ごと
+      {
+        nameKey: 'attribution.map.n03.name',
+        providerKey: 'attribution.map.n03.provider',
+        license: 'CC BY 4.0',
+        url: `https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-${GEO_DATASET_VERSIONS.n03.version}.html`,
+      },
+      // 国の境界（admin-0、日本の視点の版）
+      {
+        nameKey: 'attribution.map.natural-earth.name',
+        providerKey: 'attribution.map.natural-earth.provider',
+        license: 'Public domain',
+        url: 'https://www.naturalearthdata.com/',
+      },
+      // 国外の時刻帯の境界。geo-tz（MIT）が同梱するデータ
+      {
+        nameKey: 'attribution.map.timezone.name',
+        providerKey: 'attribution.map.timezone.provider',
+        license: 'ODbL 1.0',
+        url: 'https://github.com/evansiroky/timezone-boundary-builder',
+      },
+    ],
+    // 取り込んでいる区域のデータの版（11.2）。基準の日付は ISO の書式のまま出す
+    versionNote: {
+      key: 'attribution.map.dataset-version',
+      args: {
+        n03Version: GEO_DATASET_VERSIONS.n03.version,
+        n03BaseDate: GEO_DATASET_VERSIONS.n03.baseDate,
+        naturalEarthVersion: GEO_DATASET_VERSIONS.naturalEarth.version,
+      },
+    },
+    // 行政区域データの加工の旨、国と時刻帯のデータのライセンス、地理院タイルの小縮尺の追加の出典
+    noteKey: 'attribution.map.note',
+  },
+  {
+    id: 'weather',
+    headingKey: 'screen.attribution.weather',
+    // 080 の 12.2。非商用の無料枠は API キーなし
+    entries: [
+      {
+        nameKey: 'attribution.weather.open-meteo.name',
+        providerKey: 'attribution.weather.open-meteo.provider',
+        license: 'CC BY 4.0',
+        url: 'https://open-meteo.com/',
+      },
+    ],
+    // 公開位置のまわりの値を取り、丸める前の地点は送らないこと
+    noteKey: 'attribution.weather.note',
+  },
 ];

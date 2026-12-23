@@ -52,7 +52,7 @@
 | 項目 | 事実 | 出典 |
 |---|---|---|
 | 国土数値情報 N03 | 最新は N03-2026（基準日 2026-01-01）。全国の ZIP は約 766 MB（GML、Shapefile、GeoJSON）。JGD2011 の緯度経度。属性は N03_001 都道府県、N03_004 市区町村、N03_005 政令市の区、N03_007 団体コード。CC BY 4.0 で、出典と加工した旨の表示が要る。区域は海岸線までで、海は含まない | nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html、/ksj/other/agreement.html |
-| Natural Earth admin-0 | v5.1.1。1:10m は 4.7 MB。`NAME_JA`、`NAME_EN` がある。境界は実効支配が既定（北方領土はロシア側）。国ごとの視点の版がある。パブリックドメイン（規約の原文は未確認） | naturalearthdata.com |
+| Natural Earth admin-0 | v5.1.1（取り込みでは 5.1.2 を使う。GEO_DATASET_VERSIONS）。1:10m は 4.7 MB。`NAME_JA`、`NAME_EN` がある。境界は実効支配が既定（北方領土はロシア側）。国ごとの視点の版がある。パブリックドメイン（規約の原文は未確認） | naturalearthdata.com |
 | Open-Meteo | 天気の項目は `temperature_2m`、`relative_humidity_2m`、`wind_speed_10m`（`wind_speed_unit=ms`）、`weather_code`（WMO）。Forecast API の `past_days`（0〜92）と `start_hour`/`end_hour` で、直近の時刻を取れる。無料枠は非商用で、600/分、5,000/時、10,000/日、300,000/月。CC BY 4.0 で出典の表示が要る。有料版は `customer-api.open-meteo.com` と `apikey` だけが違う。日本は JMA MSM（約 5 km の格子） | open-meteo.com/en/docs、/en/terms、/en/pricing |
 | 地理院タイル | リアルタイムで読むなら申請は要らず、出典（「地理院タイル」とリンク）の表示だけでよい。標準地図は日本の周辺で z5〜18、全世界は z2〜8 だけ。z5〜8 を使うときは追加の出典（GEBCO など）が要る | maps.gsi.go.jp/development/ichiran.html |
 | Leaflet | 安定版は 1.9.4。2.0 はベータだけ（ESM のみ）。読み込みで `window` を参照するので、ブラウザだけで読む。CSS と目印の画像のパスに注意。キーボードの移動と拡大は既定で有効（未確認） | registry.npmjs.org/leaflet |
