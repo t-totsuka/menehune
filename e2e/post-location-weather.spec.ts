@@ -10,7 +10,7 @@ import { expect, test, type BrowserContext, type Locator, type Page } from '@pla
 import { loginAs } from './helpers/auth';
 import { msg } from './helpers/messages';
 import { blockExternalRequests } from './helpers/offline-map';
-import { pickEmptyDateNextYear } from './helpers/posts';
+import { createPostViaApi, E2E_GEO_POINTS, pickEmptyDateNextYear } from './helpers/posts';
 
 /** 辞書の文言の {name} などを埋める */
 function text(key: string, vars: Record<string, string | number> = {}): string {
@@ -33,8 +33,6 @@ function origin(): string {
   return new URL(value).origin;
 }
 
-/** fixture の南牧村（20305）の形の中ほどの地点（GEO_FIXTURE_POINTS.minamimaki の近く） */
-const MINAMIMAKI = { latitude: 35.95, longitude: 138.51 } as const;
 /** fixture の南牧村の形を囲む範囲（星図の地点が区域の代表点であることの粗い確かめ） */
 const MINAMIMAKI_BOUNDS = { south: 35.86, north: 36.03, west: 138.4, east: 138.62 } as const;
 /** fixture の区域の名前から組み立てた地名（place-format の日本語の形「{都道府県} {市区町村}」）と国名 */
@@ -100,6 +98,11 @@ function placeAndSky(page: Page): Locator {
   return page.getByRole('region', { name: msg('screen.post-detail.location'), exact: true });
 }
 
+/** 節の中の区域の塗りの形（map-view.ts が SVG の path に付ける目印） */
+function areaShapes(section: Locator): Locator {
+  return section.locator('path[data-map-shape="area"]');
+}
+
 /** 節の中の Leaflet の地点の印（公開の「正確な地点」と本人の地点の印だけが使う） */
 function markers(section: Locator): Locator {
   return section.locator('.leaflet-marker-icon');
@@ -133,16 +136,6 @@ async function expectSkyDetails(section: Locator): Promise<void> {
   await expect(weather).toContainText(text('weather.wind', { value: '2.4' }));
   await expect(weather.getByRole('link', { name: msg('weather.credit') })).toBeVisible();
   await expect(section.getByRole('link', { name: msg('location.star-chart-link'), exact: true })).toBeVisible();
-}
-
-/** 会員のブラウザのコンテキストで、位置つきの投稿を窓口から作る（画面の操作を確かめないテストの下ごしらえ） */
-async function createLocatedPost(context: BrowserContext, targetDate: string, body: string): Promise<string> {
-  const response = await context.request.post('/api/posts', {
-    headers: { origin: origin() },
-    data: { targetDate, body, guestVisible: true, location: { ...MINAMIMAKI, precision: 'municipality' } },
-  });
-  expect(response.status(), `create post failed: ${await response.text()}`).toBe(201);
-  return ((await response.json()) as { id: string }).id;
 }
 
 test.describe('投稿の位置と天気', () => {
@@ -199,6 +192,16 @@ test.describe('投稿の位置と天気', () => {
     await expect(author).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
     const postId = new URL(author.url()).pathname.split('/').pop() ?? '';
 
+    // トップと日の詳細のカードに地名の 1 行が出る (9.1)。トップは新しい順の上限の件数だけなので、ほかのテストが
+    // 並んで投稿して押し出される前に、投稿の直後に確かめる
+    await author.goto('/');
+    const topCard = author.locator('main article').filter({ has: author.locator(`a[href="/posts/${postId}"]`) });
+    await expect(topCard.getByText(PLACE, { exact: true })).toBeVisible();
+    await author.goto(`/calendar/${date}`);
+    const dayCard = author.locator('main article').filter({ has: author.locator(`a[href="/posts/${postId}"]`) });
+    await expect(dayCard.getByText(PLACE, { exact: true })).toBeVisible();
+    await author.goto(`/posts/${postId}`);
+
     // 本人の詳細：節、地名、出没、天気（取得済みになるまで読み直す）、星図の導線、本人への注記と地点の印 (4.5, 5.1, 5.2, 6.1, 7.1, 8.1)
     await waitForWeather(author);
     const own = placeAndSky(author);
@@ -207,7 +210,7 @@ test.describe('投稿の位置と天気', () => {
       text('location.owner-note', { place: PLACE, precision: msg('location.precision.municipality') }),
     );
     // 区域の形を塗り、本人だけに地点の印を出す（地図が描けたら説明文は読み上げだけに残る）
-    await expect(own.locator('path[class*="area"]')).toHaveCount(1);
+    await expect(areaShapes(own)).toHaveCount(1);
     await expect(markers(own)).toHaveCount(1);
 
     // 未ログイン：同じ公開の表示で、本人への注記と地点の印がない (4.6, 5.3)
@@ -219,19 +222,10 @@ test.describe('投稿の位置と天気', () => {
     await expect(guest).not.toContainText(
       text('location.owner-note', { place: PLACE, precision: msg('location.precision.municipality') }),
     );
-    await expect(guest.locator('path[class*="area"]')).toHaveCount(1);
+    await expect(areaShapes(guest)).toHaveCount(1);
     await expect(markers(guest)).toHaveCount(0);
 
-    // トップと日の詳細のカードに地名の 1 行が出る (9.1)
-    await page.goto('/');
-    const topCard = page.locator('main article').filter({ has: page.locator(`a[href="/posts/${postId}"]`) });
-    await expect(topCard.getByText(PLACE, { exact: true })).toBeVisible();
-    await page.goto(`/calendar/${date}`);
-    const dayCard = page.locator('main article').filter({ has: page.locator(`a[href="/posts/${postId}"]`) });
-    await expect(dayCard.getByText(PLACE, { exact: true })).toBeVisible();
-
     // 星図の導線で、公開位置の点（区域の代表点）と対象日の夜の日時の入った星図が開く (8.1, 8.2)
-    await page.goto(`/posts/${postId}`);
     const link = placeAndSky(page).getByRole('link', { name: msg('location.star-chart-link'), exact: true });
     const href = new URL((await link.getAttribute('href')) ?? '', origin());
     const at = href.searchParams.get('at') ?? '';
@@ -265,7 +259,12 @@ test.describe('投稿の位置と天気', () => {
     const author = await member.newPage();
     const problems = watchConsole(author);
     const date = await pickEmptyDateNextYear(member);
-    const postId = await createLocatedPost(member, date, `精度を変える投稿 ${date}`);
+    const postId = await createPostViaApi(member, {
+      targetDate: date,
+      body: `精度を変える投稿 ${date}`,
+      guestVisible: true,
+      location: { ...E2E_GEO_POINTS.minamimaki, precision: 'municipality' },
+    });
 
     await author.goto(`/posts/${postId}`);
     await expect(placeAndSky(author).getByRole('link', { name: msg('location.star-chart-link'), exact: true })).toBeVisible();
@@ -295,6 +294,7 @@ test.describe('投稿の位置と天気', () => {
     await expect(markers(section)).toHaveCount(1);
 
     // 未ログインでも同じく出さず、地点の印もない (4.6)
+    const guestProblems = watchConsole(page);
     await blockExternalRequests(context);
     await page.goto(`/posts/${postId}`);
     const guest = placeAndSky(page);
@@ -315,5 +315,6 @@ test.describe('投稿の位置と天気', () => {
     await expect(placeAndSky(page)).toHaveCount(0);
 
     expect(problems).toEqual([]);
+    expect(guestProblems).toEqual([]);
   });
 });

@@ -12,7 +12,7 @@
 // 失敗しても投稿の保存には関わらない（7.6）。提供元は投げない（11.5）が、DB の失敗は logger.error に出し、
 // 投げずに次の回にやり直す（runOnce も投げない）。
 // ログには件数と誤りだけを出し、座標を出さない（DB の誤りは引数の値を落として出す）。
-// 前の回が終わっていなければ重ねて動かさない（070 の MaintenanceJob と同じ形）。API は 1 台だけで動かす前提
+// 前の回が終わっていなければ重ねて動かさず、その間の要求は終わったあとの 1 回にまとめる。API は 1 台だけで動かす前提
 import {
   and,
   asc,
@@ -42,9 +42,11 @@ const BATCH_SIZE = 20;
 const RETRY_DELAYS_MINUTES = [2, 5, 10, 30, 60] as const;
 
 export interface WeatherJob {
-  /** 保存のあとに呼ぶ。動いていれば何もしない（待たない） */
+  /** 保存のあとに呼ぶ（待たない）。動いていれば、終わったあとにもう 1 回だけ動かす（runOnce と同じ） */
   kick(): void;
+  /** 1 回動かす。動いていれば、終わったあとの 1 回（何回呼んでも 1 回にまとめる）の終わりを待つ。投げない */
   runOnce(): Promise<void>;
+  /** タイマーを止め、まとめて待っている次の回を取り消す（動いている回は最後まで動く） */
   stop(): void;
 }
 
@@ -214,10 +216,12 @@ export function startWeatherJob(deps: { db: Db; provider: WeatherProvider; logge
   const { db, provider, logger } = deps;
   const now = deps.now ?? (() => new Date());
   let running: Promise<void> | null = null;
+  // 動いている間に来た要求（kick と runOnce）をまとめた、次の 1 回。今の回が終わったら動く
+  let queued: Promise<void> | null = null;
+  let stopped = false;
   let interval: ReturnType<typeof setInterval> | null = null;
 
-  const runOnce = (): Promise<void> => {
-    if (running) return running;
+  const start = (): Promise<void> => {
     running = (async () => {
       try {
         const counts = await runBatch(db, provider, now());
@@ -229,6 +233,20 @@ export function startWeatherJob(deps: { db: Db; provider: WeatherProvider; logge
       }
     })();
     return running;
+  };
+
+  // 動いている回が選んだあとに入った行を次の 5 分ごとの回まで待たせないよう、動いている間の要求は捨てずに、
+  // 終わったあとにもう 1 回だけ動かす（何回来ても 1 回にまとめる。重ねて動かさない）。
+  // まとめた回を待っている間は、今の回が終わってもすぐには動かさない（まとめた回と重ねないため）
+  const runOnce = (): Promise<void> => {
+    if (queued) return queued;
+    if (!running) return start();
+    queued = running.then(() => {
+      queued = null;
+      // stop のあとは、待っていた回を動かさない
+      return stopped ? undefined : start();
+    });
+    return queued;
   };
 
   // 処理の終わりを待たせないよう unref する（テストと、SIGTERM のあとの終了のため）
@@ -245,6 +263,7 @@ export function startWeatherJob(deps: { db: Db; provider: WeatherProvider; logge
     },
     runOnce,
     stop() {
+      stopped = true;
       clearTimeout(first);
       if (interval) clearInterval(interval);
       interval = null;

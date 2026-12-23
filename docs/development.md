@@ -352,6 +352,7 @@ docker compose run --rm --no-deps deps pnpm add <パッケージ>@<版> --filter
 | `docker compose up` でポートの衝突 | `.env` の `DB_HOST_PORT`、`API_HOST_PORT`、`WEB_HOST_PORT` を空いている番号に変える |
 | `migrate` が `migration failed: {tag}` で止まる | その変更の SQL を直す。適用済みの変更のファイルを書き換えた場合は checksum が合わないので、元に戻して新しい変更を足す |
 | E2E で、ブラウザの実行ファイルが見つからない | `@playwright/test` の版と、`compose.yaml` の `e2e` のイメージの版がずれている |
+| E2E の位置と天気（`e2e/post-location-weather.spec.ts`、はみ出しの検査の位置つきの投稿）で、天気が「取得中」のまま、または区域の形や地名が出ない | 天気は固定の値の提供元、区域は fixture に頼る。`.env` を `WEATHER_PROVIDER=fixed` と `GEO_FIXTURE=enabled` にして `docker compose up -d`（区域の表が空なら `migrate` が fixture を入れる） |
 | `EACCES`（権限のエラー）で `node_modules`、`.next`、`test-results/` に書けない | ホストの利用者の uid が 1000 でない（「必要なもの」）。`id -u` を確かめ、uid 1000 の利用者で作業するか、そのファイルの持ち主を直す |
 | `api` の起動が `missing environment variable: …` で止まる | `.env` にその変数がない（「既存の `.env` を直す」）。`.env.example` と見比べて足し、`docker compose up -d` |
 | Web の起動が `API_INTERNAL_URL` の検証で止まる | `.env` に `API_INTERNAL_URL` がない。`.env.example` と見比べる |

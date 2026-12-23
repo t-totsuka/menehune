@@ -220,6 +220,16 @@ describe('LeafletMap（公開の表示）', () => {
     expect(layersOf('geojson')[0]?.data).toEqual(SHAPE);
     expect(map().fitted).toEqual({ bounds: { boundsOf: SHAPE }, options: { maxZoom: 18 } });
     expect(layersOf('marker')).toHaveLength(0);
+    // 塗りの形（SVG の path）に、見た目のクラスとは別の目印 data-map-shape="area" を付ける（E2E が形を見分ける）
+    const onEachFeature = layersOf('geojson')[0]?.options['onEachFeature'] as
+      | ((feature: unknown, layer: { on(name: string, fn: () => void): unknown; getElement(): Element | undefined }) => void)
+      | undefined;
+    expect(onEachFeature).toBeTypeOf('function');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const handlers: Record<string, () => void> = {};
+    onEachFeature?.(SHAPE, { on: (name, fn) => (handlers[name] = fn), getElement: () => path });
+    handlers['add']?.();
+    expect(path.getAttribute('data-map-shape')).toBe('area');
     // 形が出たら、説明文は読み上げだけに残す
     expect(descriptionOf()).toHaveProperty('className', expect.stringContaining('visually-hidden'));
   });

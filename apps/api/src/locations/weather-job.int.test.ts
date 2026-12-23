@@ -332,7 +332,7 @@ describe('WeatherJob.runOnce', () => {
     expect(logger.info).toHaveBeenCalledWith('weather done', { fetched: 1, cached: 0, failed: 1, expired: 0 });
   });
 
-  it('動いている間の kick と runOnce は重ねて動かさず、動いている回を待つ', async () => {
+  it('動いている間の kick と runOnce は重ねて動かさず、終わったあとの 1 回にまとめる', async () => {
     const postId = await seed();
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -346,14 +346,18 @@ describe('WeatherJob.runOnce', () => {
     const first = job.runOnce();
     job.kick();
     const second = job.runOnce();
-    expect(second).toBe(first);
+    expect(second).not.toBe(first);
+    expect(job.runOnce()).toBe(second);
     await vi.waitFor(() => expect(provider.fetchHour).toHaveBeenCalledTimes(1));
     release();
     await first;
+    await second;
     job.stop();
 
+    // あとの回は、写し終えた行を選ばない
     expect(provider.fetchHour).toHaveBeenCalledTimes(1);
-    expect(logger.info).toHaveBeenCalledTimes(1);
+    expect(logger.info).toHaveBeenCalledTimes(2);
+    expect(logger.info).toHaveBeenLastCalledWith('weather done', { fetched: 0, cached: 0, failed: 0, expired: 0 });
     expect((await weatherOf(postId)).status).toBe('available');
   });
 });

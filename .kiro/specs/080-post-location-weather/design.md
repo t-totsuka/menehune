@@ -624,7 +624,7 @@ export function startWeatherJob(deps: { db: Db; provider: WeatherProvider; logge
 ```
 
 ##### Batch / Job Contract
-- **Trigger**：起動の 1 分後と、その後 5 分ごと。保存のあとの `kick`。タイマーは `unref`。重ねて動かさない（070 の MaintenanceJob と同じ形）
+- **Trigger**：起動の 1 分後と、その後 5 分ごと。保存のあとの `kick`。タイマーは `unref`。重ねて動かさない。動いている間に来た要求（`kick`、`runOnce`、タイマー）は捨てずに、終わったあとの 1 回だけにまとめる（070 の MaintenanceJob とはここが違う）。その間の `runOnce` はまとめた回の終わりで解ける。`stop` は待っている回を取り消す（動いている回は最後まで動く）
 - **1 回の処理**：
   1. `requested_at + 24 時間 <= now` の `pending` を `unavailable` にする（7.8）
   2. `next_attempt_at <= now` の `pending` を、`undeletedPostsCondition()` の投稿だけ、古い順に 20 件まで選ぶ（10.3）

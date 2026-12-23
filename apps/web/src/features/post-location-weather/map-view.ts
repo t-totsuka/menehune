@@ -12,7 +12,7 @@
 //   出せないとしたあとに画像が読めたら（地図を動かした、通信が戻った）、どの使い方でも地図に戻す
 // 色は Leaflet の既定の値ではなく、className で部品の CSS（トークン）から付ける
 import type { LatLon } from '@menehune/shared';
-import type { LatLngExpression, Map as LeafletMapInstance, Marker } from 'leaflet';
+import type { LatLngExpression, Map as LeafletMapInstance, Marker, Path } from 'leaflet';
 import type { GeoJsonMultiPolygon } from './area-shape';
 import type { LeafletModule } from './leaflet-setup';
 import type { MapConfig } from './map-config';
@@ -26,6 +26,8 @@ export const CIRCLE_ZOOM = 14;
 const JAPAN_VIEW = { center: { latitude: 36.2, longitude: 138.25 }, zoom: 5 } as const;
 /** 国外の区域の形を読む前の初めの表示（世界の全体） */
 const WORLD_VIEW = { center: { latitude: 20, longitude: 0 }, zoom: 2 } as const;
+/** 区域の塗りの形（SVG の path）に付ける目印の属性（値は area）。E2E が形を見分ける */
+export const AREA_SHAPE_ATTRIBUTE = 'data-map-shape';
 /** 入力の地点の小数の桁数（位置の入力は小数 6 桁まで） */
 const PICK_DECIMALS = 6;
 
@@ -156,7 +158,15 @@ export function createMapView(L: LeafletModule, container: HTMLElement, options:
             report();
             return;
           }
-          const layer = L.geoJSON(geometry, { style: () => ({ className: options.classNames.area }), interactive: false }).addTo(map);
+          const layer = L.geoJSON(geometry, {
+            style: () => ({ className: options.classNames.area }),
+            interactive: false,
+            // 塗りの形（SVG の path）に、見た目のクラス（CSS Modules の名前は変わりうる）とは別の目印を付ける。
+            // path は地図に足したときにできるので、足すたびに付ける
+            onEachFeature: (_feature, shapeLayer) => {
+              shapeLayer.on('add', () => (shapeLayer as Path).getElement()?.setAttribute(AREA_SHAPE_ATTRIBUTE, 'area'));
+            },
+          }).addTo(map);
           map.fitBounds(layer.getBounds(), { maxZoom });
           shape = 'ready';
           report();

@@ -263,7 +263,7 @@
   - _Depends: 1.1, 1.3_
   - _Requirements: 11.2, 12.1, 12.2, 12.3, 12.4, 12.5_
 
-- [ ] 8. 検証：E2E と、全体の検査
+- [x] 8. 検証：E2E と、全体の検査
 - [x] 8.1 位置と天気の E2E を作る
   - 地図の画像の要求を 1 px の画像で返す支えを作る。天気は固定の値の提供元、区域は fixture を使う
   - 会員が地図の中心のボタンで地点を置き「市区町村」で投稿し、詳細で地名、出没、天気、星図の導線を見る。未ログインでも同じ公開の表示で、地点の印がない
@@ -273,7 +273,7 @@
   - 完了状態：Compose の中の Playwright で新しい E2E がすべて通る
   - _Requirements: 1.3, 1.7, 1.10, 2.6, 4.5, 4.6, 5.1, 5.2, 5.3, 6.1, 6.2, 7.1, 7.3, 8.1, 8.2, 8.4, 9.1_
 
-- [ ] 8.2 既存の E2E を合わせ、全体の検査を通す
+- [x] 8.2 既存の E2E を合わせ、全体の検査を通す
   - E2E の投稿の支えに、位置つきの投稿を作る手段を足す
   - はみ出しの検査に、位置つきの投稿の詳細（本人と未ログイン）と、位置をオンにした作成の画面を足し、360〜1920px、日英、ライトとダークで確かめる
   - 完了状態：`pnpm typecheck`、`pnpm lint`、`pnpm test`、結合テスト、E2E のすべてが通る
@@ -307,3 +307,4 @@
 - 7.1：`LocationField`（props value / onChange / error / idPrefix / mapConfig。チェックボックスの id は idPrefix、欄の誤りの id は `{idPrefix}-error`）、`PrecisionField`、`initialLocationValue` と `toLocationInput`（location-form-value.ts）。現在地は位置の入力のスキーマに合わせて小数 6 桁に丸める（design の「丸めない」は公開精度に合わせて粗くしない意味）。確かめは 400 ms 待ってから、前を中断。陸から遠い誤りは保存前は欄の中だけ（role=alert）、保存時の 400 は 7.4 で要約に並べる。preview が国外なら picker に domestic=false（setDomestic）。index.ts は 7.4 で作る
 - 7.4：features/post-location-weather/index.ts は Client でも読めるもの（LocationField、PlaceLine、initialLocationValue、toLocationInput と型）だけ。PlaceAndSky と loadMapConfig はサーバ専用なので app/ のページがファイルから直接読む。070 の PostForm・PostCard・MyPostList は 080 の index を読み（逆向きは禁止）、PostDetailView は `afterColumns`（visible のときだけ、2 列の下の全幅）。PostForm は常に location を送る（オフなら null）。編集のページは getMember の失敗で共有の既定の精度にする。client の bundle の大きさは 8.x の next build で確かめる
 - 8.1：e2e/post-location-weather.spec.ts（2 本）と e2e/helpers/offline-map.ts（`blockExternalRequests`：別の origin の画像は 1 px の PNG、ほかは止める）。天気と区域は .env の `WEATHER_PROVIDER=fixed` と `GEO_FIXTURE=enabled` に頼る（ほかの E2E 用の設定と同じ扱い）。キーボードの操作は Leaflet のアニメーションの終わりを待つ（waitForMapToSettle）。fixture では入力の地図の初めの中心が国外の JP になる（fixture だけのこと）。実際のブラウザ（next dev）で leaflet.css、目印の png、:global の CSS は動いた。next build は 8.2 で確かめる
+- 8.2：E2E の `createPostViaApi` に `location`（`E2E_GEO_POINTS.minamimaki`）、overflow.spec.ts に位置つきの詳細（本人と未ログイン）と位置をオンにした作成の画面。区域の形の path に `data-map-shape="area"`。天気の処理は動いている間の要求を後の 1 回にまとめる（design を改訂）。next build は apps/web/.next に tmpfs を重ねて確かめた（Leaflet 本体は別の chunk で gzip 43.6 KB）。全体の pnpm test では既知の perf 8.5 の 2 件が負荷で落ち、単独では通る

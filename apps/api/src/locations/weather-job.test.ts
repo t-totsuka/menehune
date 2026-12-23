@@ -1,5 +1,6 @@
 // 天気の取得とやり直しの処理（design.md「WeatherJob」）のタイマーと間隔を、DB なしで確かめる。
 // 起動の 1 分後に 1 回目、その後 5 分ごとに動き、stop で止まること、kick で動くこと、
+// 動いている間の kick と runOnce は、終わったあとに 1 回だけまとめて動かし直すこと（stop で取り消す）、
 // 失敗が投げずに weather failed のログになること（DB の誤りは引数を落とす）、やり直しの間隔の表（7.7）を確かめる
 import type { Db } from '@menehune/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +21,45 @@ const failingDb = new Proxy(
     },
   },
 ) as Db;
+
+/**
+ * 1 回の実行の始まり（期限切れの pending を unavailable にする update）を止めておける DB。
+ * update を呼んだ回数で実行の回数を数え、releaseNext で止めている実行を 1 つ進める（どの問い合わせも 0 行を返す）
+ */
+function controllableDb() {
+  const held: Array<() => void> = [];
+  let started = 0;
+  const chain = (gated: boolean): unknown =>
+    new Proxy(() => undefined, {
+      get(_target, prop) {
+        if (prop === 'then') {
+          return (resolve: (rows: unknown[]) => void) => {
+            if (gated) held.push(() => resolve([]));
+            else resolve([]);
+          };
+        }
+        return () => chain(gated);
+      },
+    });
+  const db = new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        if (prop === 'update') started += 1;
+        return () => chain(prop === 'update');
+      },
+    },
+  ) as Db;
+  return {
+    db,
+    started: () => started,
+    releaseNext: () => {
+      const next = held.shift();
+      if (!next) throw new Error('no run is held');
+      next();
+    },
+  };
+}
 
 describe('retryDelayMinutes', () => {
   it('失敗の回数に応じて 2、5、10、30、60 分、その後 60 分ごと', () => {
@@ -94,5 +134,76 @@ describe('startWeatherJob のタイマー', () => {
     await expect(job.runOnce()).resolves.toBeUndefined();
     expect(logger.error).toHaveBeenCalledTimes(2);
     job.stop();
+  });
+
+  it('動いている間の kick と runOnce は、終わったあとに 1 回だけまとめて動かし直す', async () => {
+    const control = controllableDb();
+    const logger = fakeLogger();
+    const job = startWeatherJob({ db: control.db, provider: createFixedWeatherProvider(), logger });
+    const first = job.runOnce();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(control.started()).toBe(1);
+    // 動いている間の要求は重ねて動かさず、何回呼んでも次の 1 回にまとめる
+    job.kick();
+    job.kick();
+    const queued = job.runOnce();
+    expect(job.runOnce()).toBe(queued);
+    expect(queued).not.toBe(first);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(control.started()).toBe(1);
+
+    control.releaseNext();
+    await first;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(control.started()).toBe(2);
+    expect(logger.info).toHaveBeenCalledTimes(1);
+
+    // まとめた要求の promise は、あとの回が終わってから解ける
+    let settled = false;
+    void queued.then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    control.releaseNext();
+    await queued;
+    expect(logger.info).toHaveBeenCalledTimes(2);
+    expect(logger.info).toHaveBeenLastCalledWith('weather done', { fetched: 0, cached: 0, failed: 0, expired: 0 });
+
+    // あとの回の間に要求がなければ、それ以上は動かない
+    await vi.advanceTimersByTimeAsync(0);
+    expect(control.started()).toBe(2);
+    job.stop();
+  });
+
+  it('動いていないときの kick は、すぐに 1 回だけ動かす（あとの回を残さない）', async () => {
+    const control = controllableDb();
+    const logger = fakeLogger();
+    const job = startWeatherJob({ db: control.db, provider: createFixedWeatherProvider(), logger });
+    job.kick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(control.started()).toBe(1);
+    control.releaseNext();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(logger.info).toHaveBeenCalledTimes(1);
+    expect(control.started()).toBe(1);
+    job.stop();
+  });
+
+  it('stop は、まとめて待っている次の回を取り消す', async () => {
+    const control = controllableDb();
+    const logger = fakeLogger();
+    const job = startWeatherJob({ db: control.db, provider: createFixedWeatherProvider(), logger });
+    const first = job.runOnce();
+    await vi.advanceTimersByTimeAsync(0);
+    job.kick();
+    const queued = job.runOnce();
+    job.stop();
+    control.releaseNext();
+    await first;
+    await expect(queued).resolves.toBeUndefined();
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(control.started()).toBe(1);
+    expect(logger.info).toHaveBeenCalledTimes(1);
   });
 });
