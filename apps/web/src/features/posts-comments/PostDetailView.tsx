@@ -6,6 +6,8 @@
 //   表示されていないことを出す。投稿の後にコメントの節を置く（中身は comments で受け取る）
 // - members-only：本文と投稿者の代わりに、理由とログインへの導線（戻り先はこの詳細）
 // - hidden、deleted：その旨と、トップへの導線
+// - visible のときだけ、2 つの列の下（全幅）に afterColumns を描く。080 の「場所と空のようす」をページが渡す
+//   （080 の 5.1。見られない状態では描かない、5.8）
 // 構造はモック集の screens/post-detail.html に合わせる。960px 以上は投稿 2：コメント 1 の 2 列にする
 import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
@@ -27,9 +29,11 @@ export interface PostDetailViewProps {
   result: Loaded<PostDetail>;
   /** コメントの節の中身（見られる投稿のときだけ、「コメント」の見出しの下に描く） */
   comments?: ReactNode;
+  /** 投稿とコメントの 2 つの列の下に全幅で描く中身（見られる投稿のときだけ。080 の「場所と空のようす」） */
+  afterColumns?: ReactNode;
 }
 
-export function PostDetailView({ postId, result, comments }: PostDetailViewProps) {
+export function PostDetailView({ postId, result, comments, afterColumns }: PostDetailViewProps) {
   const t = useT();
   if (!result.ok) {
     return (
@@ -44,7 +48,7 @@ export function PostDetailView({ postId, result, comments }: PostDetailViewProps
   const detail = result.data;
   switch (detail.status) {
     case 'visible':
-      return <VisiblePost detail={detail} comments={comments} />;
+      return <VisiblePost detail={detail} comments={comments} afterColumns={afterColumns} />;
     case 'members-only':
       return (
         <LoginRequiredNotice
@@ -74,7 +78,7 @@ function dayDetailPath(date: string): string {
   return `/calendar/${encodeURIComponent(date)}`;
 }
 
-function VisiblePost({ detail, comments }: { detail: VisibleDetail; comments: ReactNode }) {
+function VisiblePost({ detail, comments, afterColumns }: { detail: VisibleDetail; comments: ReactNode; afterColumns: ReactNode }) {
   const t = useT();
   const formatDate = useFormatDate();
   const postHeadingId = useId();
@@ -132,6 +136,7 @@ function VisiblePost({ detail, comments }: { detail: VisibleDetail; comments: Re
           {comments}
         </section>
       </div>
+      {afterColumns}
     </>
   );
 }

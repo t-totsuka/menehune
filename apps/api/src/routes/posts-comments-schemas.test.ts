@@ -29,6 +29,19 @@ describe('postInputSchema', () => {
     expect(postInputSchema.safeParse({ ...valid, targetDate: 20260615 }).success).toBe(false);
     expect(postInputSchema.safeParse({ body: 'x', guestVisible: true }).success).toBe(false);
   });
+
+  it('location は省略、null、位置の入力を通し、省略と null を区別して残す（080 の 1.10、1.12）', () => {
+    const location = { latitude: 35.681236, longitude: 139.767125, precision: 'fuzzed-1km' };
+    expect(postInputSchema.parse(valid)).not.toHaveProperty('location');
+    expect(postInputSchema.parse({ ...valid, location: null })).toMatchObject({ location: null });
+    expect(postInputSchema.parse({ ...valid, location })).toMatchObject({ location });
+  });
+
+  it('location の形が違うときは拒む（精度が 5 つのどれでもない、小数 7 桁以上、オブジェクトでない）', () => {
+    expect(postInputSchema.safeParse({ ...valid, location: { latitude: 35, longitude: 139, precision: 'street' } }).success).toBe(false);
+    expect(postInputSchema.safeParse({ ...valid, location: { latitude: 35.1234567, longitude: 139, precision: 'exact' } }).success).toBe(false);
+    expect(postInputSchema.safeParse({ ...valid, location: 'tokyo' }).success).toBe(false);
+  });
 });
 
 describe('postsPageQuerySchema', () => {

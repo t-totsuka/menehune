@@ -6,7 +6,7 @@ TypeScript だけで書くモノレポ（pnpm のワークスペース）にす�
 
 Web は API のソースを読まず、API のアプリの型（`AppType`）を `import type` して、型付きのクライアントで呼ぶ。API のエラーの応答は共通の形（`@menehune/shared` の `ApiErrorBody`。コードと文言のキー）にそろえ、画面がキーを文言に直す。
 
-platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。star-chart（2026-12-16 の時点）で、星表のパッケージ `@menehune/star-catalog`、空の様子の API（`/api/astronomy/sky`）、「星図」の画面ができている。auth-users（2026-12-18 の時点）で、Google でのログイン、会員とセッション、設定（表示名、投稿の既定値、お知らせ、言語とテーマ）、ログアウトと退会、ログイン・設定の画面ができている。posts-comments（2026-12-19 の時点）で、投稿とコメントとお知らせの表と API、トップ、投稿の作成・編集・詳細、自分の投稿の画面ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
+platform-foundation（2026-12-11 の時点）で、ワークスペース、共有パッケージ（shared、i18n、design-tokens、db）、API、Web の共通レイアウト（ヘッダー、言語とテーマの切り替え、準備中・エラー・出典表示・プライバシーポリシーのページ）、Compose での起動と E2E ができている。astronomy-events（2026-12-12 の時点）で、天文計算の共有パッケージ `@menehune/astro-core`、天文現象と日月の出没の API（`/api/astronomy/events`、`/api/astronomy/rise-set`）、「天文現象」の画面ができている。almanac-calendar（2026-12-13 の時点）で、暦の計算の共有パッケージ `@menehune/almanac-core`、暦の API（`/api/almanac/days`）、月のカレンダーと日の詳細の画面ができている。star-chart（2026-12-16 の時点）で、星表のパッケージ `@menehune/star-catalog`、空の様子の API（`/api/astronomy/sky`）、「星図」の画面ができている。auth-users（2026-12-18 の時点）で、Google でのログイン、会員とセッション、設定（表示名、投稿の既定値、お知らせ、言語とテーマ）、ログアウトと退会、ログイン・設定の画面ができている。posts-comments（2026-12-19 の時点）で、投稿とコメントとお知らせの表と API、トップ、投稿の作成・編集・詳細、自分の投稿の画面ができている。post-location-weather（2026-12-24 の時点）で、区域の表（国土数値情報 N03-2026、Natural Earth 5.1.2 を取り込む）、投稿の位置と天気の表（`post_locations`、`post_weather`、天気の使い回しの `weather_observations`）、地点の確かめと区域の形の API（`/api/locations/preview`、`/api/geo/areas/:kind/:code`、`/api/geo/countries/:code`）、投稿の詳細と一覧の応答の `location`、`place`、投稿の詳細の「場所と空のようす」（地図、地点の日月の出没、投稿したときの天気、星図への導線）ができている。ほかの機能の画面と API は、後続の仕様が足す。確定済みの UI モック集（`mockups/`）は、ワークスペースの外に npm のまま残す。
 
 ## Core Technologies
 
@@ -23,7 +23,9 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 - **astronomy-engine 2.1.19**（MIT）: 暦と天文の計算の基盤。版を固定し、`@menehune/astro-core` だけが依存する。国立天文台 暦計算室と定義が違う所（出没の高度、合・衝、留、月の最北・最南など）は、ライブラリの位置の関数と汎用の探索で自前に求める。版を変えるときは、国立天文台の資料との照合のテスト（`packages/astro-core/src/naoj.test.ts`）が通ることを確かめる。例外を Error ではなく文字列で投げるので、astro-core が `AstroResult` に包む
 - **Better Auth 1.7.29**: Google OAuth2 とセッションだけに使う（API の `apps/api/src/auth/better-auth.ts` だけが読む）。Google には `openid profile` だけを求め、メールと画像は受け取らない（作成の前のフックで、メールを識別子を含まない仮の値 `{UUID}@member.invalid` に、画像を null にする。トークン、scope、IP、User-Agent も保存しない）。Drizzle のアダプタはトランザクション付き、id は DB の既定値（`gen_random_uuid()`）。セッションは 30 日と 1 時間で、1 時間ごとに延ばす。Cookie は `menehune.session_token`（https では `__Secure-` 付き）。Better Auth の窓口は許可の一覧（ログインの開始、Google からの戻り、ログアウト、有効なときだけテスト専用のログイン）だけを API に通し、会員の読み書きは自前の窓口（`/api/me` など）にする。`NODE_ENV=test` では Origin の検査を既定で止めるので、`disableOriginCheck: false` を明示する。テスト専用のログインは `AUTH_TEST_LOGIN=enabled` のときだけで、`NODE_ENV` が `development` か `test` でなければ（未設定も含む）起動を拒む（compose の api は `NODE_ENV=development`）。管理者は DB に持たず、`.env` の `ADMIN_GOOGLE_SUBS` から読むたびに決める
 - **d3-geo / d3-geo-projection または Canvas**: 星図を自作する。恒星は Yale Bright Star Catalogue、星座線は BSD の GeoJSON
-- **Leaflet 1.9.x**: 地図（クライアントだけ）。タイルは地理院タイル（出典を表示する）
+- **leaflet 1.9.4**（と `@types/leaflet`）: 地図。`apps/web` だけが依存し、ブラウザだけで読む（部品の `useEffect` の中の動的な import で、サーバの HTML に入れず別の束にする）。タイルは既定で地理院タイル（`MAP_TILE_URL` で替える。出典を表示する）。react-leaflet はライセンス（Hippocratic-2.1）のため使わない
+- **geo-tz 8.1.11**: 国外の公開位置の時刻帯。`apps/api` だけが依存する（`apps/api/src/locations/time-zone.ts`）。CJS 専用で大きいので、import の時点では読まず、最初の国外の呼び出しで `createRequire` により読む。データは timezone-boundary-builder（ODbL、出典を表示する）
+- **GDAL（`ghcr.io/osgeo/gdal:ubuntu-small-3.13.4`）**: 区域のデータを ogr2ogr で取り込む。Compose のプロファイル `geo` のサービス（`geo-import`）だけが使い、アプリは依存しない
 
 ## Key Technical Decisions
 
@@ -31,7 +33,14 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 - **天文と暦の計算は API が行い、Web の束に入れない**: Web は `@menehune/astro-core/contract` と `@menehune/almanac-core/contract`（型と定数だけ）を読み、計算の結果は API から受け取る（ESLint で検査し、本番の build の Client の束に astronomy-engine と暦の計算がないことを確かめた）。暦の計算（`@menehune/almanac-core`）は astro-core の太陽黄経、朔、月の相の上に作り、astronomy-engine を直接は使わない。astro-core の `src/` は Node に依存しない。精度は国立天文台の資料（fixture）と照合し、照合した年の範囲（`VERIFIED_YEAR_RANGE`、暦は `ALMANAC_VERIFIED_YEAR_RANGE`）の外は画面に注記する。fixture は取り込みのスクリプト（各パッケージの `scripts/`）で手で取り直し、テストはネットワークに出ない。照合が落ちたら fixture を計算に合わせて書き換えず、計算か表を直す
 - **星図は API が行列を返し、ブラウザは星表に掛けるだけ**: 時刻と地点に依存する計算（太陽、月、惑星の高度と方位、J2000 の赤道座標から地平座標への回転の行列、昼間かどうか）は API（`/api/astronomy/sky`、astro-core の `computeSky`）が行う。星表（`@menehune/star-catalog`、J2000 の単位ベクトルの JSON）は時刻と地点によらないので Web が持ち、動的な import で別の束にして読む。Web は行列を掛け、ステレオ投影で Canvas（星と線）と SVG（地平線、方位、天体、名前）に描く。精度は JPL Horizons の値（fixture）と照合する。星表のデータは前処理のスクリプトで作って commit し、継承の義務のあるライセンス（CC BY-SA など）のデータは使わない
 - **採らなかったもの**: Lucia（非推奨）、Auth.js（保守モード）、d3-celestial のライブラリ（d3 v3 依存で SSR に非対応。星座線のデータは BSD-3-Clause で使う）、tile.openstreetmap.org（公開サービスに不向き）、Nominatim などの外部の逆ジオコーディング
-- **逆ジオコーディングはオフラインで行う**: 国土数値情報 N03（行政区域）を PostGIS に取り込んで判定する
+- **逆ジオコーディングはオフラインで行う**: 国土数値情報 N03（行政区域）と Natural Earth（国）を PostGIS に取り込んで判定する（`apps/api/src/locations/geo-lookup.ts`）。点を含む区域がなければ、`NEAREST_AREA_MAX_METERS`（22,224 m、約 12 海里）以内の最も近い区域にし、それより遠ければ誤りにする。区域の表が空なら確かめと保存は 503 にする（投稿そのものは位置なしで作れる）。取り込みの手順は `docs/development.md` の「区域のデータ」
+- **外部への HTTP は fetch で行い、投げない**: 天気の取得（080 が初めての外部の呼び出し）は Node の `fetch` に `AbortSignal.timeout`（10 秒）を付け、失敗（429、通信の失敗、時間切れ、形の違い）は結果の値で返し、例外を投げない。天気の失敗は投稿の保存を妨げない
+- **天気の提供元は環境変数で選ぶ**: `WEATHER_PROVIDER` は `open-meteo`（既定）か `fixed`（固定の値。ネットワークに出ない開発と E2E 用）。`fixed` は `NODE_ENV=production` では起動を拒む
+- **天気の取得は API の中のタイマーで行う**: `apps/api/src/locations/weather-job.ts`（1 回目は 1 分後、その後 5 分ごと。タイマーは `unref`）。回を重ねず、動いている間の要求（投稿の保存のあとの `kick`）は終わったあとの 1 回にまとめる。終わるときは定期的な処理と一緒に止める
+- **下流の仕様は差し込み口で 070 につなぐ**: 投稿の保存は `PostWriteHook`（同じトランザクションで呼ぶ）、定期的な処理は `MaintenanceStep`、詳細の画面は `PostDetailView` の `afterColumns`。070 の `posts/` は下流を読まず、組み合わせるのは `routes/` と `server.ts`（置き場所は structure.md）
+- **地点は本人にだけ返す**: 保存した緯度経度は、投稿の詳細の応答の `own` にだけ入れる（本人でなければキーを置かない。管理者にも返さない）。ほかの人には公開精度に合わせて丸めた位置と、そこから作った値（地名、形、出没、天気）だけを返す
+- **「約 1 km」は会員ごとの鍵でずらした格子で決める**: 中心は HMAC-SHA256(`LOCATION_FUZZ_SECRET`, 会員の id) で原点をずらした約 1 km の格子のセルで決まり、同じ会員の同じセルの投稿は同じ円になる（平均を取っても地点に近づかない）。鍵を替えると既存のすべての投稿の円が動く
+- **ログに座標を出さない**: 位置と天気のログは投稿の id と件数だけにし、緯度経度、地名、本文を出さない。DB の誤りをログに出すときは、クエリの値（Drizzle の `params`）と pg の `detail` を落とす
 - **天気は Open-Meteo**: 無料枠は非商用で CC BY 4.0 なので、サーバ側でキャッシュする。商用化するときは有料プランかセルフホストに切り替える
 - **旧暦の 2033 年問題**: 明示的に扱い、回帰テストで確かめる。閏 11 月を置く案（暦Wiki の案 1）に合わせ、その期間の日は画面に注記する
 - **祝日は法律の改正の歴史を表で持つ**: 期間つきの規則の表と一度きりの祝日の表で求め、国立天文台の暦要項と内閣府の「国民の祝日」の表と照合する。法律が変わったら表に行を足し、内閣府の表を取り込み直す（手順は `packages/almanac-core/README.md`）。翌年以降の祝日は確定していないので「予定」の印を付ける
@@ -69,6 +78,7 @@ platform-foundation（2026-12-11 の時点）で、ワークスペース、共�
 - ワークスペースでは Vitest の 3 つのプロジェクトに分ける。単体は `*.test.ts`（外部のサービスなし）、Web の部品は `apps/web/**/*.test.tsx`（jsdom）、結合は `*.int.test.ts`（Compose の DB が要る）。どれもコードの隣に置く。型テストは `*.test-d.ts`。モック集は `node --test` のまま
 - ワークスペースの E2E は `e2e/*.spec.ts`。Compose のプロファイル `e2e` のサービス（Playwright のイメージ）が、Web が healthy になってから `http://web:3000` を開く。文言は辞書の JSON から引き、テストに書き写さない。はみ出しの検査の補助は `e2e/helpers/layout-checks.ts`（モック集から移した）
 - 画面の E2E では、コンソールの警告もテストの失敗として扱う。外部へのリクエストは遮断する
+- 位置と天気のテストもネットワークに出ない。区域は fixture（結合テストは `@menehune/db/test-support` の `loadGeoFixture`、Compose の開発と E2E は `GEO_FIXTURE=enabled` で `migrate` が入れる）、天気は固定の値の提供元（`WEATHER_PROVIDER=fixed`）、地図の画像は E2E の `e2e/helpers/offline-map.ts` の `blockExternalRequests`（別の origin の画像は 1 px の PNG で返し、ほかは止める）を使う
 - 会員の E2E は、テスト専用のログイン（`e2e/helpers/auth.ts` の `loginAs`）で Cookie を作る。Google との実際の通信は自動のテストで確かめない
 - サーバのページから呼ぶ関数を `'use client'` のファイルに置くと、jsdom の部品のテストでは通るのに実際の描画が 500 になる。画面を変えたら E2E か curl でも確かめる
 - はみ出しは、360〜1920px の幅、日英、ライトとダークの組み合わせで検査する
@@ -125,3 +135,4 @@ _updated_at: 2026-12-13（almanac-calendar の完了に合わせた。`@menehune
 _updated_at: 2026-12-16（star-chart の完了に合わせた。`@menehune/star-catalog` と空の様子の API、星図の計算の分け方（API が行列を返す）、Horizons との照合）_
 _updated_at: 2026-12-18（auth-users の完了に合わせた。Better Auth 1.7.29 の構成、管理者の決め方、API が drizzle-orm を直接持たないこと、開発と E2E の利用回数の上限、会員の E2E、`.env` を変えたあとの作り直し）_
 _updated_at: 2026-12-19（posts-comments の完了に合わせた。投稿の表示の判定の置き場所、定期的な処理と止め方、お知らせを moderation-reports と共有しない決定）_
+_updated_at: 2026-12-24（post-location-weather の完了に合わせた。区域と位置と天気の表と API、leaflet 1.9.4、geo-tz 8.1.11、GDAL のイメージ、オフラインの判定の許容の距離、外部の HTTP と天気のタイマー、差し込み口、地点を本人にだけ返すこと、約 1 km の鍵、ログに座標を出さないこと、オフラインのテスト）_

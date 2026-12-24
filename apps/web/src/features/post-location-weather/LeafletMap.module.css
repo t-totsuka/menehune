@@ -1,0 +1,105 @@
+/* 地図の部品（design.md「LeafletMap」）。Leaflet の CSS はそのまま使い、上書きは色と文字のトークンだけにする。
+   枠はモック集の mk-map と同じ 8:5 */
+.root {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+}
+
+.frame {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+/* Leaflet が中身を作る入れ物 */
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.map:global(.leaflet-container) {
+  font-family: var(--font-body);
+  background: var(--color-surface-muted);
+}
+
+.map:global(.leaflet-container):focus-visible {
+  outline: var(--border-width-focus) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--border-width-focus));
+}
+
+/* 区域の塗りと「約 1 km」の円（モック集の mk-map__region、mk-map__radius と同じ見た目）。
+   Leaflet が付ける属性の色より、CSS の指定が優先される */
+.area {
+  fill: var(--color-accent);
+  fill-opacity: 0.22;
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.circle {
+  fill: var(--color-accent);
+  fill-opacity: 0.18;
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 5;
+}
+
+/* 読む前、スクリプトなし、読めなかったときの説明文。地図の上に重ね、地図の操作は妨げない */
+.fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-md);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* 読めなかったときは、不透明な背景で地図の代わりにする（読めた一部の画像の上に文字を重ねない） */
+.fallback[data-state="unavailable"] {
+  background: var(--color-surface-muted);
+}
+
+/* 入力の地図の中心の十字の印。地図の操作は妨げない */
+.crosshair {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 1000;
+  inline-size: var(--space-xl);
+  block-size: var(--space-xl);
+  translate: -50% -50%;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--color-text), var(--color-text)) center / var(--border-width-thick) 100% no-repeat,
+    linear-gradient(var(--color-text), var(--color-text)) center / 100% var(--border-width-thick) no-repeat;
+}
+
+/* 右下の出典（Leaflet の出典の欄の位置と重なりの順に合わせる。5.7） */
+.attribution {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  z-index: 1000;
+  margin: 0;
+  padding: var(--space-2xs) var(--space-xs);
+  border-start-start-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+}
+
+.center {
+  justify-self: start;
+}

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { loadMessages } from '@menehune/i18n';
+import { GEO_DATASET_VERSIONS } from '@menehune/shared';
 import { renderWithI18n } from '../../test/render';
 import type { AttributionSection } from '../../content/attribution';
 import type { PrivacySection } from '../../content/privacy';
@@ -21,8 +22,46 @@ const ja = loadMessages('ja');
 const en = loadMessages('en');
 const PENDING_SECTION = ja['pending.section'];
 
-// 中身のある章（030 の天文、040 の暦と祝日、050 の星図）。ほかの章は準備中
-const FILLED_IDS: readonly AttributionSection['id'][] = ['almanac', 'astronomy', 'holidays', 'star-chart'];
+// 中身のある章（030 の天文、040 の暦と祝日、050 の星図、080 の地図と天気）。6 章とも埋まった
+const FILLED_IDS: readonly AttributionSection['id'][] = ['almanac', 'astronomy', 'holidays', 'star-chart', 'map', 'weather'];
+
+// 080 の地図の章（12.1, 11.2）。地理院タイル、国土数値情報（行政区域データ）、国の境界、時刻帯の境界
+const MAP_ENTRIES = [
+  {
+    nameKey: 'attribution.map.gsi.name',
+    providerKey: 'attribution.map.gsi.provider',
+    license: '公共データ利用規約 第1.0版',
+    url: 'https://maps.gsi.go.jp/development/ichiran.html',
+  },
+  {
+    nameKey: 'attribution.map.n03.name',
+    providerKey: 'attribution.map.n03.provider',
+    license: 'CC BY 4.0',
+    url: `https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-${GEO_DATASET_VERSIONS.n03.version}.html`,
+  },
+  {
+    nameKey: 'attribution.map.natural-earth.name',
+    providerKey: 'attribution.map.natural-earth.provider',
+    license: 'Public domain',
+    url: 'https://www.naturalearthdata.com/',
+  },
+  {
+    nameKey: 'attribution.map.timezone.name',
+    providerKey: 'attribution.map.timezone.provider',
+    license: 'ODbL 1.0',
+    url: 'https://github.com/evansiroky/timezone-boundary-builder',
+  },
+] as const;
+
+// 080 の天気の章（12.2）
+const WEATHER_ENTRIES = [
+  {
+    nameKey: 'attribution.weather.open-meteo.name',
+    providerKey: 'attribution.weather.open-meteo.provider',
+    license: 'CC BY 4.0',
+    url: 'https://open-meteo.com/',
+  },
+] as const;
 
 // 050 の星図の章（12.5, 12.6）。星表、星座線、恒星の英名、星座の和名、47 地点、位置の照合の資料
 const STAR_CHART_ENTRIES = [
@@ -103,7 +142,7 @@ function headingsOf(level: number) {
 }
 
 describe('章立てのデータ (9.1, 9.2)', () => {
-  it('出典表示はモック集と同じ 6 章で、暦、天文、祝日の章のほかは項目が空', () => {
+  it('出典表示はモック集と同じ 6 章で、どの章にも項目がある（080 で地図と天気を埋めた）', () => {
     expect(ATTRIBUTION_SECTIONS.map((s) => [s.id, s.headingKey])).toEqual([
       ['almanac', 'screen.attribution.almanac'],
       ['astronomy', 'screen.attribution.astronomy'],
@@ -112,8 +151,28 @@ describe('章立てのデータ (9.1, 9.2)', () => {
       ['map', 'screen.attribution.map'],
       ['weather', 'screen.attribution.weather'],
     ]);
-    const others = ATTRIBUTION_SECTIONS.filter((s) => !FILLED_IDS.includes(s.id));
-    expect(others.every((s) => s.entries.length === 0 && s.noteKey === undefined)).toBe(true);
+    expect(ATTRIBUTION_SECTIONS.every((s) => s.entries.length > 0)).toBe(true);
+  });
+
+  it('地図の章は 4 件と、取り込んでいる区域のデータの版と、加工と追加の出典の注記を持つ (080 の 12.1, 11.2)', () => {
+    const map = ATTRIBUTION_SECTIONS.find((s) => s.id === 'map');
+    expect(map?.entries).toEqual(MAP_ENTRIES);
+    expect(map?.versionNote).toEqual({
+      key: 'attribution.map.dataset-version',
+      args: {
+        n03Version: GEO_DATASET_VERSIONS.n03.version,
+        n03BaseDate: GEO_DATASET_VERSIONS.n03.baseDate,
+        naturalEarthVersion: GEO_DATASET_VERSIONS.naturalEarth.version,
+      },
+    });
+    expect(map?.noteKey).toBe('attribution.map.note');
+  });
+
+  it('天気の章は Open-Meteo（CC BY 4.0）の 1 件と注記を持つ (080 の 12.2)', () => {
+    const weather = ATTRIBUTION_SECTIONS.find((s) => s.id === 'weather');
+    expect(weather?.entries).toEqual(WEATHER_ENTRIES);
+    expect(weather?.versionNote).toBeUndefined();
+    expect(weather?.noteKey).toBe('attribution.weather.note');
   });
 
   it('天文の章は astronomy-engine と国立天文台 暦計算室の 2 件と、時刻の精度の注記を持つ (030 の 9.5)', () => {
@@ -153,7 +212,7 @@ describe('章立てのデータ (9.1, 9.2)', () => {
     expect(starChart?.noteKey).toBe('attribution.star-chart.note');
   });
 
-  it('プライバシーポリシーはモック集と同じ 7 章で、4 章に会員の文面を結び付け、3 章は文面がない (060 の 2.4, 2.5)', () => {
+  it('プライバシーポリシーはモック集と同じ 7 章で、6 章に文面を結び付け、お問い合わせの章は文面がない (060 の 2.4, 2.5、080 の 12.3, 12.4)', () => {
     expect(PRIVACY_SECTIONS.map((s) => [s.id, s.headingKey])).toEqual([
       ['collected', 'screen.privacy.collected'],
       ['purpose', 'screen.privacy.purpose'],
@@ -166,8 +225,8 @@ describe('章立てのデータ (9.1, 9.2)', () => {
     expect(PRIVACY_SECTIONS.map((s) => [s.id, s.bodyKey])).toEqual([
       ['collected', 'privacy.collected.body'],
       ['purpose', 'privacy.purpose.body'],
-      ['location', null],
-      ['sharing', null],
+      ['location', 'privacy.location.body'],
+      ['sharing', 'privacy.sharing.body'],
       ['retention', 'privacy.retention.body'],
       ['cookies', 'privacy.cookies.body'],
       ['contact', null],
@@ -182,6 +241,7 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
     expect(headingsOf(1)).toEqual([ja['screen.attribution.title']]);
     expect(headingsOf(2)).toEqual(ATTRIBUTION_SECTIONS.map((s) => ja[s.headingKey]));
     expect(screen.getAllByRole('region')).toHaveLength(6);
+    expect(screen.queryByText(PENDING_SECTION)).toBeNull();
     const astronomy = screen.getByRole('region', { name: ja['screen.attribution.astronomy'] });
     const defs = within(astronomy).getAllByRole('definition').map((d) => d.textContent);
     expect(defs).toEqual([
@@ -286,7 +346,7 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
     const { default: Page } = await import('../../app/attribution/page');
     renderWithI18n(<Page />, { locale: 'en' });
     expect(headingsOf(1)).toEqual([en['screen.attribution.title']]);
-    expect(screen.getAllByText(en['pending.section'])).toHaveLength(2);
+    expect(screen.queryByText(en['pending.section'])).toBeNull();
     expect(screen.getByText(en['attribution.astronomy.accuracy'])).toBeTruthy();
 
     const almanac = screen.getByRole('region', { name: en['screen.attribution.almanac'] });
@@ -303,6 +363,35 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
     );
     expect(holidays.lastElementChild?.textContent).toBe(en['attribution.holidays.note']);
   });
+
+  it.each(['ja', 'en'] as const)(
+    '%s：地図の章に 4 件、区域のデータの版、注記を、天気の章に Open-Meteo と注記を出す (080 の 12.1, 12.2, 11.2)',
+    async (locale) => {
+      const messages = loadMessages(locale);
+      const { default: Page } = await import('../../app/attribution/page');
+      renderWithI18n(<Page />, { locale });
+
+      const map = screen.getByRole('region', { name: messages['screen.attribution.map'] });
+      expect(within(map).getAllByRole('definition').map((d) => d.textContent)).toEqual(definitionsOf(messages, MAP_ENTRIES));
+      expect(within(map).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(MAP_ENTRIES.map((e) => e.url));
+      const paragraphs = [...map.querySelectorAll(':scope > p')].map((p) => p.textContent ?? '');
+      expect(paragraphs).toHaveLength(2);
+      // 版の行は辞書の雛形に GEO_DATASET_VERSIONS の値を入れたもの（11.2）
+      const version = paragraphs[0] ?? '';
+      expect(version).toContain(GEO_DATASET_VERSIONS.n03.version);
+      expect(version).toContain(GEO_DATASET_VERSIONS.n03.baseDate);
+      expect(version).toContain(`Natural Earth ${GEO_DATASET_VERSIONS.naturalEarth.version}`);
+      expect(version).not.toMatch(/[{}]/);
+      expect(map.lastElementChild?.textContent).toBe(messages['attribution.map.note']);
+      expect(within(map).queryByText(messages['pending.section'])).toBeNull();
+
+      const weather = screen.getByRole('region', { name: messages['screen.attribution.weather'] });
+      expect(within(weather).getAllByRole('definition').map((d) => d.textContent)).toEqual(definitionsOf(messages, WEATHER_ENTRIES));
+      expect(within(weather).getByRole('link').getAttribute('href')).toBe('https://open-meteo.com/');
+      expect(weather.lastElementChild?.textContent).toBe(messages['attribution.weather.note']);
+      expect(within(weather).queryByText(messages['pending.section'])).toBeNull();
+    },
+  );
 
   it('注記のある章は章の末尾に注記を出し、注記のない章は出さない (030 の 9.5)', () => {
     const entry = {
@@ -330,13 +419,13 @@ describe('出典表示のページ (9.1, 9.3, 9.4)', () => {
   });
 });
 
-// 060 の 2.4 で文面を出す 4 章と、2.5 で準備中のままの 3 章
-const PRIVACY_FILLED = ['collected', 'purpose', 'retention', 'cookies'] as const;
-const PRIVACY_PENDING = ['location', 'sharing', 'contact'] as const;
+// 060 の 2.4 で文面を出す 4 章と、080 の 12.3, 12.4 で文面を出す 2 章。お問い合わせの章だけ準備中
+const PRIVACY_FILLED = ['collected', 'purpose', 'location', 'sharing', 'retention', 'cookies'] as const;
+const PRIVACY_PENDING = ['contact'] as const;
 
 describe('プライバシーポリシーのページ (9.2, 9.3, 9.4、060 の 2.4, 2.5)', () => {
   it.each(['ja', 'en'] as const)(
-    '%s：題名と 7 章の見出しを出し、4 章に会員の文面を、3 章に準備中の表示を出す',
+    '%s：題名と 7 章の見出しを出し、6 章に文面を、お問い合わせの章に準備中の表示を出す',
     async (locale) => {
       const messages = loadMessages(locale);
       const { default: Page } = await import('../../app/privacy/page');
@@ -353,7 +442,7 @@ describe('プライバシーポリシーのページ (9.2, 9.3, 9.4、060 の 2.
         const region = screen.getByRole('region', { name: messages[`screen.privacy.${id}`] });
         expect(within(region).getByText(messages['pending.section'])).toBeTruthy();
       }
-      expect(screen.getAllByText(messages['pending.section'])).toHaveLength(3);
+      expect(screen.getAllByText(messages['pending.section'])).toHaveLength(1);
     },
   );
 
@@ -362,6 +451,29 @@ describe('プライバシーポリシーのページ (9.2, 9.3, 9.4、060 の 2.
     expect(ja['privacy.purpose.body']).toContain('表示名');
     expect(ja['privacy.retention.body']).toMatch(/退会.*消去/);
     expect(ja['privacy.cookies.body']).toContain('menehune.session_token');
+  });
+
+  it('12.3 の位置情報の扱い：位置を付けたときだけ集め、公開精度に丸めてほかの人に表示し、丸める前は本人にだけ表示する', () => {
+    expect(ja['privacy.location.body']).toMatch(/投稿に位置を付けたときだけ取得/);
+    expect(ja['privacy.location.body']).toMatch(/公開精度.*丸めてから、ほかの人に表示/);
+    expect(ja['privacy.location.body']).toMatch(/丸める前の地点は投稿者本人にだけ表示/);
+    expect(en['privacy.location.body']).toMatch(/only when a member attaches one to a post/);
+    expect(en['privacy.location.body']).toMatch(/rounded to the precision the author chose .*before it is shown to others/);
+    expect(en['privacy.location.body']).toMatch(/unrounded spot is shown only to the author/);
+  });
+
+  it('12.4 の第三者への提供：丸めた位置だけを天気の提供元に送り、表示する範囲の地図の画像を地図の提供元から読む', () => {
+    expect(ja['privacy.sharing.body']).toMatch(/丸めた位置.*だけを天気の提供元.*に送ります/);
+    expect(ja['privacy.sharing.body']).toContain('丸める前の地点は送りません');
+    expect(ja['privacy.sharing.body']).toMatch(/表示する範囲の地図の画像を地図の提供元.*から読みます/);
+    expect(en['privacy.sharing.body']).toMatch(/send only the rounded location .*to the weather provider/);
+    expect(en['privacy.sharing.body']).toContain('The unrounded spot is never sent');
+    expect(en['privacy.sharing.body']).toMatch(/map images for the area shown are loaded from the map provider/);
+  });
+
+  it('12.5 の保存の期間と削除：削除した投稿と退会した会員の投稿の位置と天気を、本文と同じ期間保存してから消去する', () => {
+    expect(ja['privacy.retention.body']).toMatch(/退会で削除したもの.*本文と、投稿に付けた位置と天気を \d+ 日保存し、その後に消去/);
+    expect(en['privacy.retention.body']).toMatch(/deleted with your account.*their text, and the location and weather attached to the posts, are kept for \d+ days.*erased/);
   });
 
   it('文面のある章は文面を出し、準備中の表示を出さない', () => {

@@ -22,6 +22,7 @@ function postOf(n: number, overrides: Partial<MyPostSummary> = {}): MyPostSummar
     status: 'public',
     commentCount: 2,
     createdAt: '2027-02-20T03:00:00.000Z',
+    place: null,
     ...overrides,
   };
 }
@@ -66,6 +67,15 @@ describe('MyPostList (9.2–9.11)', () => {
     const link = within(item!).getByRole('link', { name: '2027年3月20日(土)' });
     expect(link.getAttribute('href')).toBe(`/posts/${postOf(1).id}`);
     expect(within(item!).getByText('本文の冒頭 1')).toBeTruthy();
+  });
+
+  it('位置のある投稿には地点ではなく地名を 1 行で出し、位置のない投稿には地名の行を出さない (9.1, 9.2, 9.3)', () => {
+    const place = { country: { code: 'JP', ja: '日本', en: 'Japan' }, prefecture: { code: '20', ja: '長野県' }, municipality: '南牧村' };
+    renderList(ok(pageOf([postOf(1, { place }), postOf(2)])));
+    const [located, plain] = items();
+    expect(within(located!).getByText('長野県 南牧村')).toBeTruthy();
+    expect(within(plain!).queryByText('長野県 南牧村')).toBeNull();
+    expect(within(plain!).getByRole('article').querySelectorAll(':scope > div > p')).toHaveLength(3);
   });
 
   it('公開範囲を、読み上げ用の名前と説明の付いたアイコンで示す (9.6)', () => {

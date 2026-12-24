@@ -1,7 +1,7 @@
 // 表示の判定（design.md「Visibility」）の SQL の条件を、一時の DB で確かめる。
 // 単体テスト（visibility.test.ts）と同じ fixture の行を posts に入れ、閲覧者ごとに、
 // 一覧と件数の条件で選ばれる行が、classifyPost で visible になる行と同じになることを確かめる
-// （4.1、4.2、4.6、4.7、6.6、13.1、13.5）
+// （4.1、4.2、4.6、4.7、6.6、13.1、13.5）。080 の削除済みでない投稿の条件（undeletedPostsCondition）も確かめる
 import { fileURLToPath } from 'node:url';
 import { and, comments, count, createDb, eq, inArray, posts, runMigrations, users, type DbHandle } from '@menehune/db';
 import { createTempDatabase } from '@menehune/db/test-support';
@@ -13,6 +13,7 @@ import {
   isPostNoticeable,
   noticeablePostsCondition,
   shownCommentsCondition,
+  undeletedPostsCondition,
   visiblePostsCondition,
   type Viewer,
 } from './visibility';
@@ -150,6 +151,13 @@ describe('shownCommentsCondition と noticeablePostsCondition', () => {
 
     const rows = await handle.db.select({ id: comments.id, deletedAt: comments.deletedAt, hiddenAt: comments.hiddenAt }).from(comments).where(inArray(comments.id, ids));
     expect(rows.filter((r) => isCommentShown(r)).map((r) => r.id).sort()).toEqual([...expected].sort());
+  });
+
+  it('削除済みでない投稿の条件は、削除の日時がない行だけを選ぶ。一時非表示は除かない (080 の 10.3)', async () => {
+    const ids = [...postIds.values()];
+    const selected = await handle.db.select({ id: posts.id }).from(posts).where(and(inArray(posts.id, ids), undeletedPostsCondition()));
+    const expected = STATE_CASES.filter((c) => !c.deleted).map((c) => postIds.get(c.name));
+    expect(selected.map((r) => r.id).sort()).toEqual([...expected].sort());
   });
 
   it('投稿の条件は、isPostNoticeable でお知らせを出す行だけを選ぶ。投稿者本人の一時非表示も除く (10.15)', async () => {

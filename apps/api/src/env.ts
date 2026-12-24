@@ -52,6 +52,12 @@ function splitList(value: string): string[] {
 /** テスト専用のログインを有効にできる NODE_ENV */
 const TEST_LOGIN_NODE_ENVS: ReadonlySet<string> = new Set(['development', 'test']);
 
+/** 天気の提供元。fixed は開発と E2E 用の固定の値（ネットワークに出ない）。本番では使えない */
+export const WEATHER_PROVIDERS = ['open-meteo', 'fixed'] as const;
+/** Open-Meteo の予報（直近 90 日まで）と、過去の予報の接続先の既定 */
+const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const OPEN_METEO_HISTORY_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast';
+
 const parseOriginList = (value: string): readonly string[] => [...new Set(splitList(value).map(parseOrigin))];
 
 export const apiEnvSchema = z.object({
@@ -84,7 +90,26 @@ export const apiEnvSchema = z.object({
     .transform((value): ReadonlySet<string> => new Set(splitList(value))),
   /** テスト専用のログイン（E2E 用）。既定は無効。NODE_ENV が development か test のときだけ有効にできる */
   AUTH_TEST_LOGIN: z.enum(['enabled', 'disabled']).default('disabled'),
-  /** 実行の環境。development と test のほか（未設定も含む）では、テスト専用のログインを有効にできない */
+  /**
+   * 天気の提供元（11.3）。既定は Open-Meteo。fixed（固定の値）は開発と E2E 用で、NODE_ENV が production の
+   * ときは選べない
+   */
+  WEATHER_PROVIDER: z.enum(WEATHER_PROVIDERS).default('open-meteo'),
+  /** 天気の予報の接続先（11.3）。有償の契約では customer-api の URL に替える */
+  WEATHER_API_URL: z.url({ protocol: /^https?$/ }).default(OPEN_METEO_FORECAST_URL),
+  /** 90 日より前の天気の接続先（11.3） */
+  WEATHER_HISTORY_API_URL: z.url({ protocol: /^https?$/ }).default(OPEN_METEO_HISTORY_URL),
+  /** 天気の提供元の API キー（任意。有償の契約のときだけ。11.3）。ないときは null */
+  WEATHER_API_KEY: z
+    .string()
+    .optional()
+    .transform((value) => value ?? null),
+  /** 「約 1 km」の公開位置のずらしの鍵（32 文字以上）。替えると、次に保存した投稿の円が動く */
+  LOCATION_FUZZ_SECRET: z.string().min(32),
+  /**
+   * 実行の環境。development と test のほか（未設定も含む）では、テスト専用のログインを有効にできない。
+   * production では、固定の値の天気の提供元を選べない
+   */
   NODE_ENV: z.string().optional(),
 })
   .overwrite((env) => ({
@@ -104,6 +129,19 @@ export const apiEnvSchema = z.object({
     },
     // ほかの変数に誤りがあっても、この検査は行う（両方の変数を読めたときだけ）
     { when: ({ issues }) => !issues.some((issue) => issue.path?.[0] === 'AUTH_TEST_LOGIN' || issue.path?.[0] === 'NODE_ENV') },
+  )
+  .superRefine(
+    (env, ctx) => {
+      // 本番で固定の値を天気として保存しないよう、production では止める（固定の値は開発と E2E 用）
+      if (env.WEATHER_PROVIDER === 'fixed' && env.NODE_ENV === 'production') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['WEATHER_PROVIDER'],
+          message: 'the fixed weather provider cannot be used when NODE_ENV is production',
+        });
+      }
+    },
+    { when: ({ issues }) => !issues.some((issue) => issue.path?.[0] === 'WEATHER_PROVIDER' || issue.path?.[0] === 'NODE_ENV') },
   );
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

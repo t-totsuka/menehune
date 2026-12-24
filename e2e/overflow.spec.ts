@@ -1,21 +1,26 @@
 // はみ出しの E2E（5.4、7.10）。モック集の layout-overflow.spec.mjs と同じ作り。
-// ページ × 言語 × テーマごとに 1 つのテスト（17 × 2 × 2 = 68）を作り、その中で 5 つの幅を
+// ページ × 言語 × テーマごとに 1 つのテスト（20 × 2 × 2 = 80）を作り、その中で 5 つの幅を
 // それぞれ開き直して（その幅の端末で開いたのと同じに）確かめる。幅 × 言語 × テーマの 20 通りを
-// 17 のページで、合わせて 340 通り。ログインと設定は、未ログインと会員の両方の画面を見る
+// 20 のページで、合わせて 400 通り。ログインと設定は、未ログインと会員の両方の画面を見る
 // （060-auth-users の 5.3。会員の表示名は、ヘッダーで最も長くなる 30 文字にする）。
 // 投稿とコメントの画面（070-posts-comments の 6.2。6.12、14.5）は、最初に長い本文（途中で折り返せない URL と
 // 語を含む）の投稿と、字下げの上限を超える深さの返信の連なりを窓口で作ってから測る。トップ、投稿の詳細、作成、
 // 自分の投稿は、その投稿者（表示名 30 文字）としてログインして開く。投稿の詳細は未ログインでも開く
+// 投稿の位置と天気（080-post-location-weather の 8.2。13.5）は、位置つき（「市区町村」）の投稿の詳細を本人と
+// 未ログインで、作成の画面を位置をオンにして公開精度の折りたたみを開いた状態で測る。地図の画像など外への要求は
+// 1 px の画像で返すか止める（helpers/offline-map.ts）。区域は fixture（.env の GEO_FIXTURE=enabled）を使う
 // 幅ごとの失敗は soft assertion で集め、全部を報告する：
 //   1. ページが横にスクロールしない
 //   2. はみ出している文字の要素がない（e2e/helpers/layout-checks.ts）
 //   3. 抜けたキーの目印（⟦key⟧）がない
 // 言語とテーマは、利用者が選んだときと同じ Cookie で決める
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { loginAs } from './helpers/auth';
 import { collectLayoutIssues, collectMissingKeyMarkers, pageHorizontalOverflow } from './helpers/layout-checks';
-import { createCommentViaApi, createPostViaApi, pickEmptyDateNextYear } from './helpers/posts';
+import { msg } from './helpers/messages';
+import { blockExternalRequests } from './helpers/offline-map';
+import { createCommentViaApi, createPostViaApi, E2E_GEO_POINTS, pickEmptyDateNextYear } from './helpers/posts';
 
 const WIDTHS = [360, 600, 960, 1280, 1920];
 const LOCALES = ['ja', 'en'] as const;
@@ -32,16 +37,27 @@ const LONG_POST_BODY = [
   LONG_WORD,
   'The thin crescent moon and Venus were side by side low in the western sky after sunset. '.repeat(4),
 ].join('\n\n');
+// 位置つきの投稿の詳細で、地図に区域の形が塗られたこと（map-view.ts が SVG の path に付ける目印）
+const AREA_SHAPE = 'main path[data-map-shape="area"]';
 // 返信の連なりの深さ（字下げの上限 6 段を超える）
 const REPLY_CHAIN_DEPTH = 8;
 
 // 投稿とコメントの画面で使う、作っておいた投稿とその投稿者（beforeAll で作る）
-const fixture = { authorSubject: '', postId: '' };
+const fixture = { authorSubject: '', postId: '', locatedPostId: '' };
 
 // ready：あとから描かれる部分（Client で読み込む全天図など）。測る前に、これが見えるまで待つ
 // member：テスト専用のログインで会員として開く。author：作っておいた投稿の投稿者として開く
 // path：関数なら、beforeAll で作った投稿を使うので、テストの中で決める
-const PAGES: readonly { name: string; path: string | (() => string); ready?: string; member?: boolean; author?: boolean }[] = [
+// offline：外への要求（地図の画像）をネットワークに出さない。prepare：開いたあと、測る前の操作（ready を待つ前）
+const PAGES: readonly {
+  name: string;
+  path: string | (() => string);
+  ready?: string;
+  member?: boolean;
+  author?: boolean;
+  offline?: boolean;
+  prepare?: (page: Page, locale: (typeof LOCALES)[number]) => Promise<void>;
+}[] = [
   { name: 'top', path: '/' },
   { name: 'attribution', path: '/attribution' },
   { name: 'privacy', path: '/privacy' },
@@ -68,7 +84,35 @@ const PAGES: readonly { name: string; path: string | (() => string); ready?: str
   },
   { name: 'post-new (member)', path: '/posts/new', ready: 'main form textarea', member: true, author: true },
   { name: 'my-posts (member)', path: '/my-posts', ready: 'section#notices li', member: true, author: true },
+  // 080-post-location-weather の 8.2。ready で、「場所と空のようす」の地図に区域の形が塗られたことを確かめる
+  { name: 'post-detail with location (guest)', path: () => `/posts/${fixture.locatedPostId}`, ready: AREA_SHAPE, offline: true },
+  {
+    name: 'post-detail with location (member)',
+    path: () => `/posts/${fixture.locatedPostId}`,
+    ready: AREA_SHAPE,
+    member: true,
+    author: true,
+    offline: true,
+  },
+  {
+    name: 'post-new with location (member)',
+    path: '/posts/new',
+    ready: 'main form .leaflet-container',
+    member: true,
+    author: true,
+    offline: true,
+    prepare: turnLocationOn,
+  },
 ];
+
+/** 作成の画面で位置をオンにし、公開精度の折りたたみを開く（いちばん広がった状態で測る） */
+async function turnLocationOn(page: Page, locale: (typeof LOCALES)[number]): Promise<void> {
+  const form = page.locator('main form');
+  await form.getByRole('checkbox', { name: msg('screen.post-edit.location-on', locale) }).check();
+  const summary = form.locator('summary', { hasText: msg('location.label', locale) });
+  await summary.click();
+  await expect(form.getByRole('radio', { name: msg('location.precision.municipality', locale), exact: true })).toBeVisible();
+}
 
 // 長い本文の投稿（未ログインにも見せる）と、別の会員の長い返信の連なり（投稿者にお知らせが届く）を作る。
 // beforeAll はワーカーごとに動くので、投稿者は毎回新しい会員にする（1 時間の回数の上限に当たらないため）
@@ -89,8 +133,16 @@ test.beforeAll(async ({ browser }) => {
         parentId,
       );
     }
+    // 位置つきの投稿（080）。長い本文と、地名、出没、天気、星図の導線の出る「市区町村」で作る
+    const locatedPostId = await createPostViaApi(authorContext, {
+      targetDate: await pickEmptyDateNextYear(authorContext),
+      body: LONG_POST_BODY,
+      guestVisible: true,
+      location: { ...E2E_GEO_POINTS.minamimaki, precision: 'municipality' },
+    });
     fixture.authorSubject = author.subject;
     fixture.postId = postId;
+    fixture.locatedPostId = locatedPostId;
   } finally {
     await authorContext.close();
     await commenterContext.close();
@@ -111,6 +163,7 @@ for (const target of PAGES) {
             target.author ? { subject: fixture.authorSubject, name: LONGEST_DISPLAY_NAME } : { name: LONGEST_DISPLAY_NAME },
           );
         }
+        if (target.offline) await blockExternalRequests(context);
         const path = typeof target.path === 'function' ? target.path() : target.path;
         await context.addCookies([
           { name: 'locale', value: locale, url: baseURL! },
@@ -123,6 +176,7 @@ for (const target of PAGES) {
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           // 会員の画面として描かれていることを確かめる（ヘッダーに表示名がある。狭い幅ではメニューの中で隠れている）
           if (target.member) await expect(page.locator('header')).toContainText(LONGEST_DISPLAY_NAME);
+          if (target.prepare !== undefined) await target.prepare(page, locale);
           if (target.ready !== undefined) await expect(page.locator(target.ready).first()).toBeAttached();
           // フォントの読み込みと、そのあとの描画が落ち着くのを待ってから測る（モック集の settle と同じ）
           await page.evaluate(async () => {

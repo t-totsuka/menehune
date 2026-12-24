@@ -2,6 +2,7 @@
 // ここでは型と最大の長さだけを確かめ、誤りは validationHook で bad_request にする。
 // 本文の中身（前後の空白、文字数）と対象日の範囲は、PostRules（@menehune/shared）でストアが確かめる
 import { z } from 'zod';
+import { locationInputSchema } from './post-location-weather-schemas';
 
 /** 本文の生の入力の上限。これを超えたら、文字数を数えずに 400 にする（投稿の本文の上限 10,000 文字の 2 倍） */
 export const POST_BODY_INPUT_LIMIT = 20_000;
@@ -9,11 +10,16 @@ export const POST_BODY_INPUT_LIMIT = 20_000;
 /** 対象日の生の入力の上限。YYYY-MM-DD の形と範囲はストアが確かめ、欄ごとの誤りにする */
 const TARGET_DATE_INPUT_LIMIT = 100;
 
-/** POST /api/posts と PUT /api/posts/:id の本文（PostInput） */
+/**
+ * POST /api/posts と PUT /api/posts/:id の本文（PostInput と、080 の位置の入力）。
+ * location は作成では省略と null が位置なし、編集では省略が「変えない」、null が「外す」（080 の 1.10、1.12）。
+ * 位置の入力の形は地点の確かめの窓口と同じスキーマで確かめ、範囲と陸からの距離は位置のサービスが確かめる
+ */
 export const postInputSchema = z.object({
   targetDate: z.string().max(TARGET_DATE_INPUT_LIMIT),
   body: z.string().max(POST_BODY_INPUT_LIMIT),
   guestVisible: z.boolean(),
+  location: locationInputSchema.nullable().optional(),
 });
 
 /** ページの番号：1 以上の整数（先頭の 0 なし）。既定は 1。大きすぎる番号は拒む（範囲を超えたページは空の一覧になる） */

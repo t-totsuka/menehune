@@ -1,0 +1,7 @@
+/* カードの地名の 1 行（design.md「PlaceLine」）。カードの投稿者や公開範囲の行と同じ控えめな文字。値はトークンだけを使う */
+.place {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}

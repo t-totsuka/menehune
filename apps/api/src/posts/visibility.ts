@@ -1,7 +1,7 @@
 // 表示の判定（design.md「Visibility」）。投稿とコメントを閲覧者に見せてよいかを決める、ただ 1 つの場所。
 // 同じ規則を 2 つの形で持つ。どちらも同じ fixture のテストで確かめる（visibility.fixture.ts）。
 //   - 行の分類（classifyPost、isCommentShown、isPostNoticeable）：詳細と、個別の判定に使う
-//   - SQL の条件（visiblePostsCondition、shownCommentsCondition、noticeablePostsCondition）：一覧と件数の WHERE に使う
+//   - SQL の条件（visiblePostsCondition、shownCommentsCondition、noticeablePostsCondition、undeletedPostsCondition）：一覧と件数の WHERE に使う
 // 規則：
 //   - 削除済み → だれにも見せない（3.3、3.4）
 //   - 一時非表示 → 投稿者にだけ見せる（13.1、13.2）。印が外れたら、もとの公開範囲に戻る（13.5）
@@ -48,7 +48,7 @@ function allOf(first: SQL, ...rest: SQL[]): SQL {
  * 除くもの：削除済み、他人の一時非表示、未ログインの人に対する会員だけに公開の投稿（4.6、4.7、6.6、13.1）
  */
 export function visiblePostsCondition(viewer: Viewer): SQL {
-  const notDeleted = isNull(posts.deletedAt);
+  const notDeleted = undeletedPostsCondition();
   if (viewer.kind === 'guest') {
     // 未ログインの人は投稿者本人になりえないので、一時非表示はすべて除く
     return allOf(notDeleted, isNull(posts.hiddenAt), eq(posts.guestVisible, true));
@@ -92,6 +92,14 @@ export function shownCommentsCondition(): SQL {
  */
 export function isPostNoticeable(row: { deletedAt: Date | null; hiddenAt: Date | null }): boolean {
   return row.deletedAt === null && row.hiddenAt === null;
+}
+
+/**
+ * 削除済みでない投稿の条件（posts を問い合わせに含めること）。一時非表示と公開範囲は見ない。
+ * 080 の天気のやり直しで、削除済みの投稿の天気を取りにいかないために使う（080 の 10.3）
+ */
+export function undeletedPostsCondition(): SQL {
+  return isNull(posts.deletedAt);
 }
 
 /** isPostNoticeable の SQL の形（posts を問い合わせに含めること） */

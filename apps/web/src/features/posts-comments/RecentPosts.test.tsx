@@ -13,6 +13,7 @@ function postOf(n: number): PostSummary {
     excerpt: `本文の冒頭 ${n}`,
     guestVisible: n % 2 === 0,
     createdAt: `2026-11-10T03:${String(59 - n).padStart(2, '0')}:00.000Z`,
+    place: null,
   };
 }
 

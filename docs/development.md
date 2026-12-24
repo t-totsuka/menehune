@@ -41,7 +41,8 @@ docker compose up -d                                                 # 直した
 docker compose ps                                                    # api と web が healthy になるのを待つ
 ```
 
-- 写した変数のうち、秘密（`BETTER_AUTH_SECRET`）は自分の値にします（例：`openssl rand -base64 32`）。
+- 写した変数のうち、秘密（`BETTER_AUTH_SECRET`、`LOCATION_FUZZ_SECRET`）は自分の値にします（例：`openssl rand -base64 32`）。`LOCATION_FUZZ_SECRET` は 32 文字以上で、ないと `api` が起動しません。
+- `LOCATION_FUZZ_SECRET` は、公開精度「約 1 km」の円の位置を決める鍵です（会員ごとに HMAC で格子をずらす）。鍵を替えると、「約 1 km」の投稿の円は、地点か公開精度を変えて保存し直したときに新しい鍵で作り直されます（本文だけの編集では円は動かず、保存した地点も変わりません）。漏れたとき以外は替えません。
 - 既存の行は消さずに、足りない行だけを足します。
 - `docker compose restart` は `.env` を読み直しません（コンテナを作り直さないため）。`.env` を変えたら `docker compose up -d` を使います。
 
@@ -109,6 +110,7 @@ docker compose ps                                                    # api と w
 | `api` | Hono の API（`tsx watch`。ソースの変更で再起動する） | `migrate` が成功したあと |
 | `web` | Next.js の開発サーバ。ブラウザからの `/api/*` は `api` に転送する | `api` が healthy になったあと |
 | `e2e` | Playwright（プロファイル `e2e` のときだけ） | `docker compose --profile e2e run --rm e2e` のとき |
+| `geo-import` | GDAL のイメージで、取得した区域のデータを `geo_staging` に入れて終わる（プロファイル `geo` のときだけ。「区域のデータ」） | `docker compose --profile geo run --rm geo-import` のとき |
 
 ### 止める、消す
 
@@ -211,6 +213,57 @@ docker compose down -v    # DB のデータと pnpm のストアも消す（空�
 4. 適用します：`docker compose run --rm migrate`（または `docker compose up -d` で起動し直す）。適用した変更は `platform.schema_migrations` に記録されます。
 5. 適用済みの SQL のファイルは書き換えません（checksum が合わずに失敗します）。直すときは新しい変更を足します。
 
+### 区域のデータ（`packages/db/geo`）
+
+投稿の位置（080）の市区町村、都道府県、国の判定に使う区域の表（`geo_municipalities`、`geo_prefectures`、`geo_countries`）と、その版（`geo_datasets`）です。判定は外部のサービスを使わず、この表だけで行います（要件 3.12）。表が空のあいだ、位置の確かめは 503 になります（投稿そのものは位置なしで作れます）。
+
+- **開発と E2E**：`.env` の `GEO_FIXTURE=enabled` のとき、`migrate` が構造の変更のあとに、小さな fixture（`packages/db/geo/fixtures/`）を**区域の表が空のときだけ**入れます（`db:geo:fixture --if-empty`）。版は `fixture:N03-2026`、`fixture:5.1.2` と記録されます。結合テストは一時の DB ごとに fixture を入れます。
+- **本番（と、実データで確かめたいとき）**：次の 3 つの手順で実データを取り込みます。本番では `GEO_FIXTURE` を書きません。
+
+| データ | 版 | 出典とライセンス |
+|---|---|---|
+| 国土数値情報（行政区域データ）N03 | N03-2026（基準日 2026-01-01）。全国の ZIP 約 803 MB | 国土交通省。CC BY 4.0（出典と、加工した旨を出典表示のページに出す） |
+| Natural Earth 1:10m admin-0 countries（日本の視点の版） | 5.1.2。GeoJSON 約 13 MB | パブリックドメイン |
+
+#### 取り込む
+
+```bash
+# 1. 取得：geo/datasets.ts の URL から取り、SHA-256 を確かめて .geo-cache/ に置く（合わなければ止まる。合うファイルがあれば取り直さない）
+docker compose run --rm -w /workspace api pnpm --filter @menehune/db db:geo:fetch
+# 2. staging に入れる：GDAL のコンテナの ogr2ogr で geo_staging（n03、countries）を作り直して入れ、入れた版を geo_staging.versions に書く
+docker compose --profile geo run --rm geo-import
+# 3. 最終の表を作り直す：geo/build.sql を 1 つのトランザクションで流し、版と取り込んだ日時を geo_datasets に書く
+docker compose run --rm -w /workspace api pnpm --filter @menehune/db db:geo:build
+```
+
+- `.geo-cache/` はリポジトリの直下にでき、commit しません（`.gitignore`）。1 の取得には回線によって数十分かかります。
+- 3 は、`geo_staging.versions` の版が定数（`@menehune/shared` の `GEO_DATASET_VERSIONS`）と違えば何も変えずに止まります。途中で失敗しても前の表が残ります。どの手順も、何度流しても同じ結果です。全国の区域をまとめるので、3 は数分かかります（N03-2026 で約 2 分。2 は十数秒）。結果は市区町村 1,747（政令市は市で 1 行、北方領土の 6 村を含む）、都道府県 47、国 245 です。
+- 3 の規則（`geo/build.sql`）：所属未定地（コードの末尾が `000`）は市区町村に入れず、都道府県の区域にだけ含めます。政令市の区は、`geo/datasets.ts` の 20 市の表で市のコードと名前の 1 行にまとめます（表にない市の区があれば止まります）。国のコードは `ISO_A2_EH`（`-99` なら `ADM0_A3`）で、同じコードの地物（フランスとクリッパートン島など）は 1 行にまとめ、名前は本国の地物から取ります。fixture の読み込み（`scripts/geo-fixture.ts`）も同じ規則です。
+- 取り込みが終われば、`geo_staging` は消して構いません（`DROP SCHEMA geo_staging CASCADE`。次の 2 で作り直されます）。
+- **注意**：`pnpm --filter @menehune/db db:geo:fixture` を `--if-empty` なしで流すと、取り込んだ実データを fixture で**上書きします**。実データを入れた DB では流しません（`migrate` は `--if-empty` なので上書きしません）。開発の DB を fixture に戻したいときは、逆にこれを流します。
+
+#### データを更新する（市町村の合併、新しい版）
+
+1. 新しい版の URL とファイル名を確かめ、`packages/shared/src/locations.ts` の `GEO_DATASET_VERSIONS`（版と基準日。出典表示のページが表示します。要件 11.2）と、`packages/db/geo/datasets.ts` の URL、ファイル名、ZIP の中の GeoJSON のパス、SHA-256 を一緒に変えます。SHA-256 は、取得したファイルを自分で確かめて（`sha256sum`）書きます。
+2. 政令市が増えたら、`geo/datasets.ts` の `DESIGNATED_CITIES` に足します（足りなければ 3 の手順が市の名前を出して止まります）。
+3. 上の「取り込む」の 3 つの手順を流し、件数（`db:geo:build` が出す）と、出典表示のページの版を確かめます。fixture の版（`fixture:` を前に付けた値）は定数から作るので、変える必要はありません。
+4. 保存済みの投稿の地名は保存のときの写しなので、更新しても変わりません（要件 3.11）。
+
+### 天気と地図の提供元の切り替え
+
+コードを変えずに、環境変数で替えます（要件 11.3、11.4）。値の見本は `.env.example` にあります。替えたら `api` か `web` を起動し直します。
+
+- **天気（`api`）**：
+  - `WEATHER_PROVIDER`：`open-meteo`（既定）か `fixed`（固定の値。ネットワークに出ない開発と E2E 用。`NODE_ENV=production` では選べず、API が起動しません）。
+  - `WEATHER_API_URL`、`WEATHER_HISTORY_API_URL`：予報と、90 日より前の天気の接続先。既定は Open-Meteo の無償の API（非商用、API キーなし）。有償の契約では `customer-api.open-meteo.com` の URL に替え、`WEATHER_API_KEY` を書きます。
+  - 利用の上限などで応答しないときは、天気の取得の失敗として扱い、やり直します。投稿のほかの操作は妨げません（要件 11.5）。
+  - 提供元を Open-Meteo 以外に替えるときは、出典（`apps/web/src/content/attribution.ts` と辞書の `attribution.weather.*`）と、提供元の名前を書いたプライバシーポリシーの文面（`privacy.sharing.body`）も直します。
+- **地図（`web`）**：
+  - `MAP_TILE_URL`：`{z}`、`{x}`、`{y}` を含む http(s) の URL。既定は地理院タイルの標準地図。
+  - `MAP_TILE_ATTRIBUTION`、`MAP_TILE_ATTRIBUTION_URL`：地図の右下に出す出典の文字とリンク。提供元の規約が求める表示にします。
+  - `MAP_MAX_ZOOM`、`MAP_MAX_ZOOM_ABROAD`：国内と国外の最大の縮尺（0〜22。国外は国内以下）。地理院タイルの標準地図は国内 18、全世界 8 までです。
+  - 替えたら、出典表示のページ（`attribution.map.*`）の項目も合わせます。
+
 ### 文言（`packages/i18n`）
 
 - `packages/i18n/messages/ja.json` と `en.json` の両方に、同じキーを足します。キーはドット区切りの英小文字・数字・ハイフンで、分類から始めます（例：`nav.calendar`、`error.server`）。
@@ -300,6 +353,7 @@ docker compose run --rm --no-deps deps pnpm add <パッケージ>@<版> --filter
 | `docker compose up` でポートの衝突 | `.env` の `DB_HOST_PORT`、`API_HOST_PORT`、`WEB_HOST_PORT` を空いている番号に変える |
 | `migrate` が `migration failed: {tag}` で止まる | その変更の SQL を直す。適用済みの変更のファイルを書き換えた場合は checksum が合わないので、元に戻して新しい変更を足す |
 | E2E で、ブラウザの実行ファイルが見つからない | `@playwright/test` の版と、`compose.yaml` の `e2e` のイメージの版がずれている |
+| E2E の位置と天気（`e2e/post-location-weather.spec.ts`、はみ出しの検査の位置つきの投稿）で、天気が「取得中」のまま、または区域の形や地名が出ない | 天気は固定の値の提供元、区域は fixture に頼る。`.env` を `WEATHER_PROVIDER=fixed` と `GEO_FIXTURE=enabled` にして `docker compose up -d`（区域の表が空なら `migrate` が fixture を入れる） |
 | `EACCES`（権限のエラー）で `node_modules`、`.next`、`test-results/` に書けない | ホストの利用者の uid が 1000 でない（「必要なもの」）。`id -u` を確かめ、uid 1000 の利用者で作業するか、そのファイルの持ち主を直す |
 | `api` の起動が `missing environment variable: …` で止まる | `.env` にその変数がない（「既存の `.env` を直す」）。`.env.example` と見比べて足し、`docker compose up -d` |
 | Web の起動が `API_INTERNAL_URL` の検証で止まる | `.env` に `API_INTERNAL_URL` がない。`.env.example` と見比べる |

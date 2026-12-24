@@ -112,7 +112,7 @@ describe('SettingsForm の入力 (6.7, 8.1, 8.3, 8.5, 8.7)', () => {
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((r) => r.getAttribute('value'))).toEqual(['exact', 'fuzzed-1km', 'municipality', 'prefecture', 'country']);
     expect(radios.map((r) => (r as HTMLInputElement).labels?.[0]?.textContent)).toEqual([
-      '正確な位置',
+      '正確な地点',
       '約 1 km の範囲',
       '市区町村',
       '都道府県',
@@ -209,12 +209,12 @@ describe('SettingsForm の保存 (6.3, 6.4, 6.5, 6.8, 6.9, 6.10)', () => {
     api.reply = reply;
     renderWithI18n(<SettingsView member={MEMBER} theme="system" />);
     fireEvent.change(nameInput(), { target: { value: '新しい名前' } });
-    fireEvent.click(screen.getByRole('radio', { name: '正確な位置' }));
+    fireEvent.click(screen.getByRole('radio', { name: '正確な地点' }));
     await save();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(saveStatus().textContent).toBe('保存できませんでした。入力した内容はそのままです。時間をおいてもう一度お試しください。');
     expect(nameInput().value).toBe('新しい名前');
-    expect((screen.getByRole('radio', { name: '正確な位置' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: '正確な地点' }) as HTMLInputElement).checked).toBe(true);
     expect(env.refresh).not.toHaveBeenCalled();
   });
 

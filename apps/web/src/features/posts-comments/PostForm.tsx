@@ -6,13 +6,17 @@
 // フォーカスを移す（読み上げでもわかるようにする）。
 // 編集で対象日を変えないときは、今日より前の対象日のまま保存できる（2.4）。変えたときだけ範囲で確かめる（2.3）。
 // 成功したら、作成でも編集でも詳細へ移る（1.9）。失敗と回数の上限では、入力を保ったまま文言を出す（1.10、2.8、11.4）。
-// 構造はモック集の screens/post-edit.html に合わせる（位置情報の欄は 080 が足す。モック用の注記は出さない）
+// 公開範囲の後に、080 の位置の欄（LocationField）を置く。欄の値はこのフォームが持ち、送る前に toLocationInput で
+// 位置の入力にする（オフなら null で位置を外す。オンで地点がなければ欄の誤り）。位置の誤り（送る前の検査か、
+// サーバの fields.location）もほかの欄と同じく要約に並べ、導線の先は「投稿に位置情報を付ける」にする (080 の 1.9、13.3)。
+// 構造はモック集の screens/post-edit.html に合わせる（モック用の注記は出さない）
 import type { MessageKey } from '@menehune/i18n';
 import { checkPostBody, isAllowedTargetDate, targetDateRange, type IsoDate } from '@menehune/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { useFormatDate, useT } from '../../platform/i18n-client';
+import { LocationField, toLocationInput, type LocationFieldValue, type MapConfig } from '../post-location-weather';
 import { createPost, updatePost, type PostInput } from './client-api';
 import { postDetailPath } from './PostCard';
 import styles from './PostForm.module.css';
@@ -22,24 +26,29 @@ export interface PostFormProps {
   postId?: string;
   /** 入力の初期値（作成は既定の公開範囲と対象日、編集は保存した値） */
   initial: PostInput;
+  /** 位置の欄の初期値（作成はオフで会員の既定の精度、編集は保存した地点と精度。080 の 1.2、1.11、2.2） */
+  initialLocation: LocationFieldValue;
+  /** 地図の設定（サーバの環境変数から、ページが読んで渡す） */
+  mapConfig: MapConfig;
   /** 今日（JST）。サーバの描画で決めて渡す（描画とブラウザで日付がずれないように） */
   today: IsoDate;
 }
 
-type Field = 'targetDate' | 'body';
+type Field = 'targetDate' | 'body' | 'location';
 type FieldErrors = Partial<Record<Field, MessageKey>>;
 
 /** 要約に並べる順（DOM の欄の順） */
-const FIELD_ORDER: readonly Field[] = ['targetDate', 'body'];
+const FIELD_ORDER: readonly Field[] = ['targetDate', 'body', 'location'];
 
 const BODY_ERROR_KEYS = { empty: 'post.error.body-empty', 'too-long': 'post.error.body-too-long' } as const;
 
-export function PostForm({ postId, initial, today }: PostFormProps) {
+export function PostForm({ postId, initial, initialLocation, mapConfig, today }: PostFormProps) {
   const t = useT();
   const formatDate = useFormatDate();
   const id = useId();
   const router = useRouter();
   const [values, setValues] = useState<PostInput>(initial);
+  const [location, setLocation] = useState<LocationFieldValue>(initialLocation);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<MessageKey | null>(null);
   // 誤りを出すたびに増やし、描画のあとで要約にフォーカスを移す
@@ -52,7 +61,8 @@ export function PostForm({ postId, initial, today }: PostFormProps) {
   const range = targetDateRange(today);
   // 編集で保存した対象日が今日より前なら、その日を選び直せるように min を下げる（2.4）
   const min = isEdit && initial.targetDate < range.from ? initial.targetDate : range.from;
-  const fieldIds: Record<Field, string> = { targetDate: `${id}-target-date`, body: `${id}-body` };
+  // 位置の欄の id は LocationField の idPrefix（チェックボックスの id、欄の誤りは `{idPrefix}-error`）
+  const fieldIds: Record<Field, string> = { targetDate: `${id}-target-date`, body: `${id}-body`, location: `${id}-location` };
   const errorId = (field: Field) => `${fieldIds[field]}-error`;
   const dateHintId = `${fieldIds.targetDate}-hint`;
   const guestId = `${id}-guest-visible`;
@@ -74,8 +84,11 @@ export function PostForm({ postId, initial, today }: PostFormProps) {
     if (!keepsDate && !isAllowedTargetDate(values.targetDate, today)) found.targetDate = 'post.error.target-date';
     const body = checkPostBody(values.body);
     if (!body.ok) found.body = BODY_ERROR_KEYS[body.reason];
-    if (!body.ok || found.targetDate !== undefined) return { errors: found };
-    return { input: { ...values, body: body.value } };
+    // オンで地点がなければ送らない (080 の 1.9)
+    const place = toLocationInput(location);
+    if (!place.ok) found.location = place.error;
+    if (!body.ok || !place.ok || found.targetDate !== undefined) return { errors: found };
+    return { input: { ...values, body: body.value, location: place.input } };
   }
 
   function showErrors(found: FieldErrors): void {
@@ -108,7 +121,9 @@ export function PostForm({ postId, initial, today }: PostFormProps) {
 
   function focusField(event: MouseEvent<HTMLAnchorElement>, field: Field): void {
     event.preventDefault();
-    fieldRefs[field].current?.focus();
+    // 位置の欄は LocationField の中にあるので、id（チェックボックス）で探す
+    const target = field === 'location' ? document.getElementById(fieldIds.location) : fieldRefs[field].current;
+    target?.focus();
   }
 
   const listed = FIELD_ORDER.flatMap((field) => {
@@ -193,6 +208,14 @@ export function PostForm({ postId, initial, today }: PostFormProps) {
           {t('screen.post-edit.guest-visible-hint')}
         </p>
       </div>
+
+      <LocationField
+        value={location}
+        onChange={setLocation}
+        error={errors.location ?? null}
+        idPrefix={fieldIds.location}
+        mapConfig={mapConfig}
+      />
 
       <div className="l-stack">
         <div className="l-cluster">

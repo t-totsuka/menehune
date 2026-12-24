@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeView } from '../../../platform/member';
 import { renderWithI18n } from '../../../test/render';
@@ -11,6 +11,17 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+// 地図の設定（サーバの環境変数）と、jsdom で描けない地図を差し替える
+const MAP_CONFIG = vi.hoisted(() => ({
+  tileUrl: 'https://tiles.example/{z}/{x}/{y}.png',
+  attribution: '地理院タイル',
+  attributionUrl: 'https://maps.gsi.go.jp/development/ichiran.html',
+  maxZoom: 18,
+  maxZoomAbroad: 8,
+}));
+vi.mock('../../../features/post-location-weather/map-config', () => ({ loadMapConfig: () => MAP_CONFIG }));
+vi.mock('../../../features/post-location-weather/LeafletMap', () => ({ LeafletMap: () => <div data-testid="map" /> }));
+vi.mock('../../../features/post-location-weather/client-api', () => ({ previewLocation: () => new Promise(() => undefined) }));
 
 const { default: NewPostPage, generateMetadata } = await import('./page');
 
@@ -90,6 +101,16 @@ describe('投稿の作成の画面 (1.1, 1.2, 1.3, 1.11, 1.12)', () => {
     state.member = MEMBER;
     await renderPage();
     expect((screen.getByLabelText('対象日') as HTMLInputElement).value).toBe('2026-12-20');
+  });
+
+  it('「投稿に位置情報を付ける」はオフで、オンにすると公開精度の初期値は会員の既定の位置の精度 (080 の 1.1、1.2、2.2)', async () => {
+    state.member = { ...MEMBER, settings: { ...MEMBER.settings, defaultLocationPrecision: 'prefecture' } };
+    await renderPage();
+    const box = screen.getByRole('checkbox', { name: '投稿に位置情報を付ける' }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    expect(screen.getByText('位置の公開精度：都道府県')).toBeTruthy();
+    expect(screen.getByTestId('map')).toBeTruthy();
   });
 
   it('ページの題名は、作成の画面の題名', async () => {

@@ -9,10 +9,26 @@ function origin(): string {
   return new URL(value).origin;
 }
 
-/** 投稿を作り、id を返す（POST /api/posts） */
+/**
+ * 区域の fixture（packages/db/geo/fixtures。Compose の migrate が GEO_FIXTURE=enabled で入れる）の中の、E2E で使う地点。
+ * minamimaki：長野県南牧村（20305）の形の中ほど（packages/db/scripts/geo-fixture.ts の GEO_FIXTURE_POINTS.minamimaki の近く）。
+ * 実データの区域でも南牧村に入る
+ */
+export const E2E_GEO_POINTS = {
+  minamimaki: { latitude: 35.95, longitude: 138.51 },
+} as const;
+
+/** 投稿の位置の入力（POST /api/posts の location）。precision は公開精度の段階 */
+export interface PostLocationInput {
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly precision: 'exact' | 'fuzzed-1km' | 'municipality' | 'prefecture' | 'country';
+}
+
+/** 投稿を作り、id を返す（POST /api/posts）。location を渡すと位置つきの投稿にする（080） */
 export async function createPostViaApi(
   context: BrowserContext,
-  input: { targetDate: string; body: string; guestVisible: boolean },
+  input: { targetDate: string; body: string; guestVisible: boolean; location?: PostLocationInput },
 ): Promise<string> {
   const response = await context.request.post('/api/posts', { headers: { origin: origin() }, data: input });
   expect(response.status(), `create post failed: ${await response.text()}`).toBe(201);

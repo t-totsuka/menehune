@@ -69,13 +69,16 @@ afterEach(() => {
 });
 
 describe('入口（index.ts）', () => {
-  it('3 つの置くための部品と、eventTitle と LoadError だけを書き出す', () => {
-    expect(Object.keys(entry).sort()).toEqual(['DayEventsSection', 'LoadError', 'RiseSetSection', 'UpcomingEvents', 'eventTitle']);
+  it('3 つの置くための部品と、eventTitle、LoadError、080 が使う RiseSetTimes、loadRiseSet、AccuracyNote だけを書き出す', () => {
+    expect(Object.keys(entry).sort()).toEqual(['AccuracyNote', 'DayEventsSection', 'LoadError', 'RiseSetSection', 'RiseSetTimes', 'UpcomingEvents', 'eventTitle', 'loadRiseSet']);
   });
 
-  it('入口の eventTitle と LoadError は、機能の中のものと同じ', async () => {
+  it('入口の eventTitle、LoadError、RiseSetTimes、loadRiseSet、AccuracyNote は、機能の中のものと同じ', async () => {
     expect(entry.eventTitle).toBe((await import('./event-text')).eventTitle);
     expect(entry.LoadError).toBe((await import('./LoadError')).LoadError);
+    expect(entry.RiseSetTimes).toBe((await import('./RiseSetTimes')).RiseSetTimes);
+    expect(entry.loadRiseSet).toBe(loadRiseSet);
+    expect(entry.AccuracyNote).toBe((await import('./AccuracyNote')).AccuracyNote);
   });
 });
 

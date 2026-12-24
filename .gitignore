@@ -16,3 +16,5 @@ coverage/
 next-env.d.ts
 # Docker の中の Next.js が、テレメトリの設定の置き場として作業ディレクトリに作る（テレメトリを止めていても作る）
 apps/web/cache/
+# 区域のデータの取得のキャッシュ（pnpm --filter @menehune/db db:geo:fetch が作る。数百 MB あるので commit しない）
+.geo-cache/

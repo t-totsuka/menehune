@@ -35,11 +35,16 @@ services:
       retries: 20
       start_period: 10s
 
-  # 1 回だけ動く：まだ適用していない DB の構造の変更を適用して（pnpm db:migrate）終わる
+  # 1 回だけ動く：まだ適用していない DB の構造の変更を適用して（pnpm db:migrate）終わる。
+  # GEO_FIXTURE=enabled のときだけ、続けてテストと開発用の小さな区域（packages/db/geo/fixtures）を、
+  # 区域の表が空なら入れる（pnpm db:geo:fixture --if-empty。開発と E2E 用。実データを取り込んだ表は上書きしない）
   migrate:
     <<: *dev-image
     env_file: .env
-    command: ["pnpm", "db:migrate"]
+    command:
+      - sh
+      - -c
+      - pnpm db:migrate && if [ "$${GEO_FIXTURE:-}" = enabled ]; then pnpm --filter @menehune/db db:geo:fixture --if-empty; fi
     restart: "no"
     depends_on:
       deps:
@@ -116,6 +121,22 @@ services:
     entrypoint: ["node", "node_modules/@playwright/test/cli.js", "test"]
     depends_on:
       web:
+        condition: service_healthy
+
+  # 区域のデータを geo_staging に入れる（プロファイル geo のときだけ動く。docker compose --profile geo run --rm geo-import）。
+  # 先に pnpm --filter @menehune/db db:geo:fetch で .geo-cache/ に取得し、あとで db:geo:build で最終の表を作る
+  # （docs/development.md「区域のデータ」）。GDAL のイメージの版は固定する
+  geo-import:
+    image: ghcr.io/osgeo/gdal:ubuntu-small-3.13.4
+    profiles: ["geo"]
+    env_file: .env
+    volumes:
+      - ./.geo-cache:/geo-cache:ro
+      - ./docker/geo-import.sh:/geo-import.sh:ro
+    command: ["sh", "/geo-import.sh"]
+    restart: "no"
+    depends_on:
+      db:
         condition: service_healthy
 
 volumes:

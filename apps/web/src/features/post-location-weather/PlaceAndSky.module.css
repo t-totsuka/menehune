@@ -1,0 +1,54 @@
+/*
+ * 「場所と空のようす」の節（design.md「PlaceAndSky」）。モック集の components.css の mk-location-panel を移した。
+ * 値はトークンだけを使う。960px 以上は地図と、出没・天気・星図の導線を 2 列に並べる
+ */
+.section {
+  min-width: 0;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: var(--space-md);
+  border: var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+.place,
+.details {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+  align-content: start;
+}
+
+.block {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.block h3 {
+  margin: 0;
+}
+
+.caption,
+.ownerNote,
+.starChart {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ownerNote {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+@media (min-width: 960px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}

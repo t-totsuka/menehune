@@ -1,0 +1,26 @@
+/*
+ * 公開精度の折りたたみ。モック集の components.css の mk-precision-picker__toggle、mk-precision-picker__summary を移した。
+ * 値はトークンだけを使う
+ */
+.root {
+  display: grid;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+}
+
+.toggle {
+  display: grid;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+}
+
+.summary {
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
