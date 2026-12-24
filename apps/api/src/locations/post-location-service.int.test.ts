@@ -8,7 +8,17 @@
 // 天気の状態と「国」の天気なし（7.3）、削除済みの投稿の位置を返さないこと（10.1）を、
 // 一覧の読み出し（placesFor）では、地名の材料をまとめて返し、位置のない投稿を入れないこと（9.1–9.3、10.1）を確かめる
 import { fileURLToPath } from 'node:url';
-import { createDb, eq, postLocations, postWeather, runMigrations, users, type DbHandle } from '@menehune/db';
+import {
+  createDb,
+  eq,
+  geoMunicipalities,
+  geoPrefectures,
+  postLocations,
+  postWeather,
+  runMigrations,
+  users,
+  type DbHandle,
+} from '@menehune/db';
 import { createTempDatabase, GEO_FIXTURE_POINTS, loadGeoFixture } from '@menehune/db/test-support';
 import type { LatLon, LocationInput, LocationPrecision } from '@menehune/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -316,6 +326,56 @@ describe('保存の差し込み口', () => {
 
     expect(await weatherOf(postId)).toEqual(before);
     expect((await locationOf(postId))?.updatedAt).toEqual(later);
+  });
+
+  it('区域のデータを更新したあとの本文だけの保存では、地名の写しと区域のコードを変えない (3.11)', async () => {
+    const member = await createMember();
+    const postId = await createWithLocation(member, GEO_FIXTURE_POINTS.chiyoda, 'municipality');
+    const before = await locationOf(postId);
+    if (!before?.areaCode || !before.prefectureCode) throw new Error('no municipality saved');
+
+    // 区域のデータの入れ直しで、市区町村と都道府県の名前が変わったことにする（あとで元に戻す）
+    const [municipality] = await handle.db.select().from(geoMunicipalities).where(eq(geoMunicipalities.code, before.areaCode));
+    const [prefecture] = await handle.db.select().from(geoPrefectures).where(eq(geoPrefectures.code, before.prefectureCode));
+    if (!municipality || !prefecture) throw new Error('area not found');
+    await handle.db.update(geoMunicipalities).set({ name: '新しい区の名前' }).where(eq(geoMunicipalities.code, municipality.code));
+    await handle.db.update(geoPrefectures).set({ name: '新しい県の名前' }).where(eq(geoPrefectures.code, prefecture.code));
+    try {
+      const later = new Date(CREATED_AT.getTime() + 30 * MINUTE_MS);
+      await updateWith(member, postId, { point: GEO_FIXTURE_POINTS.chiyoda, precision: 'municipality' }, later, { body: '本文だけを直した' });
+
+      expect(await locationOf(postId)).toEqual({ ...before, updatedAt: later });
+    } finally {
+      await handle.db.update(geoMunicipalities).set({ name: municipality.name }).where(eq(geoMunicipalities.code, municipality.code));
+      await handle.db.update(geoPrefectures).set({ name: prefecture.name }).where(eq(geoPrefectures.code, prefecture.code));
+    }
+  });
+
+  it('ずらしの鍵を替えたあとの本文だけの保存では、「約 1 km」の円を動かさない (3.4)', async () => {
+    const member = await createMember();
+    const postId = await createWithLocation(member, GEO_FIXTURE_POINTS.chiyoda, 'fuzzed-1km');
+    const before = await locationOf(postId);
+
+    const rotated = createPostLocationService({
+      db: handle.db,
+      geo,
+      timeZones: createTimeZoneLookup(),
+      logger: createLogger(() => {}),
+      fuzzSecret: 'rotated-location-fuzz-secret-0123456789abcdef',
+    });
+    const location = await rotated.prepare({ ...GEO_FIXTURE_POINTS.chiyoda, precision: 'fuzzed-1km' });
+    if (!location.ok || !location.prepared) throw new Error('not prepared');
+    const later = new Date(CREATED_AT.getTime() + 30 * MINUTE_MS);
+    const result = await store.update(
+      member,
+      postId,
+      postInput({ body: '本文だけを直した' }),
+      later,
+      rotated.hookFor(member.id, location.prepared, 'update'),
+    );
+    if (!result.ok) throw new Error(`not updated: ${result.error}`);
+
+    expect(await locationOf(postId)).toEqual({ ...before, updatedAt: later });
   });
 
   it('地点を変えると天気を作り直す。作り直した天気の時刻は、最初の作成の日時の正時 (7.2)', async () => {

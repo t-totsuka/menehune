@@ -169,6 +169,24 @@ export function createPostLocationService(deps: PostLocationServiceDeps): PostLo
     now: Date,
   ): Promise<void> {
     const { exact, chosen, resolution } = prepared;
+
+    // 作成のときは前の行がない。編集のときは、投稿の行を UPDATE で押さえたトランザクションの中で読む
+    const [existing] =
+      mode === 'create'
+        ? []
+        : await tx
+            .select({ exact: postLocations.exact, chosenPrecision: postLocations.chosenPrecision })
+            .from(postLocations)
+            .where(eq(postLocations.postId, post.id));
+
+    // 地点と選んだ精度がどちらも前と同じ（本文だけの編集）なら、保存した公開位置、地名の写し、天気を保つ。
+    // あとで区域のデータを更新しても地名を変えず（3.11）、ずらしの鍵を替えても円を動かさない（3.4）。天気も保つ（7.2）
+    if (existing !== undefined && sameLatLon(existing.exact, exact) && existing.chosenPrecision === chosen) {
+      await tx.update(postLocations).set({ updatedAt: now }).where(eq(postLocations.postId, post.id));
+      logger.info('location saved', { postId: post.id });
+      return;
+    }
+
     const domestic = resolution.kind === 'domestic';
     // 時刻帯は公開位置の点で決めるので、先に点を作る（時刻帯は公開位置の点と地名に影響しない）
     const location = toPublicLocation({ exact, chosen, resolution, key: memberFuzzKey(fuzzSecret, memberId), timeZone: '' });
@@ -192,36 +210,24 @@ export function createPostLocationService(deps: PostLocationServiceDeps): PostLo
       updatedAt: now,
     };
 
-    // 作成のときは前の行がない。編集のときは、投稿の行を UPDATE で押さえたトランザクションの中で読む
-    const [existing] =
-      mode === 'create'
-        ? []
-        : await tx
-            .select({ exact: postLocations.exact, chosenPrecision: postLocations.chosenPrecision })
-            .from(postLocations)
-            .where(eq(postLocations.postId, post.id));
-
     if (existing) {
       await tx.update(postLocations).set(values).where(eq(postLocations.postId, post.id));
     } else {
       await tx.insert(postLocations).values({ postId: post.id, ...values });
     }
 
-    // 地点と選んだ精度がどちらも前と同じなら、天気を保つ（本文だけの編集）
-    const unchanged = existing !== undefined && sameLatLon(existing.exact, exact) && existing.chosenPrecision === chosen;
-    if (!unchanged) {
-      await tx.delete(postWeather).where(eq(postWeather.postId, post.id));
-      // 「国」は天気を作らない（7.3）
-      if (publicPoint !== null) {
-        await tx.insert(postWeather).values({
-          postId: post.id,
-          status: 'pending',
-          observedAt: floorToUtcHour(post.createdAt),
-          requestedAt: now,
-          nextAttemptAt: now,
-          attempts: 0,
-        });
-      }
+    // 地点か選んだ精度が変わったので、天気を作り直す（7.2）
+    await tx.delete(postWeather).where(eq(postWeather.postId, post.id));
+    // 「国」は天気を作らない（7.3）
+    if (publicPoint !== null) {
+      await tx.insert(postWeather).values({
+        postId: post.id,
+        status: 'pending',
+        observedAt: floorToUtcHour(post.createdAt),
+        requestedAt: now,
+        nextAttemptAt: now,
+        attempts: 0,
+      });
     }
     logger.info('location saved', { postId: post.id });
   }

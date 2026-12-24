@@ -580,9 +580,10 @@ export interface PostLocationServiceDeps {
 ```
 - **保存の規則**（hook の中、同じトランザクション）：
   - `prepared` が null → その投稿の `post_locations` と `post_weather` を消す（1.10）
-  - 公開位置は `toPublicLocation`（「約 1 km」は `fuzzedCenter`）で毎回作る。ずらしは会員と地点だけで決まるので、精度だけを変えても同じ円になる（2.6、3.4）
+  - 前の行があり、地点と選んだ精度がどちらも前と同じ（本文だけの編集）なら、`updated_at` だけを進め、公開位置、地名の写し、時刻帯、天気を保つ。あとで区域のデータを更新しても地名を変えず（3.11）、ずらしの鍵を替えても円を動かさない（3.4）
+  - それ以外（新しい行か、地点か選んだ精度が前と違う）は、公開位置を `toPublicLocation`（「約 1 km」は `fuzzedCenter`）で作る。ずらしは会員と地点だけで決まるので、精度だけを変えても同じ円になる（2.6、3.4）
   - 公開位置、地名の写し、時刻帯を書き、`chosen` と `effective` を書く
-  - 新しい行か、地点か選んだ精度が前と違えば、`post_weather` を消し、「国」でなければ `pending` の行を作る（`requested_at = now`、`observed_at = 投稿の created_at を正時に切り下げ`、`next_attempt_at = now`）（7.1–7.3）。地点と選んだ精度がどちらも前と同じ（本文だけの編集）なら天気を保つ。公開位置が前と同じでも、取り直しは使い回しの表に当たるので、提供元には求めない（7.10）
+  - `post_weather` を消し、「国」でなければ `pending` の行を作る（`requested_at = now`、`observed_at = 投稿の created_at を正時に切り下げ`、`next_attempt_at = now`）（7.1–7.3）。公開位置が前と同じでも、取り直しは使い回しの表に当たるので、提供元には求めない（7.10）
 - **読み出しの規則**：`own` は `isAuthor` のときだけ入れ、本人でなければキーを置かない（応答のスキーマは optional、Web は `own !== undefined` で本人の表示にする）。ほかの欄は公開位置から作った値だけ（4.1、4.2）
 - **国内かどうかの推定**：post_locations に国内かどうかの列は持たず、`domestic = prefecture_code があること、または（選んだ精度と実際の精度が同じで country_code = 'JP'）` で推し量る。判定が国外で国が JP（日本の形の中かその近くで、どの市区町村からも遠い点）の行は国内とみなす。天気の処理の国内の判定（`country_code = 'JP'` または都道府県のコード）と同じ扱いで、実データではまず起きない
 - **ログ**：`location saved { postId }`、`location removed { postId }` だけ。緯度経度、地名は出さない（4.3）
