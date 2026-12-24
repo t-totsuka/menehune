@@ -1,19 +1,15 @@
 // 地点の確かめの呼び出し（design.md「LocationRoute」の POST /api/locations/preview を、ブラウザから呼ぶ部品）(2.5, 13.4)。
 // Client の部品から読むので、サーバでしか使えないもの（next/headers、api-client-server、環境変数）を読み込まない。
-// preview の経路はまだ API のアプリの型（AppType）にないので、型付きのクライアントではなく fetch で同じ origin の
-// /api（Next.js の rewrites が API に転送する）へ送り、応答を下の型に写す。経路が入ったら型付きのクライアントに替えてよい
+// 呼び出しは fetch で同じ origin の /api（Next.js の rewrites が API に転送する）へ送る。応答の型は API のアプリの型
+// （AppType）から導くので、API の PreviewResult と形が食い違えば型検査が失敗する
 import type { MessageKey } from '@menehune/i18n';
-import { isApiErrorBody, type LocationInput, type LocationPrecision, type PlaceName } from '@menehune/shared';
+import { isApiErrorBody, type LocationInput } from '@menehune/shared';
+import type { InferResponseType } from 'hono/client';
+import type { ApiClient } from '../../platform/api-client';
 import { apiErrorMessageKey } from '../../platform/api-error';
 
-/** 確かめの結果（API の PreviewResult と同じ形） */
-export interface PreviewResult {
-  readonly place: PlaceName;
-  /** 国外の読み替えを済ませた精度 */
-  readonly effective: LocationPrecision;
-  /** 国外の地点か（国として公開する注記に使う。2.5） */
-  readonly abroad: boolean;
-}
+/** 確かめの結果：地名、国外の読み替えを済ませた精度、国外の地点か（国として公開する注記に使う。2.5） */
+export type PreviewResult = InferResponseType<ApiClient['api']['locations']['preview']['$post'], 200>;
 
 export type PreviewOutcome =
   | { readonly ok: true; readonly value: PreviewResult }
